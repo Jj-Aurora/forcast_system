@@ -14,7 +14,6 @@ package com.jLu.service;
 // 落库翻译（plan.md#3.4 建议生成提示词契约-落库衔接）：recommendedType→recommended_type 三类组码、
 //   level→priority HIGH/MEDIUM/LOW、accordingTo→basis_source、快照→snapshot_json。
 // Mock 两个远程客户端（数据快照/AI 建议），覆盖失败路径；验证含真实 MySQL（SQL 与库结构一致）。
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.client.AdjustmentSnapshotClient;
 import com.jLu.client.AdjustmentSuggestionAiClient;
 import com.jLu.dto.AdjustmentSnapshot;
@@ -78,7 +77,6 @@ import static org.mockito.Mockito.when;
 class SuggestionGenerationServiceTest extends MySqlIntegrationTestBase {
 
     private static SqlSessionFactory sqlSessionFactory;
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private SqlSession session;
     private AdjustmentSnapshotClient snapshotClient;

@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.jLu.support.CurriculumIntegrityValidatorTest
 -------------------------------------------------------------------------------
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.jLu.support.CurriculumIntegrityValidatorTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.jLu.support.CurriculumIntegrityValidatorTest

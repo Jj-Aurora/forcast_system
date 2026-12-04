@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.jLu.controller.CurriculumControllerTest" time="1.411" tests="15" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.jLu.controller.CurriculumControllerTest" time="1.406" tests="15" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="17"/>
     <property name="sun.cpu.isalist" value="amd64"/>
@@ -15,7 +15,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="CN"/>
     <property name="sun.boot.library.path" value="D:\develop\jdk17\bin"/>
-    <property name="sun.java.command" value="C:\Users\86195\AppData\Local\Temp\surefire8782787307817971227\surefirebooter-20261204152558356_3.jar C:\Users\86195\AppData\Local\Temp\surefire8782787307817971227 2026-12-04T15-25-58_216-jvmRun1 surefire-20261204152558356_1tmp surefire_0-20261204152558356_2tmp"/>
+    <property name="sun.java.command" value="C:\Users\86195\AppData\Local\Temp\surefire6436927997955417783\surefirebooter-20261204165830141_3.jar C:\Users\86195\AppData\Local\Temp\surefire6436927997955417783 2026-12-04T16-58-30_001-jvmRun1 surefire-20261204165830141_1tmp surefire_0-20261204165830141_2tmp"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="D:\daima\forcast_system\course-service\target\test-classes;D:\daima\forcast_system\course-service\target\classes;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-web\2.7.18\spring-boot-starter-web-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter\2.7.18\spring-boot-starter-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot\2.7.18\spring-boot-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-autoconfigure\2.7.18\spring-boot-autoconfigure-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-logging\2.7.18\spring-boot-starter-logging-2.7.18.jar;D:\develop\maven_jar\ch\qos\logback\logback-classic\1.2.12\logback-classic-1.2.12.jar;D:\develop\maven_jar\ch\qos\logback\logback-core\1.2.12\logback-core-1.2.12.jar;D:\develop\maven_jar\org\apache\logging\log4j\log4j-to-slf4j\2.17.2\log4j-to-slf4j-2.17.2.jar;D:\develop\maven_jar\org\apache\logging\log4j\log4j-api\2.17.2\log4j-api-2.17.2.jar;D:\develop\maven_jar\org\slf4j\jul-to-slf4j\1.7.36\jul-to-slf4j-1.7.36.jar;D:\develop\maven_jar\org\yaml\snakeyaml\1.30\snakeyaml-1.30.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-json\2.7.18\spring-boot-starter-json-2.7.18.jar;D:\develop\maven_jar\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.13.5\jackson-datatype-jdk8-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.13.5\jackson-datatype-jsr310-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\module\jackson-module-parameter-names\2.13.5\jackson-module-parameter-names-2.13.5.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-tomcat\2.7.18\spring-boot-starter-tomcat-2.7.18.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-core\9.0.83\tomcat-embed-core-9.0.83.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-websocket\9.0.83\tomcat-embed-websocket-9.0.83.jar;D:\develop\maven_jar\org\springframework\spring-web\5.3.31\spring-web-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-beans\5.3.31\spring-beans-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-webmvc\5.3.31\spring-webmvc-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-context\5.3.31\spring-context-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-expression\5.3.31\spring-expression-5.3.31.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-validation\2.7.18\spring-boot-starter-validation-2.7.18.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-el\9.0.83\tomcat-embed-el-9.0.83.jar;D:\develop\maven_jar\org\hibernate\validator\hibernate-validator\6.2.5.Final\hibernate-validator-6.2.5.Final.jar;D:\develop\maven_jar\jakarta\validation\jakarta.validation-api\2.0.2\jakarta.validation-api-2.0.2.jar;D:\develop\maven_jar\org\jboss\logging\jboss-logging\3.4.3.Final\jboss-logging-3.4.3.Final.jar;D:\develop\maven_jar\com\fasterxml\classmate\1.5.1\classmate-1.5.1.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-security\2.7.18\spring-boot-starter-security-2.7.18.jar;D:\develop\maven_jar\org\springframework\spring-aop\5.3.31\spring-aop-5.3.31.jar;D:\develop\maven_jar\org\springframework\security\spring-security-config\5.7.11\spring-security-config-5.7.11.jar;D:\develop\maven_jar\org\springframework\security\spring-security-web\5.7.11\spring-security-web-5.7.11.jar;D:\develop\maven_jar\com\alibaba\cloud\spring-cloud-starter-alibaba-nacos-discovery\2021.0.6.2\spring-cloud-starter-alibaba-nacos-discovery-2021.0.6.2.jar;D:\develop\maven_jar\com\alibaba\cloud\spring-cloud-alibaba-commons\2021.0.6.2\spring-cloud-alibaba-commons-2021.0.6.2.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-client\2.2.0\nacos-client-2.2.0.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-auth-plugin\2.2.0\nacos-auth-plugin-2.2.0.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-encryption-plugin\2.2.0\nacos-encryption-plugin-2.2.0.jar;D:\develop\maven_jar\commons-codec\commons-codec\1.15\commons-codec-1.15.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpasyncclient\4.1.5\httpasyncclient-4.1.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpcore\4.4.16\httpcore-4.4.16.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpcore-nio\4.4.16\httpcore-nio-4.4.16.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpclient\4.5.14\httpclient-4.5.14.jar;D:\develop\maven_jar\io\prometheus\simpleclient\0.15.0\simpleclient-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_otel\0.15.0\simpleclient_tracer_otel-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_common\0.15.0\simpleclient_tracer_common-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_otel_agent\0.15.0\simpleclient_tracer_otel_agent-0.15.0.jar;D:\develop\maven_jar\com\alibaba\spring\spring-context-support\1.0.11\spring-context-support-1.0.11.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-commons\3.1.7\spring-cloud-commons-3.1.7.jar;D:\develop\maven_jar\org\springframework\security\spring-security-crypto\5.7.11\spring-security-crypto-5.7.11.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-context\3.1.7\spring-cloud-context-3.1.7.jar;D:\develop\maven_jar\jakarta\annotation\jakarta.annotation-api\1.3.5\jakarta.annotation-api-1.3.5.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter-openfeign\3.1.8\spring-cloud-starter-openfeign-3.1.8.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter\3.1.7\spring-cloud-starter-3.1.7.jar;D:\develop\maven_jar\org\springframework\security\spring-security-rsa\1.0.11.RELEASE\spring-security-rsa-1.0.11.RELEASE.jar;D:\develop\maven_jar\org\bouncycastle\bcpkix-jdk15on\1.69\bcpkix-jdk15on-1.69.jar;D:\develop\maven_jar\org\bouncycastle\bcprov-jdk15on\1.69\bcprov-jdk15on-1.69.jar;D:\develop\maven_jar\org\bouncycastle\bcutil-jdk15on\1.69\bcutil-jdk15on-1.69.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-openfeign-core\3.1.8\spring-cloud-openfeign-core-3.1.8.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-aop\2.7.18\spring-boot-starter-aop-2.7.18.jar;D:\develop\maven_jar\org\aspectj\aspectjweaver\1.9.7\aspectjweaver-1.9.7.jar;D:\develop\maven_jar\io\github\openfeign\form\feign-form-spring\3.8.0\feign-form-spring-3.8.0.jar;D:\develop\maven_jar\io\github\openfeign\form\feign-form\3.8.0\feign-form-3.8.0.jar;D:\develop\maven_jar\io\github\openfeign\feign-core\11.10\feign-core-11.10.jar;D:\develop\maven_jar\io\github\openfeign\feign-slf4j\11.10\feign-slf4j-11.10.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-test\2.7.18\spring-boot-starter-test-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-test\2.7.18\spring-boot-test-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-test-autoconfigure\2.7.18\spring-boot-test-autoconfigure-2.7.18.jar;D:\develop\maven_jar\com\jayway\jsonpath\json-path\2.7.0\json-path-2.7.0.jar;D:\develop\maven_jar\net\minidev\json-smart\2.4.11\json-smart-2.4.11.jar;D:\develop\maven_jar\net\minidev\accessors-smart\2.4.11\accessors-smart-2.4.11.jar;D:\develop\maven_jar\jakarta\xml\bind\jakarta.xml.bind-api\2.3.3\jakarta.xml.bind-api-2.3.3.jar;D:\develop\maven_jar\jakarta\activation\jakarta.activation-api\1.2.2\jakarta.activation-api-1.2.2.jar;D:\develop\maven_jar\org\assertj\assertj-core\3.22.0\assertj-core-3.22.0.jar;D:\develop\maven_jar\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter\5.8.2\junit-jupiter-5.8.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-api\5.8.2\junit-jupiter-api-5.8.2.jar;D:\develop\maven_jar\org\opentest4j\opentest4j\1.2.0\opentest4j-1.2.0.jar;D:\develop\maven_jar\org\junit\platform\junit-platform-commons\1.8.2\junit-platform-commons-1.8.2.jar;D:\develop\maven_jar\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-params\5.8.2\junit-jupiter-params-5.8.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-engine\5.8.2\junit-jupiter-engine-5.8.2.jar;D:\develop\maven_jar\org\junit\platform\junit-platform-engine\1.8.2\junit-platform-engine-1.8.2.jar;D:\develop\maven_jar\org\mockito\mockito-core\4.5.1\mockito-core-4.5.1.jar;D:\develop\maven_jar\net\bytebuddy\byte-buddy\1.12.23\byte-buddy-1.12.23.jar;D:\develop\maven_jar\net\bytebuddy\byte-buddy-agent\1.12.23\byte-buddy-agent-1.12.23.jar;D:\develop\maven_jar\org\objenesis\objenesis\3.2\objenesis-3.2.jar;D:\develop\maven_jar\org\mockito\mockito-junit-jupiter\4.5.1\mockito-junit-jupiter-4.5.1.jar;D:\develop\maven_jar\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;D:\develop\maven_jar\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;D:\develop\maven_jar\org\springframework\spring-core\5.3.31\spring-core-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-jcl\5.3.31\spring-jcl-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-test\5.3.31\spring-test-5.3.31.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;D:\develop\maven_jar\org\springframework\security\spring-security-test\5.7.11\spring-security-test-5.7.11.jar;D:\develop\maven_jar\org\springframework\security\spring-security-core\5.7.11\spring-security-core-5.7.11.jar;D:\develop\maven_jar\org\mybatis\spring\boot\mybatis-spring-boot-starter\2.3.2\mybatis-spring-boot-starter-2.3.2.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-jdbc\2.7.18\spring-boot-starter-jdbc-2.7.18.jar;D:\develop\maven_jar\com\zaxxer\HikariCP\4.0.3\HikariCP-4.0.3.jar;D:\develop\maven_jar\org\springframework\spring-jdbc\5.3.31\spring-jdbc-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-tx\5.3.31\spring-tx-5.3.31.jar;D:\develop\maven_jar\org\mybatis\spring\boot\mybatis-spring-boot-autoconfigure\2.3.2\mybatis-spring-boot-autoconfigure-2.3.2.jar;D:\develop\maven_jar\org\mybatis\mybatis\3.5.14\mybatis-3.5.14.jar;D:\develop\maven_jar\org\mybatis\mybatis-spring\2.1.2\mybatis-spring-2.1.2.jar;D:\develop\maven_jar\com\mysql\mysql-connector-j\8.0.33\mysql-connector-j-8.0.33.jar;D:\develop\maven_jar\org\testcontainers\mysql\1.19.8\mysql-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\jdbc\1.19.8\jdbc-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\database-commons\1.19.8\database-commons-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\junit-jupiter\1.19.8\junit-jupiter-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\testcontainers\1.19.8\testcontainers-1.19.8.jar;D:\develop\maven_jar\junit\junit\4.13.2\junit-4.13.2.jar;D:\develop\maven_jar\org\apache\commons\commons-compress\1.24.0\commons-compress-1.24.0.jar;D:\develop\maven_jar\org\rnorth\duct-tape\duct-tape\1.0.8\duct-tape-1.0.8.jar;D:\develop\maven_jar\org\jetbrains\annotations\17.0.0\annotations-17.0.0.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-api\3.3.6\docker-java-api-3.3.6.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-transport-zerodep\3.3.6\docker-java-transport-zerodep-3.3.6.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-transport\3.3.6\docker-java-transport-3.3.6.jar;D:\develop\maven_jar\net\java\dev\jna\jna\5.13.0\jna-5.13.0.jar;D:\develop\maven_jar\com\github\tomakehurst\wiremock-jre8\2.35.0\wiremock-jre8-2.35.0.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-server\9.4.53.v20231009\jetty-server-9.4.53.v20231009.jar;D:\develop\maven_jar\javax\servlet\javax.servlet-api\4.0.1\javax.servlet-api-4.0.1.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-http\9.4.53.v20231009\jetty-http-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-io\9.4.53.v20231009\jetty-io-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-servlet\9.4.53.v20231009\jetty-servlet-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-security\9.4.53.v20231009\jetty-security-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-util-ajax\9.4.53.v20231009\jetty-util-ajax-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-servlets\9.4.53.v20231009\jetty-servlets-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-continuation\9.4.53.v20231009\jetty-continuation-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-util\9.4.53.v20231009\jetty-util-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-webapp\9.4.53.v20231009\jetty-webapp-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-xml\9.4.53.v20231009\jetty-xml-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-proxy\9.4.53.v20231009\jetty-proxy-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-client\9.4.53.v20231009\jetty-client-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-server\9.4.53.v20231009\http2-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-common\9.4.53.v20231009\http2-common-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-hpack\9.4.53.v20231009\http2-hpack-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-server\9.4.53.v20231009\jetty-alpn-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-openjdk8-server\9.4.53.v20231009\jetty-alpn-openjdk8-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-openjdk8-client\9.4.53.v20231009\jetty-alpn-openjdk8-client-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-client\9.4.53.v20231009\jetty-alpn-client-9.4.53.v20231009.jar;D:\develop\maven_jar\com\google\guava\guava\31.1-jre\guava-31.1-jre.jar;D:\develop\maven_jar\com\google\guava\failureaccess\1.0.1\failureaccess-1.0.1.jar;D:\develop\maven_jar\com\google\guava\listenablefuture\9999.0-empty-to-avoid-conflict-with-guava\listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar;D:\develop\maven_jar\com\google\code\findbugs\jsr305\3.0.2\jsr305-3.0.2.jar;D:\develop\maven_jar\org\checkerframework\checker-qual\3.12.0\checker-qual-3.12.0.jar;D:\develop\maven_jar\com\google\errorprone\error_prone_annotations\2.11.0\error_prone_annotations-2.11.0.jar;D:\develop\maven_jar\com\google\j2objc\j2objc-annotations\1.3\j2objc-annotations-1.3.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-core\2.13.5\jackson-core-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-annotations\2.13.5\jackson-annotations-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-databind\2.13.5\jackson-databind-2.13.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\client5\httpclient5\5.1.4\httpclient5-5.1.4.jar;D:\develop\maven_jar\org\apache\httpcomponents\core5\httpcore5\5.1.5\httpcore5-5.1.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\core5\httpcore5-h2\5.1.5\httpcore5-h2-5.1.5.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-legacy\2.9.1\xmlunit-legacy-2.9.1.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-placeholders\2.9.1\xmlunit-placeholders-2.9.1.jar;D:\develop\maven_jar\net\javacrumbs\json-unit\json-unit-core\2.36.0\json-unit-core-2.36.0.jar;D:\develop\maven_jar\org\hamcrest\hamcrest-core\2.2\hamcrest-core-2.2.jar;D:\develop\maven_jar\org\ow2\asm\asm\9.4\asm-9.4.jar;D:\develop\maven_jar\net\sf\jopt-simple\jopt-simple\5.0.4\jopt-simple-5.0.4.jar;D:\develop\maven_jar\org\apache\commons\commons-lang3\3.12.0\commons-lang3-3.12.0.jar;D:\develop\maven_jar\com\github\jknack\handlebars\4.3.1\handlebars-4.3.1.jar;D:\develop\maven_jar\com\github\jknack\handlebars-helpers\4.3.1\handlebars-helpers-4.3.1.jar;D:\develop\maven_jar\commons-fileupload\commons-fileupload\1.5\commons-fileupload-1.5.jar;D:\develop\maven_jar\commons-io\commons-io\2.11.0\commons-io-2.11.0.jar;D:\develop\maven_jar\org\slf4j\slf4j-api\1.7.36\slf4j-api-1.7.36.jar;D:\develop\maven_jar\com\tngtech\archunit\archunit\1.3.0\archunit-1.3.0.jar;"/>
     <property name="sun.cpu.endian" value="little"/>
@@ -30,7 +30,7 @@
     <property name="line.separator" value="&#10;"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
-    <property name="surefire.real.class.path" value="C:\Users\86195\AppData\Local\Temp\surefire8782787307817971227\surefirebooter-20261204152558356_3.jar"/>
+    <property name="surefire.real.class.path" value="C:\Users\86195\AppData\Local\Temp\surefire6436927997955417783\surefirebooter-20261204165830141_3.jar"/>
     <property name="user.script" value=""/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="17+35-LTS-2724"/>
@@ -56,219 +56,219 @@
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
     <property name="java.class.version" value="61.0"/>
   </properties>
-  <testcase name="updateCourse_versionMismatch_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.188">
-    <system-out><![CDATA[15:26:00.036 [main] DEBUG org.apache.ibatis.logging.LogFactory - Logging initialized using 'class org.apache.ibatis.logging.slf4j.Slf4jImpl' adapter.
-15:26:00.136 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.144 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.158 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 1(Long)
-15:26:00.181 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
-15:26:00.227 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.229 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 999(Long)
-15:26:00.229 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 0
-15:26:00.257 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@41522537]
+  <testcase name="updateCourse_versionMismatch_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.195">
+    <system-out><![CDATA[16:58:32.342 [main] DEBUG org.apache.ibatis.logging.LogFactory - Logging initialized using 'class org.apache.ibatis.logging.slf4j.Slf4jImpl' adapter.
+16:58:32.445 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.456 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.464 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 1(Long)
+16:58:32.487 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
+16:58:32.536 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.536 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 999(Long)
+16:58:32.536 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 0
+16:58:32.566 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@671d03bb]
 ]]></system-out>
   </testcase>
-  <testcase name="createCourse_shouldCreatePendingSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.053">
-    <system-out><![CDATA[15:26:00.274 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.276 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
-15:26:00.276 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 2(Long)
-15:26:00.277 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
-15:26:00.278 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==>  Preparing: SELECT id FROM course WHERE course_code = ?
-15:26:00.278 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==> Parameters: TSE001(String)
-15:26:00.279 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - <==      Total: 0
-15:26:00.279 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
-15:26:00.279 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: COURSE(String)
-15:26:00.281 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
-15:26:00.281 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
-15:26:00.281 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
-15:26:00.283 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
-15:26:00.283 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
-15:26:00.284 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
-15:26:00.284 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
-15:26:00.284 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
-15:26:00.284 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-1(String), 1(Long)
-15:26:00.287 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
-15:26:00.293 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
-15:26:00.293 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 1(Long), INSERT(String), COURSE(String), null, {"courseName":"软件测试","courseCode":"TSE001","catalog":null,"semester":null,"credit":"3.5","hours":48,"ownerUserId":null,"objective":"课程定位与能力目标","syllabus":"课程大纲"}(String)
-15:26:00.296 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
-15:26:00.312 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@4cb40e3b]
+  <testcase name="createCourse_shouldCreatePendingSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.048">
+    <system-out><![CDATA[16:58:32.579 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.584 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
+16:58:32.585 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 2(Long)
+16:58:32.585 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
+16:58:32.585 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==>  Preparing: SELECT id FROM course WHERE course_code = ?
+16:58:32.585 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==> Parameters: TSE001(String)
+16:58:32.585 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - <==      Total: 0
+16:58:32.585 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
+16:58:32.588 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: COURSE(String)
+16:58:32.588 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
+16:58:32.588 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
+16:58:32.588 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
+16:58:32.591 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
+16:58:32.591 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
+16:58:32.591 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
+16:58:32.591 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
+16:58:32.591 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
+16:58:32.591 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-1(String), 1(Long)
+16:58:32.591 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
+16:58:32.598 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
+16:58:32.598 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 1(Long), INSERT(String), COURSE(String), null, {"courseName":"软件测试","courseCode":"TSE001","catalog":null,"semester":null,"credit":"3.5","hours":48,"ownerUserId":null,"objective":"课程定位与能力目标","syllabus":"课程大纲"}(String)
+16:58:32.603 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
+16:58:32.615 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@536b71b4]
 ]]></system-out>
   </testcase>
-  <testcase name="listCourses_shouldReturnCoursesOfCurriculum_or404" classname="com.jLu.controller.CurriculumControllerTest" time="0.028">
-    <system-out><![CDATA[15:26:00.332 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.335 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
-15:26:00.335 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 3(Long)
-15:26:00.336 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
-15:26:00.336 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCoursesByCurriculumId - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE curriculum_id = ? ORDER BY id
-15:26:00.336 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCoursesByCurriculumId - ==> Parameters: 3(Long)
-15:26:00.338 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCoursesByCurriculumId - <==      Total: 1
-15:26:00.341 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
-15:26:00.341 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 999(Long)
-15:26:00.341 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 0
-15:26:00.342 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@718dbd79]
+  <testcase name="listCourses_shouldReturnCoursesOfCurriculum_or404" classname="com.jLu.controller.CurriculumControllerTest" time="0.024">
+    <system-out><![CDATA[16:58:32.633 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.633 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
+16:58:32.633 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 3(Long)
+16:58:32.633 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
+16:58:32.633 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCoursesByCurriculumId - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE curriculum_id = ? ORDER BY id
+16:58:32.633 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCoursesByCurriculumId - ==> Parameters: 3(Long)
+16:58:32.633 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCoursesByCurriculumId - <==      Total: 1
+16:58:32.639 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
+16:58:32.639 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 999(Long)
+16:58:32.639 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 0
+16:58:32.639 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@1775c4e7]
 ]]></system-out>
   </testcase>
-  <testcase name="createCurriculum_missingRequired_shouldReturn422_withoutAnyWrite" classname="com.jLu.controller.CurriculumControllerTest" time="0.035"/>
-  <testcase name="createCourse_missingRequired_shouldReturn422_withoutAnyWrite" classname="com.jLu.controller.CurriculumControllerTest" time="0.04">
-    <system-out><![CDATA[15:26:00.402 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.404 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
-15:26:00.404 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 4(Long)
-15:26:00.405 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
-15:26:00.406 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
-15:26:00.406 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 999(Long)
-15:26:00.406 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 0
-15:26:00.418 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@10358c32]
+  <testcase name="createCurriculum_missingRequired_shouldReturn422_withoutAnyWrite" classname="com.jLu.controller.CurriculumControllerTest" time="0.031"/>
+  <testcase name="createCourse_missingRequired_shouldReturn422_withoutAnyWrite" classname="com.jLu.controller.CurriculumControllerTest" time="0.041">
+    <system-out><![CDATA[16:58:32.693 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.693 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
+16:58:32.693 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 4(Long)
+16:58:32.693 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
+16:58:32.693 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
+16:58:32.693 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 999(Long)
+16:58:32.693 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 0
+16:58:32.706 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@2921a36a]
 ]]></system-out>
   </testcase>
-  <testcase name="updateCourse_shouldCreateUpdateSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.037">
-    <system-out><![CDATA[15:26:00.433 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.435 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.436 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 3(Long)
-15:26:00.437 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
-15:26:00.438 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==>  Preparing: SELECT id FROM course WHERE course_code = ?
-15:26:00.438 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==> Parameters: TSE001(String)
-15:26:00.439 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - <==      Total: 1
-15:26:00.440 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
-15:26:00.440 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: COURSE(String)
-15:26:00.441 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
-15:26:00.441 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
-15:26:00.441 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
-15:26:00.443 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
-15:26:00.443 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
-15:26:00.443 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
-15:26:00.444 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
-15:26:00.444 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
-15:26:00.444 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-2(String), 2(Long)
-15:26:00.447 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
-15:26:00.447 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
-15:26:00.448 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 2(Long), UPDATE(String), COURSE(String), 3(Long), {"courseName":"软件测试","courseCode":"TSE001","catalog":null,"semester":null,"credit":null,"hours":null,"ownerUserId":null,"objective":"新目标","syllabus":"新大纲"}(String)
-15:26:00.450 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
-15:26:00.456 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@1d5d5621]
+  <testcase name="updateCourse_shouldCreateUpdateSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.03">
+    <system-out><![CDATA[16:58:32.723 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.724 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.724 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 3(Long)
+16:58:32.724 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
+16:58:32.724 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==>  Preparing: SELECT id FROM course WHERE course_code = ?
+16:58:32.724 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==> Parameters: TSE001(String)
+16:58:32.724 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - <==      Total: 1
+16:58:32.730 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
+16:58:32.730 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: COURSE(String)
+16:58:32.730 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
+16:58:32.730 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
+16:58:32.730 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
+16:58:32.732 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
+16:58:32.732 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
+16:58:32.732 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
+16:58:32.732 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
+16:58:32.732 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
+16:58:32.732 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-2(String), 2(Long)
+16:58:32.735 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
+16:58:32.736 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
+16:58:32.736 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 2(Long), UPDATE(String), COURSE(String), 3(Long), {"courseName":"软件测试","courseCode":"TSE001","catalog":null,"semester":null,"credit":null,"hours":null,"ownerUserId":null,"objective":"新目标","syllabus":"新大纲"}(String)
+16:58:32.736 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
+16:58:32.742 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@412c5e8b]
 ]]></system-out>
   </testcase>
-  <testcase name="getCourse_shouldReturnCourseDetail_or404" classname="com.jLu.controller.CurriculumControllerTest" time="0.023">
-    <system-out><![CDATA[15:26:00.473 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.474 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.476 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 4(Long)
-15:26:00.477 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
-15:26:00.478 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.479 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 999(Long)
-15:26:00.479 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 0
-15:26:00.480 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@6c6333cd]
+  <testcase name="getCourse_shouldReturnCourseDetail_or404" classname="com.jLu.controller.CurriculumControllerTest" time="0.024">
+    <system-out><![CDATA[16:58:32.761 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.762 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.762 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 4(Long)
+16:58:32.762 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
+16:58:32.762 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.762 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 999(Long)
+16:58:32.766 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 0
+16:58:32.766 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@1e01b133]
 ]]></system-out>
   </testcase>
-  <testcase name="createCurriculum_duplicateSubmission_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.034">
-    <system-out><![CDATA[15:26:00.488 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.490 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
-15:26:00.491 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
-15:26:00.491 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 0
-15:26:00.491 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
-15:26:00.492 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: CURRICULUM(String)
-15:26:00.492 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
-15:26:00.492 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
-15:26:00.492 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
-15:26:00.494 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
-15:26:00.494 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
-15:26:00.494 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
-15:26:00.494 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
-15:26:00.495 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
-15:26:00.495 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-3(String), 3(Long)
-15:26:00.497 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
-15:26:00.497 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
-15:26:00.497 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 3(Long), INSERT(String), CURRICULUM(String), null, {"majorName":"软件工程","academicYear":"2026-2027","versionNo":"V1","remark":null}(String)
-15:26:00.498 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
-15:26:00.499 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
-15:26:00.499 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
-15:26:00.499 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 0
-15:26:00.499 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
-15:26:00.499 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: CURRICULUM(String)
-15:26:00.500 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 1
-15:26:00.514 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@29138d3a]
+  <testcase name="createCurriculum_duplicateSubmission_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.038">
+    <system-out><![CDATA[16:58:32.773 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.773 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
+16:58:32.773 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
+16:58:32.773 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 0
+16:58:32.773 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
+16:58:32.773 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: CURRICULUM(String)
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
+16:58:32.778 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-3(String), 3(Long)
+16:58:32.782 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
+16:58:32.783 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
+16:58:32.784 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 3(Long), INSERT(String), CURRICULUM(String), null, {"majorName":"软件工程","academicYear":"2026-2027","versionNo":"V1","remark":null}(String)
+16:58:32.785 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
+16:58:32.785 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
+16:58:32.785 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
+16:58:32.785 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 0
+16:58:32.785 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
+16:58:32.785 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: CURRICULUM(String)
+16:58:32.785 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 1
+16:58:32.804 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@2ad99cf3]
 ]]></system-out>
   </testcase>
-  <testcase name="createCourse_duplicateCourseCode_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.021">
-    <system-out><![CDATA[15:26:00.529 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.531 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
-15:26:00.531 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 7(Long)
-15:26:00.532 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
-15:26:00.532 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==>  Preparing: SELECT id FROM course WHERE course_code = ?
-15:26:00.533 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==> Parameters: TSE001(String)
-15:26:00.533 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - <==      Total: 1
-15:26:00.536 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@65d57e4e]
+  <testcase name="createCourse_duplicateCourseCode_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.02">
+    <system-out><![CDATA[16:58:32.815 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.815 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE id = ?
+16:58:32.820 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - ==> Parameters: 7(Long)
+16:58:32.821 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumById - <==      Total: 1
+16:58:32.821 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==>  Preparing: SELECT id FROM course WHERE course_code = ?
+16:58:32.821 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - ==> Parameters: TSE001(String)
+16:58:32.821 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseIdByCode - <==      Total: 1
+16:58:32.824 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@40ed1802]
 ]]></system-out>
   </testcase>
-  <testcase name="createModule_missingRequired_shouldReturn422_withoutAnyWrite" classname="com.jLu.controller.CurriculumControllerTest" time="0.048">
-    <system-out><![CDATA[15:26:00.568 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.569 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.569 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 6(Long)
-15:26:00.570 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
-15:26:00.570 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.570 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 999(Long)
-15:26:00.571 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 0
-15:26:00.584 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@5b22d8a1]
+  <testcase name="createModule_missingRequired_shouldReturn422_withoutAnyWrite" classname="com.jLu.controller.CurriculumControllerTest" time="0.045">
+    <system-out><![CDATA[16:58:32.858 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.858 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.858 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 6(Long)
+16:58:32.858 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
+16:58:32.858 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.858 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 999(Long)
+16:58:32.858 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 0
+16:58:32.869 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@764b14b8]
 ]]></system-out>
   </testcase>
-  <testcase name="createCurriculum_duplicateUniqueKey_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.019">
-    <system-out><![CDATA[15:26:00.594 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.596 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
-15:26:00.596 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
-15:26:00.596 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 1
-15:26:00.602 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@b16e202]
+  <testcase name="createCurriculum_duplicateUniqueKey_shouldReturn409" classname="com.jLu.controller.CurriculumControllerTest" time="0.018">
+    <system-out><![CDATA[16:58:32.882 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.886 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
+16:58:32.887 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
+16:58:32.887 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 1
+16:58:32.888 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@5707f613]
 ]]></system-out>
   </testcase>
-  <testcase name="createCurriculum_shouldCreatePendingSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.022">
-    <system-out><![CDATA[15:26:00.608 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.610 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
-15:26:00.610 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
-15:26:00.610 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 0
-15:26:00.610 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
-15:26:00.611 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: CURRICULUM(String)
-15:26:00.611 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
-15:26:00.611 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
-15:26:00.611 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
-15:26:00.613 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
-15:26:00.613 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
-15:26:00.613 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
-15:26:00.613 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
-15:26:00.614 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
-15:26:00.614 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-4(String), 4(Long)
-15:26:00.615 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
-15:26:00.615 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
-15:26:00.616 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 4(Long), INSERT(String), CURRICULUM(String), null, {"majorName":"软件工程","academicYear":"2026-2027","versionNo":"V1","remark":"备注"}(String)
-15:26:00.618 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
-15:26:00.625 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@109a2025]
+  <testcase name="createCurriculum_shouldCreatePendingSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.019">
+    <system-out><![CDATA[16:58:32.898 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.899 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==>  Preparing: SELECT id FROM curriculum WHERE major_name = ? AND academic_year = ? AND version_no = ?
+16:58:32.899 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - ==> Parameters: 软件工程(String), 2026-2027(String), V1(String)
+16:58:32.899 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCurriculumIdByUnique - <==      Total: 0
+16:58:32.899 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==>  Preparing: SELECT i.change_payload FROM course_update_item i JOIN course_update_suggestion s ON s.id = i.suggestion_id WHERE s.status = 'PENDING' AND i.change_type = 'INSERT' AND i.target_type = ?
+16:58:32.899 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - ==> Parameters: CURRICULUM(String)
+16:58:32.900 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.findPendingInsertPayloads - <==      Total: 0
+16:58:32.900 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-4(String), 4(Long)
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
+16:58:32.901 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 4(Long), INSERT(String), CURRICULUM(String), null, {"majorName":"软件工程","academicYear":"2026-2027","versionNo":"V1","remark":"备注"}(String)
+16:58:32.906 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
+16:58:32.912 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@1af4955e]
 ]]></system-out>
   </testcase>
-  <testcase name="createModule_shouldCreatePendingSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.028">
-    <system-out><![CDATA[15:26:00.640 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.643 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
-15:26:00.643 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 7(Long)
-15:26:00.644 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
-15:26:00.644 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
-15:26:00.644 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
-15:26:00.645 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
-15:26:00.646 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
-15:26:00.646 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
-15:26:00.646 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
-15:26:00.646 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
-15:26:00.646 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-5(String), 5(Long)
-15:26:00.648 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
-15:26:00.648 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
-15:26:00.648 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 5(Long), INSERT(String), COURSE_MODULE(String), null, {"moduleName":"测试设计","sortNo":1}(String)
-15:26:00.650 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
-15:26:00.654 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@79fd6f95]
+  <testcase name="createModule_shouldCreatePendingSuggestion_withoutTouchingFormalContent" classname="com.jLu.controller.CurriculumControllerTest" time="0.026">
+    <system-out><![CDATA[16:58:32.924 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.928 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==>  Preparing: SELECT id, curriculum_id, course_name, course_code, catalog, semester, credit, hours, owner_user_id, objective, syllabus, is_new, created_at, updated_at FROM course WHERE id = ?
+16:58:32.928 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - ==> Parameters: 7(Long)
+16:58:32.928 [main] DEBUG com.jLu.mapper.CurriculumMapper.findCourseById - <==      Total: 1
+16:58:32.928 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==>  Preparing: INSERT INTO course_update_suggestion (status, created_by) VALUES (?, ?)
+16:58:32.928 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - ==> Parameters: PENDING(String), 7(Long)
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertSuggestion - <==    Updates: 1
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==>  Preparing: SELECT LAST_INSERT_ID()
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - ==> Parameters: 
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.selectLastInsertId - <==      Total: 1
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==>  Preparing: UPDATE course_update_suggestion SET suggestion_code = ? WHERE id = ?
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - ==> Parameters: CUS-5(String), 5(Long)
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.updateSuggestionCode - <==    Updates: 1
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==>  Preparing: INSERT INTO course_update_item (suggestion_id, change_type, target_type, target_id, change_payload) VALUES (?, ?, ?, ?, ?)
+16:58:32.930 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - ==> Parameters: 5(Long), INSERT(String), COURSE_MODULE(String), null, {"moduleName":"测试设计","sortNo":1}(String)
+16:58:32.936 [main] DEBUG com.jLu.mapper.CourseUpdateSuggestionMapper.insertItem - <==    Updates: 1
+16:58:32.938 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@697d6ded]
 ]]></system-out>
   </testcase>
   <testcase name="listCurricula_shouldReturnFormalCurricula" classname="com.jLu.controller.CurriculumControllerTest" time="0.032">
-    <system-out><![CDATA[15:26:00.680 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
-15:26:00.682 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum ORDER BY id
-15:26:00.682 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==> Parameters: 
-15:26:00.684 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - <==      Total: 2
-15:26:00.685 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE academic_year = ? AND version_no = ? ORDER BY id
-15:26:00.685 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==> Parameters: 2026-2027(String), V2(String)
-15:26:00.686 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - <==      Total: 0
-15:26:00.686 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@4674d90]
+    <system-out><![CDATA[16:58:32.960 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Opening JDBC Connection
+16:58:32.966 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum ORDER BY id
+16:58:32.967 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==> Parameters: 
+16:58:32.967 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - <==      Total: 2
+16:58:32.967 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==>  Preparing: SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at FROM curriculum WHERE academic_year = ? AND version_no = ? ORDER BY id
+16:58:32.967 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - ==> Parameters: 2026-2027(String), V2(String)
+16:58:32.969 [main] DEBUG com.jLu.mapper.CurriculumMapper.listCurricula - <==      Total: 0
+16:58:32.970 [main] DEBUG org.apache.ibatis.transaction.jdbc.JdbcTransaction - Closing JDBC Connection [com.mysql.cj.jdbc.ConnectionImpl@7b53b1ad]
 ]]></system-out>
   </testcase>
-  <testcase name="roleGates_shouldEnforceLoginAndRoleDuties" classname="com.jLu.controller.CurriculumControllerTest" time="0.027"/>
+  <testcase name="roleGates_shouldEnforceLoginAndRoleDuties" classname="com.jLu.controller.CurriculumControllerTest" time="0.021"/>
 </testsuite>
