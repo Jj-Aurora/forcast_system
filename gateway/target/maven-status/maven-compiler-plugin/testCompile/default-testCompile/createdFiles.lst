@@ -1,8 +1,0 @@
-com\jLu\GatewayRouteTest.class
-com\jLu\SecurityHeadersFilterTest.class
-com\jLu\StartupCompatibilityTest.class
-com\jLu\RedisInfrastructureTest.class
-com\jLu\RateLimitFilterTest.class
-com\jLu\TokenValidationFilterTest.class
-com\jLu\RequestIdFilterTest.class
-com\jLu\PackageDependencyTest.class

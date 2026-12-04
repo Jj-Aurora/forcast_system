@@ -112,6 +112,8 @@ public class CurriculumService {
     public CourseUpdateSuggestionView createCourse(Long curriculumId, CourseSaveRequest request, Long userId) {
         getCurriculum(curriculumId);
         Map<String, Object> payload = coursePayload(request);
+        // 变更内容含所属体系（T142 审批应用需将 payload 回放为实体写入，course.curriculum_id 非空）
+        payload.put("curriculumId", String.valueOf(curriculumId));
         String courseCode = (String) payload.get("courseCode");
         Map<String, Object> key = new LinkedHashMap<String, Object>();
         key.put("courseCode", courseCode);
@@ -179,6 +181,8 @@ public class CurriculumService {
         }
         String moduleName = requireText(request.getModuleName(), "moduleName", "模块名");
         Map<String, Object> payload = new LinkedHashMap<String, Object>();
+        // 变更内容含所属课程（T142 审批应用需将 payload 回放为实体写入，course_module.course_id 非空）
+        payload.put("courseId", String.valueOf(courseId));
         payload.put("moduleName", moduleName);
         payload.put("sortNo", request.getSortNo());
         return courseUpdateSuggestionService.recordChange(userId, "INSERT", "COURSE_MODULE", null, payload);

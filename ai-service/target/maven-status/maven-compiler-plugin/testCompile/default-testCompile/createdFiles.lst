@@ -1,9 +1,0 @@
-com\jLu\ClockConfigTest.class
-com\jLu\controller\FieldMappingAiControllerTest.class
-com\jLu\controller\JobClassificationAiControllerTest.class
-com\jLu\support\FixedClock.class
-com\jLu\controller\SkillTagAiControllerTest.class
-com\jLu\service\ModelProviderAdapterTest.class
-com\jLu\ClockConfigTest$FixedClockConfiguration.class
-com\jLu\controller\EnterpriseMarkingAiControllerTest.class
-com\jLu\PackageDependencyTest.class

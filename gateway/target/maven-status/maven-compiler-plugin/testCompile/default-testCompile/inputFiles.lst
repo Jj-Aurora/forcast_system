@@ -1,8 +1,0 @@
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\PackageDependencyTest.java
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\StartupCompatibilityTest.java
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\RedisInfrastructureTest.java
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\RateLimitFilterTest.java
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\SecurityHeadersFilterTest.java
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\GatewayRouteTest.java
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\TokenValidationFilterTest.java
-D:\daima\forcast_system\gateway\src\test\java\com\jLu\RequestIdFilterTest.java

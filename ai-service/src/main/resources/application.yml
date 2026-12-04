@@ -20,3 +20,9 @@ ai:
     api-key: ${AI_MODEL_API_KEY:}
     name: ${AI_MODEL_NAME:default-model}
     timeout-ms: ${AI_MODEL_TIMEOUT_MS:60000}
+  # plan.md#4.2 AI：仅 AI 服务持有大模型套餐余量接口 Base URL 与 Token Plan API Key；
+  # 密钥经环境变量注入，不入文档与版本库；模型用量不落库不缓存，每次查询实时透传（spec.md#REQ-31）
+  token-plan:
+    url: ${AI_TOKEN_PLAN_URL:https://token-plan-cn.xiaomimimo.com/v1/platform/token_plan}
+    api-key: ${AI_TOKEN_PLAN_API_KEY:}
+    timeout-ms: ${AI_TOKEN_PLAN_TIMEOUT_MS:10000}

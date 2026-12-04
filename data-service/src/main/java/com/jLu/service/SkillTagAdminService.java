@@ -21,6 +21,9 @@ import com.jLu.exception.StateConflictException;
 import com.jLu.mapper.DataAuditRecordMapper;
 import com.jLu.mapper.SkillTagAdminMapper;
 import com.jLu.service.support.AuditRecorder;
+import com.jLu.service.support.QueryResultCache;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,17 +53,21 @@ public class SkillTagAdminService {
     static final String TARGET_TYPE_SKILL_TAG = "SKILL_TAG";
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final Logger log = LoggerFactory.getLogger(SkillTagAdminService.class);
 
     private final SkillTagAdminMapper skillTagAdminMapper;
     private final AuditRecorder auditRecorder;
     private final Clock clock;
+    private final QueryResultCache queryResultCache;
 
     public SkillTagAdminService(SkillTagAdminMapper skillTagAdminMapper,
                                 DataAuditRecordMapper dataAuditRecordMapper,
-                                Clock clock) {
+                                Clock clock,
+                                QueryResultCache queryResultCache) {
         this.skillTagAdminMapper = skillTagAdminMapper;
         this.auditRecorder = new AuditRecorder(dataAuditRecordMapper);
         this.clock = clock;
+        this.queryResultCache = queryResultCache;
     }
 
     /** 标准技能标签列表/查询（keyword=标签名模糊、categoryName=分类精确，均可空）。 */
@@ -100,7 +107,18 @@ public class SkillTagAdminService {
         skillTagAdminMapper.insertTag(tagName, categoryId, userId);
         auditRecorder.record(userId, null, AUDIT_CREATE, TARGET_TYPE_SKILL_TAG, null,
                 auditDetail(tagName, categoryName), LocalDateTime.now(clock));
+        // 失效时机②（spec.md#术语表-查询结果缓存）：标准技能标签新增 → 立即失效看板/查询结果缓存
+        invalidateQueryResultCache("标准技能标签新增（tagName=" + tagName + "）");
         return viewOf(requireRow(skillTagAdminMapper.findIdByName(tagName)));
+    }
+
+    /** 失效看板/查询结果缓存（键前缀 dash:）；失败显式记录，不放大为业务故障（plan.md#1.5）。 */
+    private void invalidateQueryResultCache(String reason) {
+        try {
+            queryResultCache.invalidateAll();
+        } catch (RuntimeException e) {
+            log.error("看板/查询结果缓存失效失败（{}），下次查询回源：原因：{}", reason, e.getMessage(), e);
+        }
     }
 
     /**

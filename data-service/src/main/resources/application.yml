@@ -63,9 +63,17 @@ import:
   tagging-batch-size: 50
 
 # AI 服务调用固定超时（plan.md#1.7 ADR-04；单次 HTTP 超时按失败处理并允许重试，AC-50 不设总耗时上限）
+# 每个下游服务显式声明 connectTimeout/readTimeout（plan.md#4.1，禁隐式默认）；
+# 非幂等 POST 不自动盲目重试（client/DownstreamNoRetryPolicy），超时按失败处理
 feign:
   client:
     config:
       ai-service:
         connectTimeout: 5000
         readTimeout: 120000
+      user-service:
+        connectTimeout: 5000
+        readTimeout: 10000
+      course-service:
+        connectTimeout: 5000
+        readTimeout: 30000

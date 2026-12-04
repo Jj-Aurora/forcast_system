@@ -11,6 +11,9 @@ import com.jLu.exception.StateConflictException;
 import com.jLu.mapper.AiTaggingTaskMapper;
 import com.jLu.mapper.ImportTaskMapper;
 import com.jLu.mapper.RawRecruitmentRecordMapper;
+import com.jLu.service.support.QueryResultCache;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,19 +27,24 @@ import java.util.Map;
 @Service
 public class AutoPublishService {
 
+    private static final Logger log = LoggerFactory.getLogger(AutoPublishService.class);
+
     private final ImportTaskMapper importTaskMapper;
     private final AiTaggingTaskMapper taggingTaskMapper;
     private final RawRecruitmentRecordMapper recordMapper;
     private final Clock clock;
+    private final QueryResultCache queryResultCache;
 
     public AutoPublishService(ImportTaskMapper importTaskMapper,
                               AiTaggingTaskMapper taggingTaskMapper,
                               RawRecruitmentRecordMapper recordMapper,
-                              Clock clock) {
+                              Clock clock,
+                              QueryResultCache queryResultCache) {
         this.importTaskMapper = importTaskMapper;
         this.taggingTaskMapper = taggingTaskMapper;
         this.recordMapper = recordMapper;
         this.clock = clock;
+        this.queryResultCache = queryResultCache;
     }
 
     /**
@@ -90,7 +98,19 @@ public class AutoPublishService {
             throw new IllegalStateException("分析中→已完成条件迁移失败（并发发布竞争，INV-17）：" + taskId);
         }
         recordMapper.markValidRecordsFormal(taskId);
+        // 失效时机①（spec.md#术语表-查询结果缓存）：正式导入完成 → 立即失效看板/查询结果缓存；
+        // 缓存故障只显式记录不阻断发布（plan.md#1.5），下次查询回源
+        invalidateQueryResultCache("正式导入完成（taskId=" + taskId + "）");
         return result("COMPLETED", true);
+    }
+
+    /** 失效看板/查询结果缓存（键前缀 dash:）；失败显式记录，不放大为发布故障。 */
+    private void invalidateQueryResultCache(String reason) {
+        try {
+            queryResultCache.invalidateAll();
+        } catch (RuntimeException e) {
+            log.error("看板/查询结果缓存失效失败（{}），下次查询回源：原因：{}", reason, e.getMessage(), e);
+        }
     }
 
     private static Map<String, Object> result(String taskStatus, boolean published) {

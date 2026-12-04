@@ -20,6 +20,9 @@ import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
 import com.jLu.mapper.SkillTagAdminMapper;
 import com.jLu.mapper.TagMergeOrderMapper;
+import com.jLu.service.support.QueryResultCache;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -40,6 +43,8 @@ public class TagMergeService {
     /** 时间戳序列化（contracts 口径：ISO 8601，yyyy-MM-dd'T'HH:mm:ss）。 */
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
+    private static final Logger log = LoggerFactory.getLogger(TagMergeService.class);
+
     /** 合并单状态词表（db-design.md#ENTITY-31：FAILED 可重试）。 */
     static final String STATUS_PENDING = "PENDING";
     static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
@@ -54,15 +59,18 @@ public class TagMergeService {
     private final SkillTagAdminMapper skillTagAdminMapper;
     private final SkillTagAdminService skillTagAdminService;
     private final CourseTagMergeClient courseTagMergeClient;
+    private final QueryResultCache queryResultCache;
 
     public TagMergeService(TagMergeOrderMapper tagMergeOrderMapper,
                            SkillTagAdminMapper skillTagAdminMapper,
                            SkillTagAdminService skillTagAdminService,
-                           CourseTagMergeClient courseTagMergeClient) {
+                           CourseTagMergeClient courseTagMergeClient,
+                           QueryResultCache queryResultCache) {
         this.tagMergeOrderMapper = tagMergeOrderMapper;
         this.skillTagAdminMapper = skillTagAdminMapper;
         this.skillTagAdminService = skillTagAdminService;
         this.courseTagMergeClient = courseTagMergeClient;
+        this.queryResultCache = queryResultCache;
     }
 
     /**
@@ -178,9 +186,20 @@ public class TagMergeService {
         try {
             skillTagAdminService.applyMergeFinalCommit(sourceTagIds, targetTagId, mergeCode, userId);
             tagMergeOrderMapper.markSucceeded(mergeCode);
+            // 失效时机②（spec.md#术语表-查询结果缓存）：标签合并最终提交 → 立即失效看板/查询结果缓存
+            invalidateQueryResultCache("标准技能标签合并最终提交（mergeCode=" + mergeCode + "）");
         } catch (RuntimeException e) {
             // plan.md#5.3 第②行：最终提交失败 → 合并单可重试，重试时课程步骤不重复
             tagMergeOrderMapper.markFailed(mergeCode, "数据服务最终提交失败：" + e.getMessage());
+        }
+    }
+
+    /** 失效看板/查询结果缓存（键前缀 dash:）；失败显式记录，不放大为合并故障（plan.md#1.5）。 */
+    private void invalidateQueryResultCache(String reason) {
+        try {
+            queryResultCache.invalidateAll();
+        } catch (RuntimeException e) {
+            log.error("看板/查询结果缓存失效失败（{}），下次查询回源：原因：{}", reason, e.getMessage(), e);
         }
     }
 

@@ -29,6 +29,7 @@ import com.jLu.mapper.StandardSkillTagMapper;
 import com.jLu.service.support.TaggingTaskViewBuilder;
 import com.jLu.support.FixedClock;
 import com.jLu.support.MySqlIntegrationTestBase;
+import com.jLu.support.QueryResultCacheStub;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -127,7 +128,7 @@ class AiLongRunningTest extends MySqlIntegrationTestBase {
                 session.getMapper(RawSkillTagMapper.class), session.getMapper(SkillTagMappingMapper.class));
         autoPublishService = new AutoPublishService(session.getMapper(ImportTaskMapper.class),
                 session.getMapper(AiTaggingTaskMapper.class),
-                session.getMapper(RawRecruitmentRecordMapper.class), CLOCK);
+                session.getMapper(RawRecruitmentRecordMapper.class), CLOCK, QueryResultCacheStub.empty());
         aiClient = mock(AiCapabilityClient.class);
         orchestration = new AiTaggingOrchestrationService(session.getMapper(ImportTaskMapper.class),
                 session.getMapper(AiTaggingTaskMapper.class),

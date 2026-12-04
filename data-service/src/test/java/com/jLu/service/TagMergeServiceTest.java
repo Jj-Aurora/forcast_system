@@ -27,6 +27,7 @@ import com.jLu.mapper.SkillTagAdminMapper;
 import com.jLu.mapper.TagMergeOrderMapper;
 import com.jLu.support.FixedClock;
 import com.jLu.support.MySqlIntegrationTestBase;
+import com.jLu.support.QueryResultCacheStub;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -128,8 +129,9 @@ class TagMergeServiceTest extends MySqlIntegrationTestBase {
         courseTagMergeClient = Mockito.mock(CourseTagMergeClient.class);
         stubCourseStepSuccess();
         adminService = new SkillTagAdminService(skillTagAdminMapper, auditRecordMapper,
-                FixedClock.at(Instant.parse("2026-12-03T10:00:00Z")));
-        service = new TagMergeService(tagMergeOrderMapper, skillTagAdminMapper, adminService, courseTagMergeClient);
+                FixedClock.at(Instant.parse("2026-12-03T10:00:00Z")), QueryResultCacheStub.empty());
+        service = new TagMergeService(tagMergeOrderMapper, skillTagAdminMapper, adminService, courseTagMergeClient,
+                QueryResultCacheStub.empty());
         fixtureTaskId = null;
     }
 
@@ -257,7 +259,8 @@ class TagMergeServiceTest extends MySqlIntegrationTestBase {
         Mockito.doThrow(new IllegalStateException("本地最终提交失败"))
                 .when(failingAdmin).applyMergeFinalCommit(any(List.class), any(Long.class), anyString(), any(Long.class));
         TagMergeService failingService = new TagMergeService(
-                tagMergeOrderMapper, skillTagAdminMapper, failingAdmin, courseTagMergeClient);
+                tagMergeOrderMapper, skillTagAdminMapper, failingAdmin, courseTagMergeClient,
+                QueryResultCacheStub.empty());
 
         TagMergeOrderView failed = failingService.createMerge(mergeRequest(target, source), 66L);
 

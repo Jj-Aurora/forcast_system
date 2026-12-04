@@ -25,6 +25,7 @@ import com.jLu.mapper.SkillTagAdminMapper;
 import com.jLu.service.SkillTagAdminService;
 import com.jLu.support.FixedClock;
 import com.jLu.support.MySqlIntegrationTestBase;
+import com.jLu.support.QueryResultCacheStub;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -108,7 +109,7 @@ class SkillTagControllerTest extends MySqlIntegrationTestBase {
         auditRecordMapper = session.getMapper(DataAuditRecordMapper.class);
         SkillTagAdminService service = new SkillTagAdminService(
                 skillTagAdminMapper, auditRecordMapper,
-                FixedClock.at(Instant.parse("2026-12-03T10:00:00Z")));
+                FixedClock.at(Instant.parse("2026-12-03T10:00:00Z")), QueryResultCacheStub.empty());
         controller = new SkillTagController(service);
     }
 

@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.jLu.controller.AdminJobBackupControllerTest
--------------------------------------------------------------------------------
-Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.121 s -- in com.jLu.controller.AdminJobBackupControllerTest

@@ -21,6 +21,7 @@ import com.jLu.service.SkillTagResultService;
 import com.jLu.service.support.TaggingTaskViewBuilder;
 import com.jLu.support.FixedClock;
 import com.jLu.support.MySqlIntegrationTestBase;
+import com.jLu.support.QueryResultCacheStub;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -115,7 +116,8 @@ class ImportAnalysisControllerTest extends MySqlIntegrationTestBase {
         session = sqlSessionFactory.openSession(true);
         taggingTaskMapper = session.getMapper(AiTaggingTaskMapper.class);
         autoPublishService = new AutoPublishService(session.getMapper(ImportTaskMapper.class),
-                taggingTaskMapper, session.getMapper(RawRecruitmentRecordMapper.class), CLOCK);
+                taggingTaskMapper, session.getMapper(RawRecruitmentRecordMapper.class), CLOCK,
+                QueryResultCacheStub.empty());
         SkillTagResultService resultService = new SkillTagResultService(
                 session.getMapper(RawSkillTagMapper.class), session.getMapper(SkillTagMappingMapper.class));
         AiTaggingOrchestrationService orchestration = new AiTaggingOrchestrationService(

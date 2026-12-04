@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [REQ-25][AC-31] tasks.md T139 — 专业调整建议查询动态 SQL
+     db-design.md#ENTITY-24/29；动态 SQL 一律走 MyBatis XML（项目硬约束）。 -->
+<mapper namespace="com.jLu.mapper.MajorAdjustmentSuggestionMapper">
+
+    <select id="selectSuggestions" resultType="map">
+        SELECT s.id, s.batch_id, b.batch_code, s.suggestion_code, s.recommended_type, s.priority, s.title,
+               s.description, s.basis_summary, s.basis_source, s.responsible_unit, s.target_grade, s.affected_desc,
+               s.ai_confidence, s.source_import_id, s.status, s.snapshot_json, s.ai_diagnostic, s.version,
+               s.review_comment, s.reviewed_by, s.reviewed_at, s.created_at, s.updated_at
+        FROM major_adjustment_suggestion s
+        JOIN major_suggestion_batch b ON b.id = s.batch_id
+        <where>
+            <if test="batchId != null">AND s.batch_id = #{batchId}</if>
+            <if test="status != null and status != ''">AND s.status = #{status}</if>
+            <if test="recommendedType != null and recommendedType != ''">AND s.recommended_type = #{recommendedType}</if>
+        </where>
+        ORDER BY s.id
+    </select>
+
+    <select id="countByStatus" resultType="map">
+        SELECT s.status AS status, COUNT(*) AS cnt
+        FROM major_adjustment_suggestion s
+        <where>
+            <if test="batchId != null">AND s.batch_id = #{batchId}</if>
+        </where>
+        GROUP BY s.status
+    </select>
+</mapper>

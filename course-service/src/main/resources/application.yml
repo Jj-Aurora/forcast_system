@@ -27,3 +27,16 @@ spring:
         server-addr: ${NACOS_SERVER_ADDR:http://127.0.0.1:8848/nacos}
         # 失败显式：Nacos 不可用时启动失败，不回退固定地址直连（plan.md#1.1）
         fail-fast: true
+
+# 内部 Feign 调用固定超时（plan.md#1.7 ADR-04 / plan.md#4.1；禁隐式默认）：
+# 每个下游服务显式声明 connectTimeout/readTimeout；超时按失败处理，
+# 非幂等 POST 不自动盲目重试（client/DownstreamNoRetryPolicy），失败显式不降级
+feign:
+  client:
+    config:
+      data-service:
+        connectTimeout: 5000
+        readTimeout: 30000
+      ai-service:
+        connectTimeout: 5000
+        readTimeout: 120000

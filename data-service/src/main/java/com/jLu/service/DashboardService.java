@@ -9,6 +9,7 @@ package com.jLu.service;
 // 环比基期=紧邻等长区间；未给时间范围时统计全部历史、对比不可用。
 // 比率格式（自裁，与 ImportResultView 一致）：百分数两位小数 HALF_UP + "%"；PP=带符号两位小数 + "个百分点"。
 // 前端不重算指标（INV-13/14）：所有比率/对比在本服务出数。
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.jLu.client.CourseCoverageClient;
 import com.jLu.client.UserConfigClient;
 import com.jLu.dto.AiCollaborationRingView;
@@ -31,6 +32,7 @@ import com.jLu.mapper.FormalRecordQueryMapper;
 import com.jLu.mapper.StandardSkillTagMapper;
 import com.jLu.mapper.TargetEnterpriseMapper;
 import com.jLu.service.support.ComparisonCalculator;
+import com.jLu.service.support.QueryResultCache;
 import com.jLu.service.support.SkillHotnessCalculator;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +45,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -67,6 +70,7 @@ public class DashboardService {
     private final CourseCoverageClient courseCoverageClient;
     private final UserConfigClient userConfigClient;
     private final Clock clock;
+    private final QueryResultCache queryResultCache;
 
     public DashboardService(FormalRecordQueryMapper formalRecordQueryMapper,
                             DashboardMetricsMapper dashboardMetricsMapper,
@@ -74,7 +78,8 @@ public class DashboardService {
                             StandardSkillTagMapper standardSkillTagMapper,
                             CourseCoverageClient courseCoverageClient,
                             UserConfigClient userConfigClient,
-                            Clock clock) {
+                            Clock clock,
+                            QueryResultCache queryResultCache) {
         this.formalRecordQueryMapper = formalRecordQueryMapper;
         this.dashboardMetricsMapper = dashboardMetricsMapper;
         this.targetEnterpriseMapper = targetEnterpriseMapper;
@@ -82,10 +87,16 @@ public class DashboardService {
         this.courseCoverageClient = courseCoverageClient;
         this.userConfigClient = userConfigClient;
         this.clock = clock;
+        this.queryResultCache = queryResultCache;
     }
 
-    /** 组装四指标卡（AC-12/13/14/15）。 */
+    /** 组装四指标卡（AC-12/13/14/15）。命中查询结果缓存时与回源逐字段一致（T147）。 */
     public DashboardMetrics buildMetrics(AnalysisFilter filter) {
+        return queryResultCache.getOrCompute("dashboard/metrics", filter,
+                new TypeReference<DashboardMetrics>() {}, () -> computeMetrics(filter));
+    }
+
+    private DashboardMetrics computeMetrics(AnalysisFilter filter) {
         AnalysisFilter current = normalize(filter);
         boolean periodAvailable = current.getFrom() != null && current.getTo() != null;
 
@@ -249,6 +260,11 @@ public class DashboardService {
      * 仅统计软件相关人群，其他岗位不进入该趋势，T106 完成判据）。
      */
     public SoftwareTrendView buildSoftwareTrend(AnalysisFilter filter, int months) {
+        return queryResultCache.getOrCompute("software-trend", Arrays.<Object>asList(filter, months),
+                new TypeReference<SoftwareTrendView>() {}, () -> computeSoftwareTrend(filter, months));
+    }
+
+    private SoftwareTrendView computeSoftwareTrend(AnalysisFilter filter, int months) {
         if (months != 3 && months != 12) {
             throw new IllegalArgumentException("months 仅支持 3 或 12（REQ-11 近 3/12 个月趋势）：" + months);
         }
@@ -326,6 +342,11 @@ public class DashboardService {
      * 需求同比增速基期=去年同区间（口径 1）；未给时间范围时增速不可用（对比不可用）。
      */
     public Page<SkillHotnessItem> buildSkillHotness(AnalysisFilter filter, int page, int size) {
+        return queryResultCache.getOrCompute("skill-hotness", Arrays.<Object>asList(filter, page, size),
+                new TypeReference<Page<SkillHotnessItem>>() {}, () -> computeSkillHotness(filter, page, size));
+    }
+
+    private Page<SkillHotnessItem> computeSkillHotness(AnalysisFilter filter, int page, int size) {
         if (page < 1 || size < 1) {
             throw new IllegalArgumentException("page/size 必须为正整数：" + page + "/" + size);
         }
@@ -442,6 +463,11 @@ public class DashboardService {
      * 空结果返回有效结构（cities 空数组、regions 3 行、regionExtremum 空态 null，自裁）。
      */
     public RegionComparisonView buildRegionComparison(AnalysisFilter filter) {
+        return queryResultCache.getOrCompute("regions", filter,
+                new TypeReference<RegionComparisonView>() {}, () -> computeRegionComparison(filter));
+    }
+
+    private RegionComparisonView computeRegionComparison(AnalysisFilter filter) {
         AnalysisFilter current = normalize(filter);
         SchoolCityConfigView schoolCity;
         RegionCitiesConfigView regionCities;
@@ -517,6 +543,11 @@ public class DashboardService {
      * 分母 0 → ratio=null（无匹配数据不算 0%，前端空态）。
      */
     public AiCollaborationRingView buildAiCollaborationRing(AnalysisFilter filter) {
+        return queryResultCache.getOrCompute("ai-collaboration-structure", filter,
+                new TypeReference<AiCollaborationRingView>() {}, () -> computeAiCollaborationRing(filter));
+    }
+
+    private AiCollaborationRingView computeAiCollaborationRing(AnalysisFilter filter) {
         AnalysisFilter current = normalize(filter);
         Map<String, Object> counts = dashboardMetricsMapper.ringCounts(current);
         long softwareTotal = ((Number) counts.get("software_total")).longValue();
@@ -538,6 +569,11 @@ public class DashboardService {
      * 不出现紧缺指数/紧缺状态字段（spec.md#REQ-15）。
      */
     public JobDemandView buildJobDemand(AnalysisFilter filter, int page, int size) {
+        return queryResultCache.getOrCompute("jobs", Arrays.<Object>asList(filter, page, size),
+                new TypeReference<JobDemandView>() {}, () -> computeJobDemand(filter, page, size));
+    }
+
+    private JobDemandView computeJobDemand(AnalysisFilter filter, int page, int size) {
         if (page < 1 || size < 1) {
             throw new IllegalArgumentException("page/size 必须为正整数：" + page + "/" + size);
         }

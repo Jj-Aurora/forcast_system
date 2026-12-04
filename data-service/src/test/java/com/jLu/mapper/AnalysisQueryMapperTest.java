@@ -18,6 +18,7 @@ import com.jLu.dto.AnalysisFilter;
 import com.jLu.dto.AnalysisQueryRequest;
 import com.jLu.service.AnalysisQueryService;
 import com.jLu.support.MySqlIntegrationTestBase;
+import com.jLu.support.QueryResultCacheStub;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -107,7 +108,7 @@ class AnalysisQueryMapperTest extends MySqlIntegrationTestBase {
         formalRecordQueryMapper = session.getMapper(FormalRecordQueryMapper.class);
         analysisQueryMapper = session.getMapper(AnalysisQueryMapper.class);
         controller = new AnalysisQueryController(
-                new AnalysisQueryService(analysisQueryMapper, formalRecordQueryMapper));
+                new AnalysisQueryService(analysisQueryMapper, formalRecordQueryMapper, QueryResultCacheStub.empty()));
         fixtureTaskId = null;
     }
 

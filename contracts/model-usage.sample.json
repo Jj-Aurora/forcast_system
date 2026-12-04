@@ -1,0 +1,10 @@
+{
+  "planCode": "pro",
+  "periodStart": "2026-09-21 23:59:59",
+  "periodEnd": "2027-09-21 23:59:59",
+  "totalCredits": 10000000,
+  "usedCredits": 1500000,
+  "remainingCredits": 8500000,
+  "autoRenew": false,
+  "clawEnabled": true
+}

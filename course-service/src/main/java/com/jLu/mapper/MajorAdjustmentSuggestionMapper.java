@@ -13,6 +13,10 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
 @Mapper
 public interface MajorAdjustmentSuggestionMapper {
 
@@ -38,4 +42,36 @@ public interface MajorAdjustmentSuggestionMapper {
 
     @Update("UPDATE major_adjustment_suggestion SET suggestion_code = #{suggestionCode} WHERE id = #{id}")
     int updateSuggestionCode(@Param("id") Long id, @Param("suggestionCode") String suggestionCode);
+
+    // ---- T139/T140 查询与评审（REQ-25、AC-31、plan.md#2.7） ----
+    // 动态筛选查询走 XML（MajorAdjustmentSuggestionMapper.selectSuggestions/countByStatus）。
+
+    /** 评审查询单条建议（含批次编码，db-design.md#ENTITY-24/29）。 */
+    @Select("SELECT s.id, s.batch_id, b.batch_code, s.suggestion_code, s.recommended_type, s.priority, s.title,"
+            + " s.description, s.basis_summary, s.basis_source, s.responsible_unit, s.target_grade, s.affected_desc,"
+            + " s.ai_confidence, s.source_import_id, s.status, s.snapshot_json, s.ai_diagnostic, s.version,"
+            + " s.review_comment, s.reviewed_by, s.reviewed_at, s.created_at, s.updated_at"
+            + " FROM major_adjustment_suggestion s JOIN major_suggestion_batch b ON b.id = s.batch_id"
+            + " WHERE s.id = #{id}")
+    Map<String, Object> selectById(@Param("id") long id);
+
+    /**
+     * 评审落库（乐观锁条件更新，plan.md#2.7）：仅 PENDING_UPDATE 且 version 匹配时
+     * PENDING_UPDATE→EFFECTIVE/NOT_ADOPTED（用户裁决 2026-12-04 选项 A：采纳=专业调整决策生效，
+     * 不写课程四类实体）；version 失配或状态已变更返回 0 行，由调用方显式 409。
+     */
+    @Update("UPDATE major_adjustment_suggestion SET status = #{status}, review_comment = #{reviewComment},"
+            + " reviewed_by = #{reviewedBy}, reviewed_at = #{reviewedAt}, version = version + 1"
+            + " WHERE id = #{id} AND version = #{version} AND status = 'PENDING_UPDATE'")
+    int updateReview(@Param("id") long id, @Param("version") int version, @Param("status") String status,
+                     @Param("reviewComment") String reviewComment, @Param("reviewedBy") Long reviewedBy,
+                     @Param("reviewedAt") LocalDateTime reviewedAt);
+
+    /** 建议列表（批次/状态/类型动态筛选，REQ-25；动态 SQL 见 XML）。 */
+    List<Map<String, Object>> selectSuggestions(@Param("batchId") Long batchId,
+                                                @Param("status") String status,
+                                                @Param("recommendedType") String recommendedType);
+
+    /** 本轮（本批次）评审进度：状态分布计数（REQ-25）。 */
+    List<Map<String, Object>> countByStatus(@Param("batchId") Long batchId);
 }

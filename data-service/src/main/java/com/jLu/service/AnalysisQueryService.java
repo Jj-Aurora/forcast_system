@@ -9,11 +9,13 @@ package com.jLu.service;
 // totalCount=命中记录总数；standardTag 维 key=标准技能标签名称（自裁）。
 // 期间语义（已定口径裁决）：from 含、to 不含（服务层归一化 [起始日 00:00, 结束日+1 天)）；
 // 无时间范围=全部历史；缺发布时间记录不进期间统计但可进其他适用统计（AC-16）。
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.jLu.dto.AnalysisFilter;
 import com.jLu.dto.AnalysisQueryRequest;
 import com.jLu.dto.AnalysisQueryView;
 import com.jLu.mapper.AnalysisQueryMapper;
 import com.jLu.mapper.FormalRecordQueryMapper;
+import com.jLu.service.support.QueryResultCache;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -36,15 +38,23 @@ public class AnalysisQueryService {
 
     private final AnalysisQueryMapper analysisQueryMapper;
     private final FormalRecordQueryMapper formalRecordQueryMapper;
+    private final QueryResultCache queryResultCache;
 
     public AnalysisQueryService(AnalysisQueryMapper analysisQueryMapper,
-                                FormalRecordQueryMapper formalRecordQueryMapper) {
+                                FormalRecordQueryMapper formalRecordQueryMapper,
+                                QueryResultCache queryResultCache) {
         this.analysisQueryMapper = analysisQueryMapper;
         this.formalRecordQueryMapper = formalRecordQueryMapper;
+        this.queryResultCache = queryResultCache;
     }
 
-    /** 组装多维查询聚合视图（AC-11：符合筛选条件、不含重复记录；INV-01 由 SQL 片段施加）。 */
+    /** 组装多维查询聚合视图（AC-11：符合筛选条件、不含重复记录；INV-01 由 SQL 片段施加）。命中查询结果缓存时与回源逐字段一致（T147）。 */
     public AnalysisQueryView buildQuery(AnalysisQueryRequest request) {
+        return queryResultCache.getOrCompute("analysis", request,
+                new TypeReference<AnalysisQueryView>() {}, () -> computeQuery(request));
+    }
+
+    private AnalysisQueryView computeQuery(AnalysisQueryRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("请求体不能为空（dimension 必填）");
         }

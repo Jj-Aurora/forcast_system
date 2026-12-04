@@ -15,6 +15,7 @@ import com.jLu.mapper.ImportTaskMapper;
 import com.jLu.mapper.RawRecruitmentRecordMapper;
 import com.jLu.support.FixedClock;
 import com.jLu.support.MySqlIntegrationTestBase;
+import com.jLu.support.QueryResultCacheStub;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -99,7 +100,7 @@ class AutoPublishServiceTest extends MySqlIntegrationTestBase {
         session = sqlSessionFactory.openSession(true);
         publishService = new AutoPublishService(session.getMapper(ImportTaskMapper.class),
                 session.getMapper(AiTaggingTaskMapper.class),
-                session.getMapper(RawRecruitmentRecordMapper.class), CLOCK);
+                session.getMapper(RawRecruitmentRecordMapper.class), CLOCK, QueryResultCacheStub.empty());
     }
 
     @AfterEach
@@ -187,7 +188,7 @@ class AutoPublishServiceTest extends MySqlIntegrationTestBase {
                     start.await();
                     AutoPublishService service = new AutoPublishService(own.getMapper(ImportTaskMapper.class),
                             own.getMapper(AiTaggingTaskMapper.class),
-                            own.getMapper(RawRecruitmentRecordMapper.class), CLOCK);
+                            own.getMapper(RawRecruitmentRecordMapper.class), CLOCK, QueryResultCacheStub.empty());
                     results.add(service.tryPublish(taskId));
                     own.commit();
                 } catch (Throwable t) {

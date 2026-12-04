@@ -30,11 +30,14 @@ import com.jLu.mapper.DataAuditRecordMapper;
 import com.jLu.mapper.TargetEnterpriseMapper;
 import com.jLu.service.support.AuditRecorder;
 import com.jLu.service.support.BasicNameCleaner;
+import com.jLu.service.support.QueryResultCache;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,20 +68,24 @@ public class TargetEnterpriseService {
     static final String TARGET_TYPE_TARGET_ENTERPRISE = "TARGET_ENTERPRISE";
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final Logger log = LoggerFactory.getLogger(TargetEnterpriseService.class);
 
     private final TargetEnterpriseMapper targetEnterpriseMapper;
     private final AuditRecorder auditRecorder;
     private final AiCapabilityClient aiCapabilityClient;
     private final Clock clock;
+    private final QueryResultCache queryResultCache;
 
     public TargetEnterpriseService(TargetEnterpriseMapper targetEnterpriseMapper,
                                    DataAuditRecordMapper dataAuditRecordMapper,
                                    AiCapabilityClient aiCapabilityClient,
-                                   Clock clock) {
+                                   Clock clock,
+                                   QueryResultCache queryResultCache) {
         this.targetEnterpriseMapper = targetEnterpriseMapper;
         this.auditRecorder = new AuditRecorder(dataAuditRecordMapper);
         this.aiCapabilityClient = aiCapabilityClient;
         this.clock = clock;
+        this.queryResultCache = queryResultCache;
     }
 
     /** 清单查询（keyword=企业名模糊，可空）。 */
@@ -111,6 +118,8 @@ public class TargetEnterpriseService {
         Long id = requireIdByName(enterpriseName);
         auditRecorder.record(userId, null, AUDIT_CREATE, TARGET_TYPE_TARGET_ENTERPRISE, id,
                 auditDetail(enterpriseName, "MANUAL"), LocalDateTime.now(clock));
+        // 失效时机③（spec.md#术语表-查询结果缓存）：目标企业清单保存 → 立即失效看板/查询结果缓存
+        invalidateQueryResultCache("目标企业清单保存（新增 id=" + id + "）");
         return viewOf(targetEnterpriseMapper.findById(id));
     }
 
@@ -147,6 +156,8 @@ public class TargetEnterpriseService {
         }
         auditRecorder.record(userId, null, AUDIT_DELETE, TARGET_TYPE_TARGET_ENTERPRISE, id,
                 auditDetail((String) row.get("enterprise_name"), null), LocalDateTime.now(clock));
+        // 失效时机③（spec.md#术语表-查询结果缓存）：目标企业清单保存（删除生效）→ 立即失效看板/查询结果缓存
+        invalidateQueryResultCache("目标企业清单保存（删除 id=" + id + "）");
     }
 
     /**
@@ -199,7 +210,18 @@ public class TargetEnterpriseService {
         detail.put("failureCount", result.getFailureCount());
         auditRecorder.record(userId, null, AUDIT_IMPORT, TARGET_TYPE_TARGET_ENTERPRISE, null,
                 toJson(detail), LocalDateTime.now(clock));
+        // 失效时机③（spec.md#术语表-查询结果缓存）：目标企业清单保存（批量导入）→ 立即失效看板/查询结果缓存
+        invalidateQueryResultCache("目标企业清单保存（批量导入 fileName=" + fileName + "）");
         return result;
+    }
+
+    /** 失效看板/查询结果缓存（键前缀 dash:）；失败显式记录，不放大为业务故障（plan.md#1.5）。 */
+    private void invalidateQueryResultCache(String reason) {
+        try {
+            queryResultCache.invalidateAll();
+        } catch (RuntimeException e) {
+            log.error("看板/查询结果缓存失效失败（{}），下次查询回源：原因：{}", reason, e.getMessage(), e);
+        }
     }
 
     /**

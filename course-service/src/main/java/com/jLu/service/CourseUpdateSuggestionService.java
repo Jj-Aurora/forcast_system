@@ -6,11 +6,14 @@ package com.jLu.service;
 // 重复提交判定（plan.md#3.6 409）：同对象类型下已有 PENDING INSERT 建议且标识字段一致。
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jLu.dto.CourseUpdateItemRequest;
 import com.jLu.dto.CourseUpdateSuggestionView;
 import com.jLu.mapper.CourseUpdateSuggestionMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 /** 课程更新建议受理服务（基础维护端点共用）。 */
@@ -32,19 +35,54 @@ public class CourseUpdateSuggestionService {
     @Transactional(rollbackFor = Exception.class)
     public CourseUpdateSuggestionView recordChange(Long userId, String changeType, String targetType,
                                                    Long targetId, Map<String, Object> changePayload) {
-        courseUpdateSuggestionMapper.insertSuggestion(STATUS_PENDING, userId);
-        long suggestionId = courseUpdateSuggestionMapper.selectLastInsertId();
-        String suggestionCode = "CUS-" + suggestionId;
-        courseUpdateSuggestionMapper.updateSuggestionCode(suggestionId, suggestionCode);
-        courseUpdateSuggestionMapper.insertItem(suggestionId, changeType, targetType, targetId, toJson(changePayload));
+        CourseUpdateItemRequest item = new CourseUpdateItemRequest();
+        item.setChangeType(changeType);
+        item.setTargetType(targetType);
+        item.setTargetId(targetId == null ? null : String.valueOf(targetId));
+        item.setChangePayload(changePayload);
+        long suggestionId = createSuggestion(userId, Collections.singletonList(item));
         CourseUpdateSuggestionView view = new CourseUpdateSuggestionView();
         view.setSuggestionId(String.valueOf(suggestionId));
-        view.setSuggestionCode(suggestionCode);
+        view.setSuggestionCode(suggestionCodeOf(suggestionId));
         view.setStatus(STATUS_PENDING);
         view.setChangeType(changeType);
         view.setTargetType(targetType);
         view.setTargetId(targetId == null ? null : String.valueOf(targetId));
         return view;
+    }
+
+    /**
+     * 创建课程更新建议（创建即提交→PENDING）并写入全部变更项（POST /course-updates，T141/T142）。
+     *
+     * @return 建议 ID
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public long createSuggestion(Long userId, List<CourseUpdateItemRequest> items) {
+        courseUpdateSuggestionMapper.insertSuggestion(STATUS_PENDING, userId);
+        long suggestionId = courseUpdateSuggestionMapper.selectLastInsertId();
+        courseUpdateSuggestionMapper.updateSuggestionCode(suggestionId, suggestionCodeOf(suggestionId));
+        for (CourseUpdateItemRequest item : items) {
+            courseUpdateSuggestionMapper.insertItem(suggestionId, item.getChangeType(), item.getTargetType(),
+                    parseTargetId(item.getTargetId()), toJson(item.getChangePayload()));
+        }
+        return suggestionId;
+    }
+
+    /** 建议编码（uk_update_suggestion_code，确定性派生 CUS-{id}）。 */
+    private static String suggestionCodeOf(long suggestionId) {
+        return "CUS-" + suggestionId;
+    }
+
+    /** targetId 逻辑引用（修改时定位对象；INSERT 为空）。 */
+    private static Long parseTargetId(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("targetId 必须为数字 ID：" + raw, e);
+        }
     }
 
     /** 重复提交判定（plan.md#3.6）：已有 PENDING INSERT 建议且标识字段全部一致。 */

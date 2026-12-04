@@ -1,0 +1,34 @@
+{
+  "id": "12",
+  "suggestionCode": "ADJ-12",
+  "batchId": "3",
+  "batchCode": "MSB-3",
+  "recommendedType": "MAJOR_DIRECTION",
+  "priority": "HIGH",
+  "title": "增设大模型应用专业方向",
+  "description": "软数智云企业大模型应用岗位需求快速增长，建议增设大模型应用专业方向。",
+  "basisSummary": "软数智云企业岗位需求同比增长 32%",
+  "basisSource": "软数智云企业岗位需求同比增长 32%；Java 与大模型技能需求居前",
+  "responsibleUnit": "软件工程系",
+  "targetGrade": "2027",
+  "affectedDesc": "影响 2027 级 2 个教学班共 80 名学生",
+  "aiConfidence": "87.50",
+  "sourceImportId": "12",
+  "status": "PENDING_UPDATE",
+  "snapshot": {
+    "jobDemandTotal": 1280,
+    "sourceImportBatches": [
+      { "taskId": "12", "taskCode": "IMP-2026-001" }
+    ],
+    "dataSufficient": true
+  },
+  "aiDiagnostic": null,
+  "basisSufficient": true,
+  "basisInsufficientReason": null,
+  "version": 1,
+  "reviewComment": null,
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "createdAt": "2026-12-04T10:00:00",
+  "updatedAt": "2026-12-04T10:00:00"
+}
