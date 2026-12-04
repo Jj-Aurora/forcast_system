@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [REQ-27][AC-35][INV-01] tasks.md T134 — 课程匹配需求侧标签聚合 SQL
+     正式/有效/非重复条件统一经 FormalRecordQueryMapper 片段施加（INV-01，别名 r、参数 f）。
+     口径（plan.md#1.3 风险①）：本 SQL 仅聚合"筛选范围内岗位需求标签"（缺口=需求侧未被课程技能知识点覆盖的标签，
+     AC-35 方向）；与 courseUncoveredCount（课程关联标签−筛选范围岗位标签）方向相反，禁止复用其 SQL。 -->
+<mapper namespace="com.jLu.mapper.CourseMatchingMapper">
+
+    <!-- 筛选范围内岗位需求标准技能标签：按相同标准技能标签与课程覆盖快照比较（REQ-27） -->
+    <select id="findDemandTagCounts" resultType="map">
+        SELECT m.standard_tag_id AS tag_id, st.tag_name AS tag_name, COUNT(*) AS demand_count
+        FROM skill_tag_mapping m
+        JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+        JOIN raw_recruitment_record r ON r.id = t.record_id
+        JOIN standard_skill_tag st ON st.id = m.standard_tag_id
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        GROUP BY m.standard_tag_id, st.tag_name
+        ORDER BY m.standard_tag_id
+    </select>
+</mapper>

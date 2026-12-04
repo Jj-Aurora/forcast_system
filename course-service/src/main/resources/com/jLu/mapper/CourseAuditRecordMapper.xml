@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [REQ-29][AC-37] tasks.md T144 — 课程审计分片查询 SQL（course_db.course_audit_record，ENTITY-28）
+     行键与 contracts/internal-audit-logs.sample.json 同形（snake_case）；动态 SQL 一律走 MyBatis XML（项目硬约束）。 -->
+<mapper namespace="com.jLu.mapper.CourseAuditRecordMapper">
+
+    <select id="selectFiltered" resultType="map">
+        SELECT id, user_id, username, action, target_type, target_id, detail, created_at
+        FROM course_audit_record
+        WHERE 1=1
+        <if test="operator != null">AND username = #{operator}</if>
+        <if test="action != null">AND action = #{action}</if>
+        <if test="targetType != null">AND target_type = #{targetType}</if>
+        <if test="from != null">AND created_at <![CDATA[>=]]> #{from}</if>
+        <if test="to != null">AND created_at <![CDATA[<=]]> #{to}</if>
+        ORDER BY created_at DESC
+    </select>
+</mapper>

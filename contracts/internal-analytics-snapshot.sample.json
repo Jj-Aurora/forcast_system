@@ -1,0 +1,54 @@
+{
+  "analysisPeriod": {
+    "from": "2026-01-01T00:00:00",
+    "to": "2026-04-01T00:00:00"
+  },
+  "scope": "软数智云企业",
+  "jobDemandTotal": 3,
+  "jobGroups": {
+    "items": [
+      {
+        "jobName": "java开发",
+        "demandCount": 2,
+        "yearOnYear": {
+          "current": "2",
+          "baseline": "1",
+          "rate": "100.00%",
+          "comparisonAvailable": true
+        }
+      },
+      {
+        "jobName": "测试工程师",
+        "demandCount": 1,
+        "yearOnYear": {
+          "current": "1",
+          "baseline": "0",
+          "rate": null,
+          "comparisonAvailable": false
+        }
+      }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 2
+  },
+  "skillDemands": {
+    "items": [
+      {
+        "standardTagId": "9001",
+        "tagName": "大模型应用开发",
+        "demandCount": 2
+      }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1
+  },
+  "sourceImportBatches": [
+    {
+      "taskId": "12",
+      "taskCode": "IMP202600000000000001"
+    }
+  ],
+  "dataSufficient": true
+}

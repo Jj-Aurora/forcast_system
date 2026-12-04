@@ -1,0 +1,17 @@
+{
+  "jobs": [
+    {
+      "id": "J001",
+      "jobName": "java高级开发工程师",
+      "jobFamily": "软件研发",
+      "aiCollaborativeFlag": 1
+    }
+  ],
+  "companies": [
+    {
+      "id": "C001",
+      "companyName": "微步在线",
+      "aiFlag": 1
+    }
+  ]
+}

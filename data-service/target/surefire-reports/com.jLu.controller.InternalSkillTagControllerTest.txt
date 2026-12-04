@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.jLu.controller.InternalSkillTagControllerTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.500 s -- in com.jLu.controller.InternalSkillTagControllerTest

@@ -1,0 +1,1118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.jLu.exception.GlobalExceptionHandlerTest" time="1.122" tests="18" errors="0" skipped="0" failures="0">
+  <properties>
+    <property name="java.specification.version" value="17"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="sun.jnu.encoding" value="GBK"/>
+    <property name="java.class.path" value="D:\daima\forcast_system\user-service\target\test-classes;D:\daima\forcast_system\user-service\target\classes;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-web\2.7.18\spring-boot-starter-web-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter\2.7.18\spring-boot-starter-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot\2.7.18\spring-boot-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-autoconfigure\2.7.18\spring-boot-autoconfigure-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-logging\2.7.18\spring-boot-starter-logging-2.7.18.jar;D:\develop\maven_jar\ch\qos\logback\logback-classic\1.2.12\logback-classic-1.2.12.jar;D:\develop\maven_jar\ch\qos\logback\logback-core\1.2.12\logback-core-1.2.12.jar;D:\develop\maven_jar\org\apache\logging\log4j\log4j-to-slf4j\2.17.2\log4j-to-slf4j-2.17.2.jar;D:\develop\maven_jar\org\apache\logging\log4j\log4j-api\2.17.2\log4j-api-2.17.2.jar;D:\develop\maven_jar\org\slf4j\jul-to-slf4j\1.7.36\jul-to-slf4j-1.7.36.jar;D:\develop\maven_jar\org\yaml\snakeyaml\1.30\snakeyaml-1.30.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-json\2.7.18\spring-boot-starter-json-2.7.18.jar;D:\develop\maven_jar\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.13.5\jackson-datatype-jdk8-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.13.5\jackson-datatype-jsr310-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\module\jackson-module-parameter-names\2.13.5\jackson-module-parameter-names-2.13.5.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-tomcat\2.7.18\spring-boot-starter-tomcat-2.7.18.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-core\9.0.83\tomcat-embed-core-9.0.83.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-websocket\9.0.83\tomcat-embed-websocket-9.0.83.jar;D:\develop\maven_jar\org\springframework\spring-web\5.3.31\spring-web-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-beans\5.3.31\spring-beans-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-webmvc\5.3.31\spring-webmvc-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-context\5.3.31\spring-context-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-expression\5.3.31\spring-expression-5.3.31.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-validation\2.7.18\spring-boot-starter-validation-2.7.18.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-el\9.0.83\tomcat-embed-el-9.0.83.jar;D:\develop\maven_jar\org\hibernate\validator\hibernate-validator\6.2.5.Final\hibernate-validator-6.2.5.Final.jar;D:\develop\maven_jar\jakarta\validation\jakarta.validation-api\2.0.2\jakarta.validation-api-2.0.2.jar;D:\develop\maven_jar\org\jboss\logging\jboss-logging\3.4.3.Final\jboss-logging-3.4.3.Final.jar;D:\develop\maven_jar\com\fasterxml\classmate\1.5.1\classmate-1.5.1.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-security\2.7.18\spring-boot-starter-security-2.7.18.jar;D:\develop\maven_jar\org\springframework\spring-aop\5.3.31\spring-aop-5.3.31.jar;D:\develop\maven_jar\org\springframework\security\spring-security-config\5.7.11\spring-security-config-5.7.11.jar;D:\develop\maven_jar\org\springframework\security\spring-security-web\5.7.11\spring-security-web-5.7.11.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-data-redis\2.7.18\spring-boot-starter-data-redis-2.7.18.jar;D:\develop\maven_jar\org\springframework\data\spring-data-redis\2.7.18\spring-data-redis-2.7.18.jar;D:\develop\maven_jar\org\springframework\data\spring-data-keyvalue\2.7.18\spring-data-keyvalue-2.7.18.jar;D:\develop\maven_jar\org\springframework\data\spring-data-commons\2.7.18\spring-data-commons-2.7.18.jar;D:\develop\maven_jar\org\springframework\spring-tx\5.3.31\spring-tx-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-oxm\5.3.31\spring-oxm-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-context-support\5.3.31\spring-context-support-5.3.31.jar;D:\develop\maven_jar\io\lettuce\lettuce-core\6.1.10.RELEASE\lettuce-core-6.1.10.RELEASE.jar;D:\develop\maven_jar\io\netty\netty-common\4.1.101.Final\netty-common-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-handler\4.1.101.Final\netty-handler-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-resolver\4.1.101.Final\netty-resolver-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-buffer\4.1.101.Final\netty-buffer-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-transport-native-unix-common\4.1.101.Final\netty-transport-native-unix-common-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-codec\4.1.101.Final\netty-codec-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-transport\4.1.101.Final\netty-transport-4.1.101.Final.jar;D:\develop\maven_jar\io\projectreactor\reactor-core\3.4.34\reactor-core-3.4.34.jar;D:\develop\maven_jar\org\reactivestreams\reactive-streams\1.0.4\reactive-streams-1.0.4.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-actuator\2.7.18\spring-boot-starter-actuator-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-actuator-autoconfigure\2.7.18\spring-boot-actuator-autoconfigure-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-actuator\2.7.18\spring-boot-actuator-2.7.18.jar;D:\develop\maven_jar\io\micrometer\micrometer-core\1.9.17\micrometer-core-1.9.17.jar;D:\develop\maven_jar\org\hdrhistogram\HdrHistogram\2.1.12\HdrHistogram-2.1.12.jar;D:\develop\maven_jar\org\latencyutils\LatencyUtils\2.0.3\LatencyUtils-2.0.3.jar;D:\develop\maven_jar\com\alibaba\cloud\spring-cloud-starter-alibaba-nacos-discovery\2021.0.6.2\spring-cloud-starter-alibaba-nacos-discovery-2021.0.6.2.jar;D:\develop\maven_jar\com\alibaba\cloud\spring-cloud-alibaba-commons\2021.0.6.2\spring-cloud-alibaba-commons-2021.0.6.2.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-client\2.2.0\nacos-client-2.2.0.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-auth-plugin\2.2.0\nacos-auth-plugin-2.2.0.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-encryption-plugin\2.2.0\nacos-encryption-plugin-2.2.0.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpasyncclient\4.1.5\httpasyncclient-4.1.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpcore\4.4.16\httpcore-4.4.16.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpcore-nio\4.4.16\httpcore-nio-4.4.16.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpclient\4.5.14\httpclient-4.5.14.jar;D:\develop\maven_jar\io\prometheus\simpleclient\0.15.0\simpleclient-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_otel\0.15.0\simpleclient_tracer_otel-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_common\0.15.0\simpleclient_tracer_common-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_otel_agent\0.15.0\simpleclient_tracer_otel_agent-0.15.0.jar;D:\develop\maven_jar\com\alibaba\spring\spring-context-support\1.0.11\spring-context-support-1.0.11.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-commons\3.1.7\spring-cloud-commons-3.1.7.jar;D:\develop\maven_jar\org\springframework\security\spring-security-crypto\5.7.11\spring-security-crypto-5.7.11.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-context\3.1.7\spring-cloud-context-3.1.7.jar;D:\develop\maven_jar\jakarta\annotation\jakarta.annotation-api\1.3.5\jakarta.annotation-api-1.3.5.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-test\2.7.18\spring-boot-starter-test-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-test\2.7.18\spring-boot-test-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-test-autoconfigure\2.7.18\spring-boot-test-autoconfigure-2.7.18.jar;D:\develop\maven_jar\com\jayway\jsonpath\json-path\2.7.0\json-path-2.7.0.jar;D:\develop\maven_jar\net\minidev\json-smart\2.4.11\json-smart-2.4.11.jar;D:\develop\maven_jar\net\minidev\accessors-smart\2.4.11\accessors-smart-2.4.11.jar;D:\develop\maven_jar\jakarta\xml\bind\jakarta.xml.bind-api\2.3.3\jakarta.xml.bind-api-2.3.3.jar;D:\develop\maven_jar\jakarta\activation\jakarta.activation-api\1.2.2\jakarta.activation-api-1.2.2.jar;D:\develop\maven_jar\org\assertj\assertj-core\3.22.0\assertj-core-3.22.0.jar;D:\develop\maven_jar\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter\5.8.2\junit-jupiter-5.8.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-api\5.8.2\junit-jupiter-api-5.8.2.jar;D:\develop\maven_jar\org\opentest4j\opentest4j\1.2.0\opentest4j-1.2.0.jar;D:\develop\maven_jar\org\junit\platform\junit-platform-commons\1.8.2\junit-platform-commons-1.8.2.jar;D:\develop\maven_jar\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-params\5.8.2\junit-jupiter-params-5.8.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-engine\5.8.2\junit-jupiter-engine-5.8.2.jar;D:\develop\maven_jar\org\junit\platform\junit-platform-engine\1.8.2\junit-platform-engine-1.8.2.jar;D:\develop\maven_jar\org\mockito\mockito-core\4.5.1\mockito-core-4.5.1.jar;D:\develop\maven_jar\net\bytebuddy\byte-buddy\1.12.23\byte-buddy-1.12.23.jar;D:\develop\maven_jar\net\bytebuddy\byte-buddy-agent\1.12.23\byte-buddy-agent-1.12.23.jar;D:\develop\maven_jar\org\objenesis\objenesis\3.2\objenesis-3.2.jar;D:\develop\maven_jar\org\mockito\mockito-junit-jupiter\4.5.1\mockito-junit-jupiter-4.5.1.jar;D:\develop\maven_jar\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;D:\develop\maven_jar\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;D:\develop\maven_jar\org\springframework\spring-core\5.3.31\spring-core-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-jcl\5.3.31\spring-jcl-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-test\5.3.31\spring-test-5.3.31.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;D:\develop\maven_jar\org\mockito\mockito-inline\4.5.1\mockito-inline-4.5.1.jar;D:\develop\maven_jar\org\springframework\security\spring-security-test\5.7.11\spring-security-test-5.7.11.jar;D:\develop\maven_jar\org\springframework\security\spring-security-core\5.7.11\spring-security-core-5.7.11.jar;D:\develop\maven_jar\org\mybatis\spring\boot\mybatis-spring-boot-starter\2.3.2\mybatis-spring-boot-starter-2.3.2.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-jdbc\2.7.18\spring-boot-starter-jdbc-2.7.18.jar;D:\develop\maven_jar\com\zaxxer\HikariCP\4.0.3\HikariCP-4.0.3.jar;D:\develop\maven_jar\org\springframework\spring-jdbc\5.3.31\spring-jdbc-5.3.31.jar;D:\develop\maven_jar\org\mybatis\spring\boot\mybatis-spring-boot-autoconfigure\2.3.2\mybatis-spring-boot-autoconfigure-2.3.2.jar;D:\develop\maven_jar\org\mybatis\mybatis\3.5.14\mybatis-3.5.14.jar;D:\develop\maven_jar\org\mybatis\mybatis-spring\2.1.2\mybatis-spring-2.1.2.jar;D:\develop\maven_jar\com\mysql\mysql-connector-j\8.0.33\mysql-connector-j-8.0.33.jar;D:\develop\maven_jar\org\apache\poi\poi\4.1.2\poi-4.1.2.jar;D:\develop\maven_jar\commons-codec\commons-codec\1.15\commons-codec-1.15.jar;D:\develop\maven_jar\org\apache\commons\commons-collections4\4.4\commons-collections4-4.4.jar;D:\develop\maven_jar\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;D:\develop\maven_jar\com\zaxxer\SparseBitSet\1.2\SparseBitSet-1.2.jar;D:\develop\maven_jar\org\apache\poi\poi-ooxml\4.1.2\poi-ooxml-4.1.2.jar;D:\develop\maven_jar\org\apache\poi\poi-ooxml-schemas\4.1.2\poi-ooxml-schemas-4.1.2.jar;D:\develop\maven_jar\org\apache\xmlbeans\xmlbeans\3.1.0\xmlbeans-3.1.0.jar;D:\develop\maven_jar\org\apache\commons\commons-compress\1.19\commons-compress-1.19.jar;D:\develop\maven_jar\com\github\virtuald\curvesapi\1.06\curvesapi-1.06.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter-openfeign\3.1.8\spring-cloud-starter-openfeign-3.1.8.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter\3.1.7\spring-cloud-starter-3.1.7.jar;D:\develop\maven_jar\org\springframework\security\spring-security-rsa\1.0.11.RELEASE\spring-security-rsa-1.0.11.RELEASE.jar;D:\develop\maven_jar\org\bouncycastle\bcpkix-jdk15on\1.69\bcpkix-jdk15on-1.69.jar;D:\develop\maven_jar\org\bouncycastle\bcprov-jdk15on\1.69\bcprov-jdk15on-1.69.jar;D:\develop\maven_jar\org\bouncycastle\bcutil-jdk15on\1.69\bcutil-jdk15on-1.69.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-openfeign-core\3.1.8\spring-cloud-openfeign-core-3.1.8.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-aop\2.7.18\spring-boot-starter-aop-2.7.18.jar;D:\develop\maven_jar\org\aspectj\aspectjweaver\1.9.7\aspectjweaver-1.9.7.jar;D:\develop\maven_jar\io\github\openfeign\form\feign-form-spring\3.8.0\feign-form-spring-3.8.0.jar;D:\develop\maven_jar\io\github\openfeign\form\feign-form\3.8.0\feign-form-3.8.0.jar;D:\develop\maven_jar\io\github\openfeign\feign-core\11.10\feign-core-11.10.jar;D:\develop\maven_jar\io\github\openfeign\feign-slf4j\11.10\feign-slf4j-11.10.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter-loadbalancer\3.1.7\spring-cloud-starter-loadbalancer-3.1.7.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-loadbalancer\3.1.7\spring-cloud-loadbalancer-3.1.7.jar;D:\develop\maven_jar\io\projectreactor\addons\reactor-extra\3.4.10\reactor-extra-3.4.10.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-cache\2.7.18\spring-boot-starter-cache-2.7.18.jar;D:\develop\maven_jar\com\stoyanr\evictor\1.0.0\evictor-1.0.0.jar;D:\develop\maven_jar\org\testcontainers\mysql\1.19.8\mysql-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\jdbc\1.19.8\jdbc-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\database-commons\1.19.8\database-commons-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\junit-jupiter\1.19.8\junit-jupiter-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\testcontainers\1.19.8\testcontainers-1.19.8.jar;D:\develop\maven_jar\junit\junit\4.13.2\junit-4.13.2.jar;D:\develop\maven_jar\org\rnorth\duct-tape\duct-tape\1.0.8\duct-tape-1.0.8.jar;D:\develop\maven_jar\org\jetbrains\annotations\17.0.0\annotations-17.0.0.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-api\3.3.6\docker-java-api-3.3.6.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-transport-zerodep\3.3.6\docker-java-transport-zerodep-3.3.6.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-transport\3.3.6\docker-java-transport-3.3.6.jar;D:\develop\maven_jar\net\java\dev\jna\jna\5.13.0\jna-5.13.0.jar;D:\develop\maven_jar\com\github\fppt\jedis-mock\1.1.21\jedis-mock-1.1.21.jar;D:\develop\maven_jar\org\slf4j\slf4j-api\1.7.36\slf4j-api-1.7.36.jar;D:\develop\maven_jar\org\luaj\luaj-jse\3.0.1\luaj-jse-3.0.1.jar;D:\develop\maven_jar\redis\clients\jedis\3.8.0\jedis-3.8.0.jar;D:\develop\maven_jar\org\apache\commons\commons-pool2\2.11.1\commons-pool2-2.11.1.jar;D:\develop\maven_jar\com\github\tomakehurst\wiremock-jre8\2.35.0\wiremock-jre8-2.35.0.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-server\9.4.53.v20231009\jetty-server-9.4.53.v20231009.jar;D:\develop\maven_jar\javax\servlet\javax.servlet-api\4.0.1\javax.servlet-api-4.0.1.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-http\9.4.53.v20231009\jetty-http-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-io\9.4.53.v20231009\jetty-io-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-servlet\9.4.53.v20231009\jetty-servlet-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-security\9.4.53.v20231009\jetty-security-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-util-ajax\9.4.53.v20231009\jetty-util-ajax-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-servlets\9.4.53.v20231009\jetty-servlets-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-continuation\9.4.53.v20231009\jetty-continuation-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-util\9.4.53.v20231009\jetty-util-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-webapp\9.4.53.v20231009\jetty-webapp-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-xml\9.4.53.v20231009\jetty-xml-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-proxy\9.4.53.v20231009\jetty-proxy-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-client\9.4.53.v20231009\jetty-client-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-server\9.4.53.v20231009\http2-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-common\9.4.53.v20231009\http2-common-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-hpack\9.4.53.v20231009\http2-hpack-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-server\9.4.53.v20231009\jetty-alpn-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-openjdk8-server\9.4.53.v20231009\jetty-alpn-openjdk8-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-openjdk8-client\9.4.53.v20231009\jetty-alpn-openjdk8-client-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-client\9.4.53.v20231009\jetty-alpn-client-9.4.53.v20231009.jar;D:\develop\maven_jar\com\google\guava\guava\31.1-jre\guava-31.1-jre.jar;D:\develop\maven_jar\com\google\guava\failureaccess\1.0.1\failureaccess-1.0.1.jar;D:\develop\maven_jar\com\google\guava\listenablefuture\9999.0-empty-to-avoid-conflict-with-guava\listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar;D:\develop\maven_jar\com\google\code\findbugs\jsr305\3.0.2\jsr305-3.0.2.jar;D:\develop\maven_jar\org\checkerframework\checker-qual\3.12.0\checker-qual-3.12.0.jar;D:\develop\maven_jar\com\google\errorprone\error_prone_annotations\2.11.0\error_prone_annotations-2.11.0.jar;D:\develop\maven_jar\com\google\j2objc\j2objc-annotations\1.3\j2objc-annotations-1.3.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-core\2.13.5\jackson-core-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-annotations\2.13.5\jackson-annotations-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-databind\2.13.5\jackson-databind-2.13.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\client5\httpclient5\5.1.4\httpclient5-5.1.4.jar;D:\develop\maven_jar\org\apache\httpcomponents\core5\httpcore5\5.1.5\httpcore5-5.1.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\core5\httpcore5-h2\5.1.5\httpcore5-h2-5.1.5.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-legacy\2.9.1\xmlunit-legacy-2.9.1.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-placeholders\2.9.1\xmlunit-placeholders-2.9.1.jar;D:\develop\maven_jar\net\javacrumbs\json-unit\json-unit-core\2.36.0\json-unit-core-2.36.0.jar;D:\develop\maven_jar\org\hamcrest\hamcrest-core\2.2\hamcrest-core-2.2.jar;D:\develop\maven_jar\org\ow2\asm\asm\9.4\asm-9.4.jar;D:\develop\maven_jar\net\sf\jopt-simple\jopt-simple\5.0.4\jopt-simple-5.0.4.jar;D:\develop\maven_jar\org\apache\commons\commons-lang3\3.12.0\commons-lang3-3.12.0.jar;D:\develop\maven_jar\com\github\jknack\handlebars\4.3.1\handlebars-4.3.1.jar;D:\develop\maven_jar\com\github\jknack\handlebars-helpers\4.3.1\handlebars-helpers-4.3.1.jar;D:\develop\maven_jar\commons-fileupload\commons-fileupload\1.5\commons-fileupload-1.5.jar;D:\develop\maven_jar\commons-io\commons-io\2.11.0\commons-io-2.11.0.jar;D:\develop\maven_jar\com\tngtech\archunit\archunit\1.3.0\archunit-1.3.0.jar;"/>
+    <property name="java.vm.vendor" value="Oracle Corporation"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://java.oracle.com/"/>
+    <property name="user.timezone" value="Asia/Shanghai"/>
+    <property name="os.name" value="Windows 10"/>
+    <property name="java.vm.specification.version" value="17"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="CN"/>
+    <property name="sun.boot.library.path" value="D:\develop\jdk17\bin"/>
+    <property name="sun.java.command" value="C:\Users\86195\AppData\Local\Temp\surefire10493669211057943697\surefirebooter-20261204144034897_3.jar C:\Users\86195\AppData\Local\Temp\surefire10493669211057943697 2026-12-04T14-40-34_780-jvmRun1 surefire-20261204144034897_1tmp surefire_0-20261204144034897_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="D:\daima\forcast_system\user-service\target\test-classes;D:\daima\forcast_system\user-service\target\classes;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-web\2.7.18\spring-boot-starter-web-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter\2.7.18\spring-boot-starter-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot\2.7.18\spring-boot-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-autoconfigure\2.7.18\spring-boot-autoconfigure-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-logging\2.7.18\spring-boot-starter-logging-2.7.18.jar;D:\develop\maven_jar\ch\qos\logback\logback-classic\1.2.12\logback-classic-1.2.12.jar;D:\develop\maven_jar\ch\qos\logback\logback-core\1.2.12\logback-core-1.2.12.jar;D:\develop\maven_jar\org\apache\logging\log4j\log4j-to-slf4j\2.17.2\log4j-to-slf4j-2.17.2.jar;D:\develop\maven_jar\org\apache\logging\log4j\log4j-api\2.17.2\log4j-api-2.17.2.jar;D:\develop\maven_jar\org\slf4j\jul-to-slf4j\1.7.36\jul-to-slf4j-1.7.36.jar;D:\develop\maven_jar\org\yaml\snakeyaml\1.30\snakeyaml-1.30.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-json\2.7.18\spring-boot-starter-json-2.7.18.jar;D:\develop\maven_jar\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.13.5\jackson-datatype-jdk8-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.13.5\jackson-datatype-jsr310-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\module\jackson-module-parameter-names\2.13.5\jackson-module-parameter-names-2.13.5.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-tomcat\2.7.18\spring-boot-starter-tomcat-2.7.18.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-core\9.0.83\tomcat-embed-core-9.0.83.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-websocket\9.0.83\tomcat-embed-websocket-9.0.83.jar;D:\develop\maven_jar\org\springframework\spring-web\5.3.31\spring-web-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-beans\5.3.31\spring-beans-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-webmvc\5.3.31\spring-webmvc-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-context\5.3.31\spring-context-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-expression\5.3.31\spring-expression-5.3.31.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-validation\2.7.18\spring-boot-starter-validation-2.7.18.jar;D:\develop\maven_jar\org\apache\tomcat\embed\tomcat-embed-el\9.0.83\tomcat-embed-el-9.0.83.jar;D:\develop\maven_jar\org\hibernate\validator\hibernate-validator\6.2.5.Final\hibernate-validator-6.2.5.Final.jar;D:\develop\maven_jar\jakarta\validation\jakarta.validation-api\2.0.2\jakarta.validation-api-2.0.2.jar;D:\develop\maven_jar\org\jboss\logging\jboss-logging\3.4.3.Final\jboss-logging-3.4.3.Final.jar;D:\develop\maven_jar\com\fasterxml\classmate\1.5.1\classmate-1.5.1.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-security\2.7.18\spring-boot-starter-security-2.7.18.jar;D:\develop\maven_jar\org\springframework\spring-aop\5.3.31\spring-aop-5.3.31.jar;D:\develop\maven_jar\org\springframework\security\spring-security-config\5.7.11\spring-security-config-5.7.11.jar;D:\develop\maven_jar\org\springframework\security\spring-security-web\5.7.11\spring-security-web-5.7.11.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-data-redis\2.7.18\spring-boot-starter-data-redis-2.7.18.jar;D:\develop\maven_jar\org\springframework\data\spring-data-redis\2.7.18\spring-data-redis-2.7.18.jar;D:\develop\maven_jar\org\springframework\data\spring-data-keyvalue\2.7.18\spring-data-keyvalue-2.7.18.jar;D:\develop\maven_jar\org\springframework\data\spring-data-commons\2.7.18\spring-data-commons-2.7.18.jar;D:\develop\maven_jar\org\springframework\spring-tx\5.3.31\spring-tx-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-oxm\5.3.31\spring-oxm-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-context-support\5.3.31\spring-context-support-5.3.31.jar;D:\develop\maven_jar\io\lettuce\lettuce-core\6.1.10.RELEASE\lettuce-core-6.1.10.RELEASE.jar;D:\develop\maven_jar\io\netty\netty-common\4.1.101.Final\netty-common-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-handler\4.1.101.Final\netty-handler-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-resolver\4.1.101.Final\netty-resolver-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-buffer\4.1.101.Final\netty-buffer-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-transport-native-unix-common\4.1.101.Final\netty-transport-native-unix-common-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-codec\4.1.101.Final\netty-codec-4.1.101.Final.jar;D:\develop\maven_jar\io\netty\netty-transport\4.1.101.Final\netty-transport-4.1.101.Final.jar;D:\develop\maven_jar\io\projectreactor\reactor-core\3.4.34\reactor-core-3.4.34.jar;D:\develop\maven_jar\org\reactivestreams\reactive-streams\1.0.4\reactive-streams-1.0.4.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-actuator\2.7.18\spring-boot-starter-actuator-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-actuator-autoconfigure\2.7.18\spring-boot-actuator-autoconfigure-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-actuator\2.7.18\spring-boot-actuator-2.7.18.jar;D:\develop\maven_jar\io\micrometer\micrometer-core\1.9.17\micrometer-core-1.9.17.jar;D:\develop\maven_jar\org\hdrhistogram\HdrHistogram\2.1.12\HdrHistogram-2.1.12.jar;D:\develop\maven_jar\org\latencyutils\LatencyUtils\2.0.3\LatencyUtils-2.0.3.jar;D:\develop\maven_jar\com\alibaba\cloud\spring-cloud-starter-alibaba-nacos-discovery\2021.0.6.2\spring-cloud-starter-alibaba-nacos-discovery-2021.0.6.2.jar;D:\develop\maven_jar\com\alibaba\cloud\spring-cloud-alibaba-commons\2021.0.6.2\spring-cloud-alibaba-commons-2021.0.6.2.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-client\2.2.0\nacos-client-2.2.0.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-auth-plugin\2.2.0\nacos-auth-plugin-2.2.0.jar;D:\develop\maven_jar\com\alibaba\nacos\nacos-encryption-plugin\2.2.0\nacos-encryption-plugin-2.2.0.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpasyncclient\4.1.5\httpasyncclient-4.1.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpcore\4.4.16\httpcore-4.4.16.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpcore-nio\4.4.16\httpcore-nio-4.4.16.jar;D:\develop\maven_jar\org\apache\httpcomponents\httpclient\4.5.14\httpclient-4.5.14.jar;D:\develop\maven_jar\io\prometheus\simpleclient\0.15.0\simpleclient-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_otel\0.15.0\simpleclient_tracer_otel-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_common\0.15.0\simpleclient_tracer_common-0.15.0.jar;D:\develop\maven_jar\io\prometheus\simpleclient_tracer_otel_agent\0.15.0\simpleclient_tracer_otel_agent-0.15.0.jar;D:\develop\maven_jar\com\alibaba\spring\spring-context-support\1.0.11\spring-context-support-1.0.11.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-commons\3.1.7\spring-cloud-commons-3.1.7.jar;D:\develop\maven_jar\org\springframework\security\spring-security-crypto\5.7.11\spring-security-crypto-5.7.11.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-context\3.1.7\spring-cloud-context-3.1.7.jar;D:\develop\maven_jar\jakarta\annotation\jakarta.annotation-api\1.3.5\jakarta.annotation-api-1.3.5.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-test\2.7.18\spring-boot-starter-test-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-test\2.7.18\spring-boot-test-2.7.18.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-test-autoconfigure\2.7.18\spring-boot-test-autoconfigure-2.7.18.jar;D:\develop\maven_jar\com\jayway\jsonpath\json-path\2.7.0\json-path-2.7.0.jar;D:\develop\maven_jar\net\minidev\json-smart\2.4.11\json-smart-2.4.11.jar;D:\develop\maven_jar\net\minidev\accessors-smart\2.4.11\accessors-smart-2.4.11.jar;D:\develop\maven_jar\jakarta\xml\bind\jakarta.xml.bind-api\2.3.3\jakarta.xml.bind-api-2.3.3.jar;D:\develop\maven_jar\jakarta\activation\jakarta.activation-api\1.2.2\jakarta.activation-api-1.2.2.jar;D:\develop\maven_jar\org\assertj\assertj-core\3.22.0\assertj-core-3.22.0.jar;D:\develop\maven_jar\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter\5.8.2\junit-jupiter-5.8.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-api\5.8.2\junit-jupiter-api-5.8.2.jar;D:\develop\maven_jar\org\opentest4j\opentest4j\1.2.0\opentest4j-1.2.0.jar;D:\develop\maven_jar\org\junit\platform\junit-platform-commons\1.8.2\junit-platform-commons-1.8.2.jar;D:\develop\maven_jar\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-params\5.8.2\junit-jupiter-params-5.8.2.jar;D:\develop\maven_jar\org\junit\jupiter\junit-jupiter-engine\5.8.2\junit-jupiter-engine-5.8.2.jar;D:\develop\maven_jar\org\junit\platform\junit-platform-engine\1.8.2\junit-platform-engine-1.8.2.jar;D:\develop\maven_jar\org\mockito\mockito-core\4.5.1\mockito-core-4.5.1.jar;D:\develop\maven_jar\net\bytebuddy\byte-buddy\1.12.23\byte-buddy-1.12.23.jar;D:\develop\maven_jar\net\bytebuddy\byte-buddy-agent\1.12.23\byte-buddy-agent-1.12.23.jar;D:\develop\maven_jar\org\objenesis\objenesis\3.2\objenesis-3.2.jar;D:\develop\maven_jar\org\mockito\mockito-junit-jupiter\4.5.1\mockito-junit-jupiter-4.5.1.jar;D:\develop\maven_jar\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;D:\develop\maven_jar\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;D:\develop\maven_jar\org\springframework\spring-core\5.3.31\spring-core-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-jcl\5.3.31\spring-jcl-5.3.31.jar;D:\develop\maven_jar\org\springframework\spring-test\5.3.31\spring-test-5.3.31.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;D:\develop\maven_jar\org\mockito\mockito-inline\4.5.1\mockito-inline-4.5.1.jar;D:\develop\maven_jar\org\springframework\security\spring-security-test\5.7.11\spring-security-test-5.7.11.jar;D:\develop\maven_jar\org\springframework\security\spring-security-core\5.7.11\spring-security-core-5.7.11.jar;D:\develop\maven_jar\org\mybatis\spring\boot\mybatis-spring-boot-starter\2.3.2\mybatis-spring-boot-starter-2.3.2.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-jdbc\2.7.18\spring-boot-starter-jdbc-2.7.18.jar;D:\develop\maven_jar\com\zaxxer\HikariCP\4.0.3\HikariCP-4.0.3.jar;D:\develop\maven_jar\org\springframework\spring-jdbc\5.3.31\spring-jdbc-5.3.31.jar;D:\develop\maven_jar\org\mybatis\spring\boot\mybatis-spring-boot-autoconfigure\2.3.2\mybatis-spring-boot-autoconfigure-2.3.2.jar;D:\develop\maven_jar\org\mybatis\mybatis\3.5.14\mybatis-3.5.14.jar;D:\develop\maven_jar\org\mybatis\mybatis-spring\2.1.2\mybatis-spring-2.1.2.jar;D:\develop\maven_jar\com\mysql\mysql-connector-j\8.0.33\mysql-connector-j-8.0.33.jar;D:\develop\maven_jar\org\apache\poi\poi\4.1.2\poi-4.1.2.jar;D:\develop\maven_jar\commons-codec\commons-codec\1.15\commons-codec-1.15.jar;D:\develop\maven_jar\org\apache\commons\commons-collections4\4.4\commons-collections4-4.4.jar;D:\develop\maven_jar\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;D:\develop\maven_jar\com\zaxxer\SparseBitSet\1.2\SparseBitSet-1.2.jar;D:\develop\maven_jar\org\apache\poi\poi-ooxml\4.1.2\poi-ooxml-4.1.2.jar;D:\develop\maven_jar\org\apache\poi\poi-ooxml-schemas\4.1.2\poi-ooxml-schemas-4.1.2.jar;D:\develop\maven_jar\org\apache\xmlbeans\xmlbeans\3.1.0\xmlbeans-3.1.0.jar;D:\develop\maven_jar\org\apache\commons\commons-compress\1.19\commons-compress-1.19.jar;D:\develop\maven_jar\com\github\virtuald\curvesapi\1.06\curvesapi-1.06.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter-openfeign\3.1.8\spring-cloud-starter-openfeign-3.1.8.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter\3.1.7\spring-cloud-starter-3.1.7.jar;D:\develop\maven_jar\org\springframework\security\spring-security-rsa\1.0.11.RELEASE\spring-security-rsa-1.0.11.RELEASE.jar;D:\develop\maven_jar\org\bouncycastle\bcpkix-jdk15on\1.69\bcpkix-jdk15on-1.69.jar;D:\develop\maven_jar\org\bouncycastle\bcprov-jdk15on\1.69\bcprov-jdk15on-1.69.jar;D:\develop\maven_jar\org\bouncycastle\bcutil-jdk15on\1.69\bcutil-jdk15on-1.69.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-openfeign-core\3.1.8\spring-cloud-openfeign-core-3.1.8.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-aop\2.7.18\spring-boot-starter-aop-2.7.18.jar;D:\develop\maven_jar\org\aspectj\aspectjweaver\1.9.7\aspectjweaver-1.9.7.jar;D:\develop\maven_jar\io\github\openfeign\form\feign-form-spring\3.8.0\feign-form-spring-3.8.0.jar;D:\develop\maven_jar\io\github\openfeign\form\feign-form\3.8.0\feign-form-3.8.0.jar;D:\develop\maven_jar\io\github\openfeign\feign-core\11.10\feign-core-11.10.jar;D:\develop\maven_jar\io\github\openfeign\feign-slf4j\11.10\feign-slf4j-11.10.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-starter-loadbalancer\3.1.7\spring-cloud-starter-loadbalancer-3.1.7.jar;D:\develop\maven_jar\org\springframework\cloud\spring-cloud-loadbalancer\3.1.7\spring-cloud-loadbalancer-3.1.7.jar;D:\develop\maven_jar\io\projectreactor\addons\reactor-extra\3.4.10\reactor-extra-3.4.10.jar;D:\develop\maven_jar\org\springframework\boot\spring-boot-starter-cache\2.7.18\spring-boot-starter-cache-2.7.18.jar;D:\develop\maven_jar\com\stoyanr\evictor\1.0.0\evictor-1.0.0.jar;D:\develop\maven_jar\org\testcontainers\mysql\1.19.8\mysql-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\jdbc\1.19.8\jdbc-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\database-commons\1.19.8\database-commons-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\junit-jupiter\1.19.8\junit-jupiter-1.19.8.jar;D:\develop\maven_jar\org\testcontainers\testcontainers\1.19.8\testcontainers-1.19.8.jar;D:\develop\maven_jar\junit\junit\4.13.2\junit-4.13.2.jar;D:\develop\maven_jar\org\rnorth\duct-tape\duct-tape\1.0.8\duct-tape-1.0.8.jar;D:\develop\maven_jar\org\jetbrains\annotations\17.0.0\annotations-17.0.0.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-api\3.3.6\docker-java-api-3.3.6.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-transport-zerodep\3.3.6\docker-java-transport-zerodep-3.3.6.jar;D:\develop\maven_jar\com\github\docker-java\docker-java-transport\3.3.6\docker-java-transport-3.3.6.jar;D:\develop\maven_jar\net\java\dev\jna\jna\5.13.0\jna-5.13.0.jar;D:\develop\maven_jar\com\github\fppt\jedis-mock\1.1.21\jedis-mock-1.1.21.jar;D:\develop\maven_jar\org\slf4j\slf4j-api\1.7.36\slf4j-api-1.7.36.jar;D:\develop\maven_jar\org\luaj\luaj-jse\3.0.1\luaj-jse-3.0.1.jar;D:\develop\maven_jar\redis\clients\jedis\3.8.0\jedis-3.8.0.jar;D:\develop\maven_jar\org\apache\commons\commons-pool2\2.11.1\commons-pool2-2.11.1.jar;D:\develop\maven_jar\com\github\tomakehurst\wiremock-jre8\2.35.0\wiremock-jre8-2.35.0.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-server\9.4.53.v20231009\jetty-server-9.4.53.v20231009.jar;D:\develop\maven_jar\javax\servlet\javax.servlet-api\4.0.1\javax.servlet-api-4.0.1.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-http\9.4.53.v20231009\jetty-http-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-io\9.4.53.v20231009\jetty-io-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-servlet\9.4.53.v20231009\jetty-servlet-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-security\9.4.53.v20231009\jetty-security-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-util-ajax\9.4.53.v20231009\jetty-util-ajax-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-servlets\9.4.53.v20231009\jetty-servlets-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-continuation\9.4.53.v20231009\jetty-continuation-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-util\9.4.53.v20231009\jetty-util-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-webapp\9.4.53.v20231009\jetty-webapp-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-xml\9.4.53.v20231009\jetty-xml-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-proxy\9.4.53.v20231009\jetty-proxy-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-client\9.4.53.v20231009\jetty-client-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-server\9.4.53.v20231009\http2-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-common\9.4.53.v20231009\http2-common-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\http2\http2-hpack\9.4.53.v20231009\http2-hpack-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-server\9.4.53.v20231009\jetty-alpn-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-openjdk8-server\9.4.53.v20231009\jetty-alpn-openjdk8-server-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-openjdk8-client\9.4.53.v20231009\jetty-alpn-openjdk8-client-9.4.53.v20231009.jar;D:\develop\maven_jar\org\eclipse\jetty\jetty-alpn-client\9.4.53.v20231009\jetty-alpn-client-9.4.53.v20231009.jar;D:\develop\maven_jar\com\google\guava\guava\31.1-jre\guava-31.1-jre.jar;D:\develop\maven_jar\com\google\guava\failureaccess\1.0.1\failureaccess-1.0.1.jar;D:\develop\maven_jar\com\google\guava\listenablefuture\9999.0-empty-to-avoid-conflict-with-guava\listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar;D:\develop\maven_jar\com\google\code\findbugs\jsr305\3.0.2\jsr305-3.0.2.jar;D:\develop\maven_jar\org\checkerframework\checker-qual\3.12.0\checker-qual-3.12.0.jar;D:\develop\maven_jar\com\google\errorprone\error_prone_annotations\2.11.0\error_prone_annotations-2.11.0.jar;D:\develop\maven_jar\com\google\j2objc\j2objc-annotations\1.3\j2objc-annotations-1.3.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-core\2.13.5\jackson-core-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-annotations\2.13.5\jackson-annotations-2.13.5.jar;D:\develop\maven_jar\com\fasterxml\jackson\core\jackson-databind\2.13.5\jackson-databind-2.13.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\client5\httpclient5\5.1.4\httpclient5-5.1.4.jar;D:\develop\maven_jar\org\apache\httpcomponents\core5\httpcore5\5.1.5\httpcore5-5.1.5.jar;D:\develop\maven_jar\org\apache\httpcomponents\core5\httpcore5-h2\5.1.5\httpcore5-h2-5.1.5.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-legacy\2.9.1\xmlunit-legacy-2.9.1.jar;D:\develop\maven_jar\org\xmlunit\xmlunit-placeholders\2.9.1\xmlunit-placeholders-2.9.1.jar;D:\develop\maven_jar\net\javacrumbs\json-unit\json-unit-core\2.36.0\json-unit-core-2.36.0.jar;D:\develop\maven_jar\org\hamcrest\hamcrest-core\2.2\hamcrest-core-2.2.jar;D:\develop\maven_jar\org\ow2\asm\asm\9.4\asm-9.4.jar;D:\develop\maven_jar\net\sf\jopt-simple\jopt-simple\5.0.4\jopt-simple-5.0.4.jar;D:\develop\maven_jar\org\apache\commons\commons-lang3\3.12.0\commons-lang3-3.12.0.jar;D:\develop\maven_jar\com\github\jknack\handlebars\4.3.1\handlebars-4.3.1.jar;D:\develop\maven_jar\com\github\jknack\handlebars-helpers\4.3.1\handlebars-helpers-4.3.1.jar;D:\develop\maven_jar\commons-fileupload\commons-fileupload\1.5\commons-fileupload-1.5.jar;D:\develop\maven_jar\commons-io\commons-io\2.11.0\commons-io-2.11.0.jar;D:\develop\maven_jar\com\tngtech\archunit\archunit\1.3.0\archunit-1.3.0.jar;"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="C:\Users\86195"/>
+    <property name="user.language" value="zh"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2021-09-14"/>
+    <property name="java.home" value="D:\develop\jdk17"/>
+    <property name="file.separator" value="\"/>
+    <property name="basedir" value="D:\daima\forcast_system\user-service"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="surefire.real.class.path" value="C:\Users\86195\AppData\Local\Temp\surefire10493669211057943697\surefirebooter-20261204144034897_3.jar"/>
+    <property name="user.script" value=""/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="17+35-LTS-2724"/>
+    <property name="user.name" value="86195"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
+    <property name="file.encoding" value="GBK"/>
+    <property name="java.vm.name" value="Java HotSpot(TM) 64-Bit Server VM"/>
+    <property name="localRepository" value="D:\develop\maven_jar"/>
+    <property name="java.vendor.url.bug" value="https://bugreport.java.com/bugreport/"/>
+    <property name="java.io.tmpdir" value="C:\Users\86195\AppData\Local\Temp\"/>
+    <property name="java.version" value="17"/>
+    <property name="user.dir" value="D:\daima\forcast_system\user-service"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="native.encoding" value="GBK"/>
+    <property name="java.library.path" value="D:\develop\jdk17\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;d:\develop\Trae CN\resources\app\modules\ai-agent\bin;\\?\C:\Users\86195\.trae-cn\plugins\trae-remote-official\lark\1.0.10\bin;D:\develop\jdk17\bin;C:\Users\86195\.trae-cn\tools\maven\latest\bin;C:\Users\86195\.trae-cn\tools\gradle\latest\bin;D:\develop\jdk17\bin;C:\Program Files\Common Files\Oracle\Java\javapath;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;D:\develop\apache-maven-3.9.12\bin;C:\Program Files\MySQL\MySQL Server 8.0\bin;D:\java工具\node-v20.17.0-win-x64;D:\java工具\node-v20.17.0-win-x64\node_cache;D:\java工具\node-v20.17.0-win-x64\node_global;C:\Program Files\dotnet\;C:\Program Files\Git\cmd;D:\develop\;D:\develop\node_modules;D:\develop\CodeArts Agent\bin;D:\java工具\redis;C:\Users\86195\.local\bin;D:\develop\python\Scripts\;D:\develop\python\;C:\Users\86195\AppData\Local\Microsoft\WindowsApps;C:\Users\86195\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\86195\AppData\Local\Programs\CodeBuddy CN\bin;D:\develop\anaconda3;D:\develop\anaconda3\Scripts;D:\develop\anaconda3\Library\bin;D:\develop\PyCharm 2023.3.6\bi;C:\Users\86195\AppData\Roaming\npm;D:\develop\cursor\resources\app\bin;C:\Users\86195\AppData\Local\Programs\nacos-setup;C:\Users\86195\AppData\Local\Programs\nacos-cli;c:\Users\86195\.trae-cn\extensions\vscjava.vscode-java-debug-0.60.0-universal\bundled\scripts\noConfigScripts;d:\develop\Trae CN\resources\app\node_modules\@vscode\ripgrep\bin;."/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="java.vendor" value="Oracle Corporation"/>
+    <property name="java.vm.version" value="17+35-LTS-2724"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="61.0"/>
+  </properties>
+  <testcase name="AC02_status415_whenMediaTypeUnsupported_shouldReturnUnsupportedMediaType" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.61">
+    <system-out><![CDATA[14:40:37.616 [main] DEBUG org.jboss.logging - Logging Provider: org.jboss.logging.Log4j2LoggerProvider
+14:40:37.616 [main] INFO org.hibernate.validator.internal.util.Version - HV000001: Hibernate Validator 6.2.5.Final
+14:40:37.634 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:37.634 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:37.634 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:37.638 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:37.638 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:37.639 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:37.639 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:37.643 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:37.721 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:37.724 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:37.725 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:37.725 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:37.725 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:37.725 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:37.791 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:37.803 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:37.947 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:37.970 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:37.993 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:37.993 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:37.994 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:37.994 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:37.994 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@3a2546d6
+14:40:37.994 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@7282af25
+14:40:37.995 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:37.995 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 2 ms
+14:40:38.025 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - POST "/probe/json-only", parameters={}
+14:40:38.032 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleUnsupportedMediaType(HttpMediaTypeNotSupportedException, HttpServletRequest)
+14:40:38.034 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=415 code=UNSUPPORTED_MEDIA_TYPE requestId=5448db40-0080-49c9-b2ae-80ce2a28f275 reason=org.springframework.web.HttpMediaTypeNotSupportedException: Content type 'text/plain' not supported
+14:40:38.062 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.064 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@67e77f52]
+14:40:38.077 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [org.springframework.web.HttpMediaTypeNotSupportedException: Content type 'text/plain' not supported]
+14:40:38.078 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 415 UNSUPPORTED_MEDIA_TYPE
+14:40:38.100 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status401_whenUnauthenticated_shouldRejectWithoutBusinessData" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.028">
+    <system-out><![CDATA[14:40:38.106 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.106 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.106 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.106 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.106 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.107 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.107 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.107 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.108 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.108 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.108 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.108 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.108 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.110 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.114 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.115 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.119 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.121 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.121 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.121 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.121 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.121 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.121 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@3be80ece
+14:40:38.121 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@60a01cb
+14:40:38.121 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.121 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.121 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/unauthenticated", parameters={}
+14:40:38.123 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#unauthenticated()
+14:40:38.127 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleUnauthenticated(UnauthenticatedException, HttpServletRequest)
+14:40:38.127 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=401 code=UNAUTHENTICATED requestId=8b8a027e-e953-41e2-81a9-b3c817ade381 reason=com.jLu.exception.UnauthenticatedException: 未登录或令牌失效
+14:40:38.129 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.129 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@30517a57]
+14:40:38.129 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.UnauthenticatedException: 未登录或令牌失效]
+14:40:38.129 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 401 UNAUTHORIZED
+14:40:38.130 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.130 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['service']
+14:40:38.131 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['requestId']
+]]></system-out>
+  </testcase>
+  <testcase name="apiErrorSerialization_shouldMatchContractSampleStructure" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.028">
+    <system-out><![CDATA[14:40:38.132 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.133 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.133 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.133 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.133 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.133 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.134 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.134 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.135 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.135 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.135 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.135 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.135 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.135 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.137 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.139 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.141 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.143 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.144 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.144 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.144 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.144 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.144 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@4e2cdc51
+14:40:38.144 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@2969a9a6
+14:40:38.144 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.144 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.155 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - POST "/probe/validation", parameters={}
+14:40:38.156 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#validation()
+14:40:38.156 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleBusinessValidation(BusinessValidationException, HttpServletRequest)
+14:40:38.156 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=422 code=UNPROCESSABLE requestId=1a3410ed-e6b1-40e0-b253-f73c05a496ef reason=com.jLu.exception.BusinessValidationException: 业务字段校验失败
+14:40:38.158 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.158 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@2a2b7a35]
+14:40:38.158 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.BusinessValidationException: 业务字段校验失败]
+14:40:38.158 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 422 UNPROCESSABLE_ENTITY
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status409_whenStateConflict_shouldReturnConflictReason" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.017">
+    <system-out><![CDATA[14:40:38.161 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.161 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.161 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.161 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.161 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.162 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.162 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.163 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.164 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.164 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.164 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.164 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.164 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.164 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.166 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.168 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.170 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.172 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.172 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.172 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.172 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.172 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.172 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@19faedcc
+14:40:38.172 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@2c6927f0
+14:40:38.172 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.172 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.172 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/conflict", parameters={}
+14:40:38.173 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#conflict()
+14:40:38.173 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleStateConflict(StateConflictException, HttpServletRequest)
+14:40:38.174 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=409 code=CONFLICT requestId=bc0dcd24-f197-4c87-a843-911f2cc18d85 reason=com.jLu.exception.StateConflictException: 状态迁移冲突
+14:40:38.175 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.175 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@5ef2cbe6]
+14:40:38.175 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.StateConflictException: 状态迁移冲突]
+14:40:38.175 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 409 CONFLICT
+14:40:38.176 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.176 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['message']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status404_whenResourceNotFound_shouldReturnNotFound" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.012">
+    <system-out><![CDATA[14:40:38.177 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.177 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.177 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.177 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.177 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.177 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.178 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.178 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.180 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.180 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.180 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.180 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.180 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.180 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.182 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.182 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.185 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.186 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.186 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.186 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.186 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.186 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.187 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@41a23470
+14:40:38.187 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@30c01c37
+14:40:38.187 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.187 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 1 ms
+14:40:38.187 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/not-found", parameters={}
+14:40:38.187 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#notFound()
+14:40:38.187 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleNotFound(Exception, HttpServletRequest)
+14:40:38.187 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=404 code=NOT_FOUND requestId=d7f9d150-ed5f-4eec-ac6c-089436edf6b6 reason=com.jLu.exception.ResourceNotFoundException: 对象不存在或不可见
+14:40:38.188 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.188 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@39a7eca5]
+14:40:38.188 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.ResourceNotFoundException: 对象不存在或不可见]
+14:40:38.188 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 404 NOT_FOUND
+14:40:38.188 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status503_whenRemoteServiceUnavailable_shouldCarryServiceAndRequestId" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.016">
+    <system-out><![CDATA[14:40:38.190 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.190 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.190 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.191 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.191 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.192 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.192 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.193 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.194 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.194 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.194 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.194 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.194 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.194 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.196 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.196 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.198 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.200 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.201 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.201 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.201 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.201 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.201 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@395281c2
+14:40:38.201 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@41d20f06
+14:40:38.201 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.201 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.201 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/service-unavailable", parameters={}
+14:40:38.201 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#serviceUnavailable()
+14:40:38.202 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleServiceUnavailable(RemoteServiceUnavailableException, HttpServletRequest)
+14:40:38.202 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=503 code=SERVICE_UNAVAILABLE requestId=1d258c97-2efd-49f3-b541-0dc2fbec564d reason=com.jLu.exception.RemoteServiceUnavailableException: 下游服务不可用
+14:40:38.203 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.203 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@3e753289]
+14:40:38.203 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.RemoteServiceUnavailableException: 下游服务不可用]
+14:40:38.203 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 503 SERVICE_UNAVAILABLE
+14:40:38.203 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.203 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['service']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status400_whenBodyUnreadable_shouldReturnStableCode" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.045">
+    <system-out><![CDATA[14:40:38.205 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.205 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.205 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.205 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.205 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.205 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.205 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.206 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.207 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.207 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.207 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.207 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.207 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.207 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.209 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.209 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.212 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.213 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.214 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.214 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.214 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.214 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.214 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@5fde1d64
+14:40:38.214 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@5350ab17
+14:40:38.214 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.214 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.215 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - POST "/probe/unreadable-body", parameters={}
+14:40:38.215 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#unreadableBody(Map)
+14:40:38.247 [main] DEBUG org.springframework.web.method.HandlerMethod - Could not resolve parameter [0] in java.lang.String com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController.unreadableBody(java.util.Map<java.lang.String, java.lang.String>): JSON parse error: Unexpected character ('n' (code 110)): was expecting double-quote to start field name; nested exception is com.fasterxml.jackson.core.JsonParseException: Unexpected character ('n' (code 110)): was expecting double-quote to start field name
+ at [Source: (org.springframework.util.StreamUtils$NonClosingInputStream); line: 1, column: 3]
+14:40:38.247 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleUnreadableBody(HttpMessageNotReadableException, HttpServletRequest)
+14:40:38.247 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=400 code=INVALID_ARGUMENT requestId=6c27c4ea-1141-44f5-83f5-f2d2febe861c reason=org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Unexpected character ('n' (code 110)): was expecting double-quote to start field name; nested exception is com.fasterxml.jackson.core.JsonParseException: Unexpected character ('n' (code 110)): was expecting double-quote to start field name
+ at [Source: (org.springframework.util.StreamUtils$NonClosingInputStream); line: 1, column: 3]
+14:40:38.248 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.248 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@12f51a65]
+14:40:38.248 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Unexpected character ('n' (code 110)): was expecting double-quote to start field name; nested exception is com.fasterxml.jackson.core.JsonParseException: Unexpected character ('n' (code 110)): was expecting double-quote to start field name<EOL> at [Source: (org.springframework.util.StreamUtils$NonClosingInputStream); line: 1, column: 3]]
+14:40:38.248 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 400 BAD_REQUEST
+14:40:38.248 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status400_whenPathParamTypeMismatch_shouldReturnFieldDetails" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.029">
+    <system-out><![CDATA[14:40:38.250 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.250 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.250 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.251 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.251 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.251 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.251 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.252 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.253 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.253 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.253 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.253 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.253 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.253 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.254 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.255 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.258 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.261 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.261 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.261 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.261 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.261 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.261 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@77c692b4
+14:40:38.261 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@5fa0141f
+14:40:38.261 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.261 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.261 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/type-mismatch/abc", parameters={}
+14:40:38.262 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#typeMismatch(long)
+14:40:38.274 [main] DEBUG org.springframework.web.method.HandlerMethod - Could not resolve parameter [0] in java.lang.String com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController.typeMismatch(long): Failed to convert value of type 'java.lang.String' to required type 'long'; nested exception is java.lang.NumberFormatException: For input string: "abc"
+14:40:38.274 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleTypeMismatch(MethodArgumentTypeMismatchException, HttpServletRequest)
+14:40:38.274 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=400 code=INVALID_ARGUMENT requestId=bac079ec-7e95-4897-bddd-349939f30edb reason=org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Failed to convert value of type 'java.lang.String' to required type 'long'; nested exception is java.lang.NumberFormatException: For input string: "abc"
+14:40:38.276 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.276 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@1b94c789]
+14:40:38.277 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Failed to convert value of type 'java.lang.String' to required type 'long'; nested exception is java.lang.NumberFormatException: For input string: "abc"]
+14:40:38.277 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 400 BAD_REQUEST
+14:40:38.277 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.277 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['details'][0]['field']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status403_whenForbidden_shouldNotDowngradeToEmptyResult" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.014">
+    <system-out><![CDATA[14:40:38.278 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.278 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.278 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.278 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.278 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.278 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.280 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.280 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.281 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.282 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.282 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.282 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.282 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.282 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.283 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.283 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.286 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.288 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.288 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.288 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.288 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.288 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.288 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@7d12429
+14:40:38.288 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@14656be5
+14:40:38.288 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.288 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.289 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/forbidden", parameters={}
+14:40:38.289 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#forbidden()
+14:40:38.290 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleForbidden(ForbiddenOperationException, HttpServletRequest)
+14:40:38.290 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=403 code=FORBIDDEN requestId=da1ce453-2acd-40ee-825f-a96a83e3c920 reason=com.jLu.exception.ForbiddenOperationException: 无权执行该操作
+14:40:38.291 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.291 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@20be890d]
+14:40:38.291 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.ForbiddenOperationException: 无权执行该操作]
+14:40:38.291 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 403 FORBIDDEN
+14:40:38.291 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.291 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['message']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_errorResponse_whenRequestIdAbsent_shouldStillCarryTraceableRequestId" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.012">
+    <system-out><![CDATA[14:40:38.293 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.293 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.293 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.293 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.293 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.293 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.293 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.294 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.295 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.295 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.296 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.296 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.296 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.296 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.298 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.300 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.302 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.302 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.302 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.302 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.302 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.302 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.303 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@5cbe95b1
+14:40:38.303 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@28fa541
+14:40:38.303 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.303 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 1 ms
+14:40:38.303 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/unauthenticated", parameters={}
+14:40:38.303 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#unauthenticated()
+14:40:38.303 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleUnauthenticated(UnauthenticatedException, HttpServletRequest)
+14:40:38.303 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=401 code=UNAUTHENTICATED requestId=bed14f60-ec23-4f44-8c36-4350df6d37bf reason=com.jLu.exception.UnauthenticatedException: 未登录或令牌失效
+14:40:38.304 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.304 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@5a82bc58]
+14:40:38.304 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.UnauthenticatedException: 未登录或令牌失效]
+14:40:38.304 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 401 UNAUTHORIZED
+14:40:38.304 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['requestId']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status413_whenFileExceedsLimit_shouldRejectExplicitly" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.013">
+    <system-out><![CDATA[14:40:38.306 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.306 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.307 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.307 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.307 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.307 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.307 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.309 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.309 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.309 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.309 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.309 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.309 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.309 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.311 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.311 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.313 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.314 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.314 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.314 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.314 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.314 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.315 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@f48a080
+14:40:38.315 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@5f7cd50e
+14:40:38.315 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.315 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 1 ms
+14:40:38.315 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/payload-too-large", parameters={}
+14:40:38.315 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#payloadTooLarge()
+14:40:38.316 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handlePayloadTooLarge(MaxUploadSizeExceededException, HttpServletRequest)
+14:40:38.316 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=413 code=PAYLOAD_TOO_LARGE requestId=8eaa2bce-17b3-4d45-a7d6-406c09c55cfe reason=org.springframework.web.multipart.MaxUploadSizeExceededException: Maximum upload size of 3221225472 bytes exceeded
+14:40:38.316 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.316 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@d76099a]
+14:40:38.317 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [org.springframework.web.multipart.MaxUploadSizeExceededException: Maximum upload size of 3221225472 bytes exceeded]
+14:40:38.317 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 413 PAYLOAD_TOO_LARGE
+14:40:38.317 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status422_whenBusinessValidationFails_shouldReturnFieldRowReasonDetails" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.012">
+    <system-out><![CDATA[14:40:38.319 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.319 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.319 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.319 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.319 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.319 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.319 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.320 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.321 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.321 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.321 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.321 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.321 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.321 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.322 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.323 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.326 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.327 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.327 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.327 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.327 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.327 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.327 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@24fc2c80
+14:40:38.327 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@965bcbc
+14:40:38.327 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.327 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.327 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - POST "/probe/validation", parameters={}
+14:40:38.327 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#validation()
+14:40:38.327 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleBusinessValidation(BusinessValidationException, HttpServletRequest)
+14:40:38.327 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=422 code=UNPROCESSABLE requestId=f25e1bc0-3d2b-408f-8c2a-e4ed7be038d1 reason=com.jLu.exception.BusinessValidationException: 业务字段校验失败
+14:40:38.329 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.329 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@7ab1ad9]
+14:40:38.329 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.BusinessValidationException: 业务字段校验失败]
+14:40:38.329 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 422 UNPROCESSABLE_ENTITY
+14:40:38.329 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.329 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['details'][0]['field']
+14:40:38.329 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['details'][1]['field']
+14:40:38.330 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['details'][1]['reason']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status404_whenNoHandlerFound_shouldReturnNotFound" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.01">
+    <system-out><![CDATA[14:40:38.331 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.331 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.331 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.331 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.331 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.331 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.331 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.332 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.333 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.333 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.333 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.333 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.333 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.333 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.334 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.335 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.336 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.337 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.337 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.337 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.337 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.337 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.337 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@22ff1372
+14:40:38.337 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@356341c9
+14:40:38.337 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.337 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.338 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/no-handler-found", parameters={}
+14:40:38.338 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#noHandlerFound()
+14:40:38.338 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleNotFound(Exception, HttpServletRequest)
+14:40:38.339 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=404 code=NOT_FOUND requestId=b27fecd8-67ba-4664-919a-e27e2a14710e reason=org.springframework.web.servlet.NoHandlerFoundException: No handler found for GET /probe/unknown
+14:40:38.340 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.340 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@3a70575]
+14:40:38.340 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [org.springframework.web.servlet.NoHandlerFoundException: No handler found for GET /probe/unknown]
+14:40:38.340 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 404 NOT_FOUND
+14:40:38.340 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+]]></system-out>
+  </testcase>
+  <testcase name="apiError_defaultShape_shouldExposeCodeMessageRequestIdService" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.006">
+    <system-out><![CDATA[14:40:38.342 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.342 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.343 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.343 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.343 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.344 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.344 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.346 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.347 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.347 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.347 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.347 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.347 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.347 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@2ffa91dc
+14:40:38.347 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@78d6c244
+14:40:38.347 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.347 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_errorResponse_shouldCarrySameRequestIdAsRequestHeader" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.011">
+    <system-out><![CDATA[14:40:38.348 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.348 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.348 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.348 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.348 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.348 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.348 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.349 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.350 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.350 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.350 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.350 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.350 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.350 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.351 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.352 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.354 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.355 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.355 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.355 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.355 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.355 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.355 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@857f74a
+14:40:38.355 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@10a0d93a
+14:40:38.355 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.355 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.356 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/unauthenticated", parameters={}
+14:40:38.356 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#unauthenticated()
+14:40:38.356 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleUnauthenticated(UnauthenticatedException, HttpServletRequest)
+14:40:38.356 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=401 code=UNAUTHENTICATED requestId=test-req-0001 reason=com.jLu.exception.UnauthenticatedException: 未登录或令牌失效
+14:40:38.357 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.357 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@1f3c5308]
+14:40:38.357 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.UnauthenticatedException: 未登录或令牌失效]
+14:40:38.357 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 401 UNAUTHORIZED
+14:40:38.357 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['requestId']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status500_whenInternalError_shouldNotLeakStackSecretsOrInternalAddress" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.014">
+    <system-out><![CDATA[14:40:38.360 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.360 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.360 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.361 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.363 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.363 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.366 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.367 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.367 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.368 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.368 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.368 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.368 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@2e85e3f1
+14:40:38.368 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@195498aa
+14:40:38.368 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.368 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.368 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/internal-error", parameters={}
+14:40:38.368 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#internalError()
+14:40:38.369 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleUnexpected(Exception, HttpServletRequest)
+14:40:38.370 [main] ERROR com.jLu.exception.GlobalExceptionHandler - 未处理异常 service=user-service requestId=1d4d5a6c-b829-46c9-89be-19b4fb08af8d path=/probe/internal-error
+java.lang.IllegalStateException: boom at 10.0.0.8:3306 secret-key
+	at com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController.internalError(GlobalExceptionHandlerTest.java:337)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:205)
+	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:150)
+	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117)
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:895)
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:808)
+	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1072)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:965)
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1006)
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:898)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:529)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:883)
+	at org.springframework.test.web.servlet.TestDispatcherServlet.service(TestDispatcherServlet.java:72)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:623)
+	at org.springframework.mock.web.MockFilterChain$ServletFilterProxy.doFilter(MockFilterChain.java:167)
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:134)
+	at org.springframework.test.web.servlet.MockMvc.perform(MockMvc.java:201)
+	at com.jLu.exception.GlobalExceptionHandlerTest.AC02_status500_whenInternalError_shouldNotLeakStackSecretsOrInternalAddress(GlobalExceptionHandlerTest.java:180)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:725)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:149)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:140)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:84)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(ExecutableInvoker.java:115)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.lambda$invoke$0(ExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.ExecutableInvoker.invoke(ExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:214)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:210)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:135)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:66)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:107)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:88)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:67)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:52)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:86)
+	at org.junit.platform.launcher.core.DefaultLauncherSession$DelegatingLauncher.execute(DefaultLauncherSession.java:86)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+14:40:38.372 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.372 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@33430fc]
+14:40:38.372 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [java.lang.IllegalStateException: boom at 10.0.0.8:3306 secret-key]
+14:40:38.372 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 500 INTERNAL_SERVER_ERROR
+14:40:38.372 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.373 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['message']
+14:40:38.373 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['details']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status502_whenAiUpstreamCallFails_shouldReturnBadGateway" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.014">
+    <system-out><![CDATA[14:40:38.375 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.375 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.375 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.375 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.375 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.375 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.376 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.376 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.377 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.377 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.377 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.377 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.377 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.377 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.379 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.380 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.382 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.383 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.383 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.383 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.383 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.383 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.383 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@4db6348b
+14:40:38.383 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@7742a276
+14:40:38.383 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.383 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.383 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/downstream-failure", parameters={}
+14:40:38.383 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#downstreamFailure()
+14:40:38.383 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleDownstreamFailure(DownstreamServiceException, HttpServletRequest)
+14:40:38.384 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=502 code=BAD_GATEWAY requestId=1474e6c1-651a-4cdd-bec2-6616e27e12f1 reason=com.jLu.exception.DownstreamServiceException: AI 上游同步调用失败
+14:40:38.385 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.385 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@1f48fa72]
+14:40:38.387 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [com.jLu.exception.DownstreamServiceException: AI 上游同步调用失败]
+14:40:38.387 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 502 BAD_GATEWAY
+14:40:38.387 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.388 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['message']
+]]></system-out>
+  </testcase>
+  <testcase name="AC02_status400_whenRequiredParamMissing_shouldReturnStableCodeAndFieldDetails" classname="com.jLu.exception.GlobalExceptionHandlerTest" time="0.016">
+    <system-out><![CDATA[14:40:38.389 [main] DEBUG org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator - Loaded expression factory via original TCCL
+14:40:38.389 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom MessageInterpolator of type org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator
+14:40:38.389 [main] DEBUG org.hibernate.validator.internal.engine.AbstractConfigurationImpl - Setting custom ParameterNameProvider of type org.springframework.validation.beanvalidation.LocalValidatorFactoryBean$1
+14:40:38.390 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - Trying to load META-INF/validation.xml for XML based Validator configuration.
+14:40:38.390 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via TCCL
+14:40:38.390 [main] DEBUG org.hibernate.validator.internal.xml.config.ResourceLoaderHelper - Trying to load META-INF/validation.xml via Hibernate Validator's class loader
+14:40:38.390 [main] DEBUG org.hibernate.validator.internal.xml.config.ValidationXmlParser - No META-INF/validation.xml found. Using annotation based configuration only.
+14:40:38.390 [main] DEBUG org.hibernate.validator.internal.engine.resolver.TraversableResolvers - Cannot find javax.persistence.Persistence on classpath. Assuming non JPA 2 environment. All properties will per default be traversable.
+14:40:38.390 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000252: Using org.hibernate.validator.internal.engine.DefaultPropertyNodeNameProvider as property node name provider.
+14:40:38.390 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.springframework.validation.beanvalidation.LocaleContextMessageInterpolator as ValidatorFactory-scoped message interpolator.
+14:40:38.391 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.resolver.TraverseAllTraversableResolver as ValidatorFactory-scoped traversable resolver.
+14:40:38.391 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.util.ExecutableParameterNameProvider as ValidatorFactory-scoped parameter name provider.
+14:40:38.391 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.DefaultClockProvider as ValidatorFactory-scoped clock provider.
+14:40:38.391 [main] DEBUG org.hibernate.validator.internal.engine.ValidatorFactoryConfigurationHelper - HV000234: Using org.hibernate.validator.internal.engine.scripting.DefaultScriptEvaluatorFactory as ValidatorFactory-scoped script evaluator factory.
+14:40:38.392 [main] DEBUG _org.springframework.web.servlet.HandlerMapping.Mappings - 
+	c.j.e.ExceptionProbeController:
+	{GET [/probe/type-mismatch/{id}]}: typeMismatch(long)
+	{GET [/probe/forbidden]}: forbidden()
+	{GET [/probe/downstream-failure]}: downstreamFailure()
+	{GET [/probe/conflict]}: conflict()
+	{POST [/probe/validation]}: validation()
+	{GET [/probe/missing-param]}: missingParam(String)
+	{GET [/probe/payload-too-large]}: payloadTooLarge()
+	{GET [/probe/no-handler-found]}: noHandlerFound()
+	{POST [/probe/json-only], consumes [application/json]}: jsonOnly(Map)
+	{GET [/probe/not-found]}: notFound()
+	{GET [/probe/unauthenticated]}: unauthenticated()
+	{POST [/probe/unreadable-body]}: unreadableBody(Map)
+	{GET [/probe/service-unavailable]}: serviceUnavailable()
+	{GET [/probe/internal-error]}: internalError()
+14:40:38.393 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - 14 mappings in org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+14:40:38.396 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter - ControllerAdvice beans: 0 @ModelAttribute, 0 @InitBinder, 1 RequestBodyAdvice, 1 ResponseBodyAdvice
+14:40:38.396 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - ControllerAdvice beans: 1 @ExceptionHandler, 1 ResponseBodyAdvice
+14:40:38.397 [main] INFO org.springframework.mock.web.MockServletContext - Initializing Spring TestDispatcherServlet ''
+14:40:38.397 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Initializing Servlet ''
+14:40:38.397 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected AcceptHeaderLocaleResolver
+14:40:38.397 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected FixedThemeResolver
+14:40:38.397 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.view.DefaultRequestToViewNameTranslator@7b3c0ecb
+14:40:38.397 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Detected org.springframework.web.servlet.support.SessionFlashMapManager@5bb99d1d
+14:40:38.397 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - enableLoggingRequestDetails='false': request parameters and headers will be masked to prevent unsafe logging of potentially sensitive data
+14:40:38.397 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet - Completed initialization in 0 ms
+14:40:38.397 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - GET "/probe/missing-param", parameters={}
+14:40:38.397 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping - Mapped to com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController#missingParam(String)
+14:40:38.400 [main] DEBUG org.springframework.web.method.HandlerMethod - Could not resolve parameter [0] in java.lang.String com.jLu.exception.GlobalExceptionHandlerTest$ExceptionProbeController.missingParam(java.lang.String): Required request parameter 'required' for method parameter type String is not present
+14:40:38.401 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Using @ExceptionHandler com.jLu.exception.GlobalExceptionHandler#handleMissingParam(MissingServletRequestParameterException, HttpServletRequest)
+14:40:38.401 [main] WARN com.jLu.exception.GlobalExceptionHandler - 请求被拒绝 status=400 code=INVALID_ARGUMENT requestId=20d5e55a-2da5-418c-9c45-e73ebc1f9f87 reason=org.springframework.web.bind.MissingServletRequestParameterException: Required request parameter 'required' for method parameter type String is not present
+14:40:38.401 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+14:40:38.401 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor - Writing [com.jLu.dto.ApiError@40863800]
+14:40:38.403 [main] DEBUG org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver - Resolved [org.springframework.web.bind.MissingServletRequestParameterException: Required request parameter 'required' for method parameter type String is not present]
+14:40:38.403 [main] DEBUG org.springframework.test.web.servlet.TestDispatcherServlet - Completed 400 BAD_REQUEST
+14:40:38.403 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['code']
+14:40:38.404 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['service']
+14:40:38.404 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['details'][0]['field']
+14:40:38.404 [main] DEBUG com.jayway.jsonpath.internal.path.CompiledPath - Evaluating path: $['details'][0]['reason']
+]]></system-out>
+  </testcase>
+</testsuite>

@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "name": "Java开发",
+      "count": 3,
+      "total": 2,
+      "latest": "2026-03-07 10:00:00",
+      "yearOnYear": {
+        "current": "3",
+        "baseline": "2",
+        "rate": "50.00%",
+        "comparisonAvailable": true
+      }
+    }
+  ],
+  "page": 1,
+  "size": 10,
+  "totalCount": 3,
+  "hasMore": false
+}

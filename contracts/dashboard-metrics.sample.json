@@ -1,0 +1,40 @@
+{
+  "jobDemandTotal": {
+    "count": 128,
+    "yearOnYear": {
+      "current": "128",
+      "baseline": "100",
+      "rate": "28.00%",
+      "comparisonAvailable": true
+    },
+    "monthOnMonth": {
+      "current": "128",
+      "baseline": "110",
+      "rate": "16.36%",
+      "comparisonAvailable": true
+    }
+  },
+  "skillTags": {
+    "distinctCount": 42,
+    "newCount": 6,
+    "courseUncoveredCount": 3,
+    "monthly": [
+      { "month": "2026-01", "count": 18 },
+      { "month": "2026-02", "count": 21 }
+    ]
+  },
+  "aiCollaboration": {
+    "numerator": 26,
+    "denominator": 128,
+    "ratio": "20.31%",
+    "ppToLastYear": "+5.00个百分点",
+    "comparisonAvailable": true
+  },
+  "enterprises": {
+    "distinctCount": 37,
+    "quarterlyNewCount": 9,
+    "cityCount": 4,
+    "targetCoverageRate": "80.00%",
+    "targetCoverageAvailable": true
+  }
+}

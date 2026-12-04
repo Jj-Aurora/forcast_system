@@ -1,0 +1,4 @@
+# dev 覆盖（plan.md#4.2）：多环境覆盖规则——仅环境差异放在此文件
+logging:
+  level:
+    com.jLu: debug

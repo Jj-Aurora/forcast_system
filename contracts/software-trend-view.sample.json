@@ -1,0 +1,73 @@
+{
+  "monthly": [
+    {
+      "month": "2026-10",
+      "softwareCount": 12,
+      "otherCount": 3,
+      "softwareRatio": "80.00%",
+      "monthOnMonth": {
+        "current": "12",
+        "baseline": "9",
+        "rate": "33.33%",
+        "comparisonAvailable": true
+      }
+    },
+    {
+      "month": "2026-11",
+      "softwareCount": 9,
+      "otherCount": 1,
+      "softwareRatio": "90.00%",
+      "monthOnMonth": {
+        "current": "9",
+        "baseline": "12",
+        "rate": "-25.00%",
+        "comparisonAvailable": true
+      }
+    },
+    {
+      "month": "2026-12",
+      "softwareCount": 15,
+      "otherCount": 5,
+      "softwareRatio": "75.00%",
+      "monthOnMonth": {
+        "current": "15",
+        "baseline": "9",
+        "rate": "66.67%",
+        "comparisonAvailable": true
+      }
+    }
+  ],
+  "categoryTotals": [
+    {
+      "category": "SOFTWARE_DEV",
+      "count": 20,
+      "yearOnYear": {
+        "current": "20",
+        "baseline": "16",
+        "rate": "25.00%",
+        "comparisonAvailable": true
+      }
+    },
+    {
+      "category": "DATA_AI",
+      "count": 10,
+      "yearOnYear": {
+        "current": "10",
+        "baseline": "10",
+        "rate": "0.00%",
+        "comparisonAvailable": true
+      }
+    },
+    {
+      "category": "TEST_OPS",
+      "count": 6,
+      "yearOnYear": {
+        "current": "6",
+        "baseline": "8",
+        "rate": "-25.00%",
+        "comparisonAvailable": true
+      }
+    }
+  ],
+  "missingPublishTimeCount": 2
+}

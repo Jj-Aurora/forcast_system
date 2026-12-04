@@ -1,0 +1,12 @@
+{
+  "mergeId": "M202612030000000001",
+  "sourceTagIds": ["21", "22"],
+  "targetTagId": "23",
+  "status": "SUCCEEDED",
+  "courseStep": "SUCCEEDED",
+  "localStep": "SUCCEEDED",
+  "diagnostic": null,
+  "version": 1,
+  "createdAt": "2026-12-03T10:00:00",
+  "updatedAt": "2026-12-03T10:00:05"
+}

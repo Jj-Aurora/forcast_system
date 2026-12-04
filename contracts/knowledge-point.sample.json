@@ -1,0 +1,12 @@
+{
+  "id": "31",
+  "moduleId": "12",
+  "skillPointCode": "SKP-TDD-001",
+  "name": "单元测试用例设计",
+  "abilityGoal": "能设计并执行单元测试用例",
+  "tagIds": ["9001", "9002"],
+  "isNew": false,
+  "version": "0123456789abcdef",
+  "createdAt": "2026-12-04T10:00:00",
+  "updatedAt": "2026-12-04T10:00:00"
+}

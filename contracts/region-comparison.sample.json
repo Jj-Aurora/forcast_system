@@ -1,0 +1,38 @@
+{
+  "schoolCityConfigured": true,
+  "regions": [
+    {
+      "name": "本校",
+      "count": 3
+    },
+    {
+      "name": "长三角",
+      "count": 5
+    },
+    {
+      "name": "公开",
+      "count": 8
+    }
+  ],
+  "cities": [
+    {
+      "city": "上海",
+      "count": 4,
+      "local": true,
+      "yangtzeDelta": true
+    },
+    {
+      "city": "苏州",
+      "count": 3,
+      "local": false,
+      "yangtzeDelta": true
+    },
+    {
+      "city": "北京",
+      "count": 1,
+      "local": false,
+      "yangtzeDelta": false
+    }
+  ],
+  "regionExtremum": 3
+}

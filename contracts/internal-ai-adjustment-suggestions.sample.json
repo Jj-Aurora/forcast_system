@@ -1,0 +1,35 @@
+[
+  {
+    "recommendedType": "专业方向",
+    "recommendedTypeCode": "MAJOR_DIRECTION",
+    "level": "HIGH",
+    "title": "新增人工智能应用开发专业方向",
+    "desc": "面向大模型应用开发岗位缺口新增人工智能应用开发专业方向，落地方式为组建课程组并纳入下一轮人才培养方案。",
+    "accordingTo": [
+      "对应岗位数量 12",
+      "现有课程体系对目标岗位的技能覆盖率 40.00%"
+    ]
+  },
+  {
+    "recommendedType": "课程内容",
+    "recommendedTypeCode": "COURSE_CONTENT",
+    "level": "MEDIUM",
+    "title": "更新 Java 程序设计课程大纲",
+    "desc": "课程大纲仍以 Spring MVC 为主，调整为 Spring Boot 与微服务基础，并补充实战项目。",
+    "accordingTo": [
+      "课程内容陈旧度高（大纲 3 年未更新）",
+      "岗位技能匹配缺口：Spring Boot"
+    ]
+  },
+  {
+    "recommendedType": "知识技能点",
+    "recommendedTypeCode": "SKILL_POINT",
+    "level": "LOW",
+    "title": "新增 Kubernetes 技能点",
+    "desc": "在云计算课程模块新增 Kubernetes 技能点并设置能力目标，作为加分技能选修增补。",
+    "accordingTo": [
+      "建议新增技能点清单：Kubernetes",
+      "岗位技能缺口：Kubernetes"
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "coveredTags": [
+    {
+      "standardTagId": "9002",
+      "tagName": "MySQL",
+      "demandCount": 2
+    }
+  ],
+  "gapTags": [
+    {
+      "standardTagId": "9003",
+      "tagName": "Kubernetes",
+      "demandCount": 1
+    }
+  ],
+  "dataSufficient": true,
+  "dataSufficiencyNote": ""
+}

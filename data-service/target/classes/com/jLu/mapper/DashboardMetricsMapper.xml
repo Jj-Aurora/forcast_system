@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [REQ-10][AC-12][AC-13][AC-14][AC-15][INV-01] tasks.md T102 — 看板四指标卡聚合 SQL
+     正式/有效/非重复条件统一经 FormalRecordQueryMapper 片段施加（INV-01）。 -->
+<mapper namespace="com.jLu.mapper.DashboardMetricsMapper">
+
+    <select id="countDistinctTags" resultType="long">
+        SELECT COUNT(DISTINCT m.standard_tag_id)
+        FROM skill_tag_mapping m
+        JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+        JOIN raw_recruitment_record r ON r.id = t.record_id
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+    </select>
+
+    <select id="findDistinctTagIds" resultType="long">
+        SELECT DISTINCT m.standard_tag_id
+        FROM skill_tag_mapping m
+        JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+        JOIN raw_recruitment_record r ON r.id = t.record_id
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        ORDER BY m.standard_tag_id
+    </select>
+
+    <select id="monthlyTagCounts" resultType="map">
+        SELECT DATE_FORMAT(r.publish_time, '%Y-%m') AS month, COUNT(DISTINCT m.standard_tag_id) AS tag_count
+        FROM skill_tag_mapping m
+        JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+        JOIN raw_recruitment_record r ON r.id = t.record_id
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.publish_time IS NOT NULL
+        GROUP BY DATE_FORMAT(r.publish_time, '%Y-%m') ORDER BY month
+    </select>
+
+    <select id="countNewTags" resultType="long">
+        SELECT COUNT(*) FROM (
+            SELECT m.standard_tag_id AS tag_id
+            FROM skill_tag_mapping m
+            JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+            JOIN raw_recruitment_record r ON r.id = t.record_id
+            WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalScope"/>
+            AND r.publish_time IS NOT NULL
+            GROUP BY m.standard_tag_id
+            HAVING MIN(r.publish_time) >= #{f.from} AND MIN(r.publish_time) <![CDATA[<]]> #{f.to}
+        ) nt
+    </select>
+
+    <select id="countAiCollaborative" resultType="long">
+        SELECT COUNT(*) FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.is_ai_collaborative = 1
+    </select>
+
+    <select id="countDistinctCompanies" resultType="long">
+        SELECT COUNT(DISTINCT r.cleaned_company_name) FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+    </select>
+
+    <select id="countDistinctCities" resultType="long">
+        SELECT COUNT(DISTINCT r.city) FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+    </select>
+
+    <select id="countCompaniesFirstAppearedIn" resultType="long">
+        SELECT COUNT(*) FROM (
+            SELECT r.cleaned_company_name AS company
+            FROM raw_recruitment_record r
+            WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalScope"/>
+            AND r.cleaned_company_name IS NOT NULL AND r.publish_time IS NOT NULL
+            GROUP BY r.cleaned_company_name
+            HAVING MIN(r.publish_time) >= #{from} AND MIN(r.publish_time) <![CDATA[<]]> #{to}
+        ) nt
+    </select>
+
+    <!-- 软件岗位趋势（REQ-11/AC-16，tasks.md T105/T106）：按发布时间逐月；
+         软件相关=software_category 三类并集，其他岗位不进入该趋势（仅入 other_count 上下文）；
+         缺发布时间记录无法入桶，由 countMissingPublishTime 标记缺失。 -->
+    <select id="monthlySoftwareCounts" resultType="map">
+        SELECT DATE_FORMAT(r.publish_time, '%Y-%m') AS month,
+               SUM(CASE WHEN r.software_category IN ('SOFTWARE_DEV','DATA_AI','TEST_OPS') THEN 1 ELSE 0 END) AS software_count,
+               SUM(CASE WHEN r.software_category IN ('SOFTWARE_DEV','DATA_AI','TEST_OPS') THEN 0 ELSE 1 END) AS other_count
+        FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.publish_time IS NOT NULL
+        AND r.publish_time >= #{from} AND r.publish_time <![CDATA[<]]> #{to}
+        GROUP BY DATE_FORMAT(r.publish_time, '%Y-%m') ORDER BY month
+    </select>
+
+    <select id="categoryCounts" resultType="map">
+        SELECT r.software_category AS category, COUNT(*) AS cnt
+        FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.software_category IN ('SOFTWARE_DEV','DATA_AI','TEST_OPS')
+        AND r.publish_time IS NOT NULL
+        AND r.publish_time >= #{from} AND r.publish_time <![CDATA[<]]> #{to}
+        GROUP BY r.software_category
+    </select>
+
+    <select id="countMissingPublishTime" resultType="long">
+        SELECT COUNT(*) FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalScope"/>
+        AND r.publish_time IS NULL
+        AND r.software_category IN ('SOFTWARE_DEV','DATA_AI','TEST_OPS')
+    </select>
+
+    <!-- 技能热度（REQ-12/AC-17，tasks.md T107/T108）：Mapper 只聚合频次/薪资/增速输入，
+         归一化加权评分由 SkillHotnessCalculator/Service 出数（INV-13 前端不重算）。
+         薪资代表值=（下限+上限）/2，仅有单边取该边（plan.md#B-02）；缺失薪资不进薪资集合。 -->
+    <select id="skillFrequencies" resultType="map">
+        SELECT m.standard_tag_id AS tag_id, st.tag_name AS tag_name, COUNT(*) AS frequency
+        FROM skill_tag_mapping m
+        JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+        JOIN raw_recruitment_record r ON r.id = t.record_id
+        JOIN standard_skill_tag st ON st.id = m.standard_tag_id
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        GROUP BY m.standard_tag_id, st.tag_name
+        ORDER BY m.standard_tag_id
+    </select>
+
+    <select id="skillSalaryStats" resultType="map">
+        SELECT x.tag_id AS tag_id, COUNT(*) AS salary_count, SUM(x.salary_rep) AS salary_sum
+        FROM (
+            SELECT DISTINCT m.standard_tag_id AS tag_id, r.id AS record_id,
+                   CASE WHEN r.salary_min IS NOT NULL AND r.salary_max IS NOT NULL THEN (r.salary_min + r.salary_max) / 2
+                        WHEN r.salary_min IS NOT NULL THEN r.salary_min
+                        ELSE r.salary_max END AS salary_rep
+            FROM skill_tag_mapping m
+            JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+            JOIN raw_recruitment_record r ON r.id = t.record_id
+            WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+            AND (r.salary_min IS NOT NULL OR r.salary_max IS NOT NULL)
+        ) x
+        GROUP BY x.tag_id
+    </select>
+
+    <select id="globalSalaryStats" resultType="map">
+        SELECT COUNT(*) AS salary_count, COALESCE(SUM(x.salary_rep), 0) AS salary_sum
+        FROM (
+            SELECT r.id AS record_id,
+                   CASE WHEN r.salary_min IS NOT NULL AND r.salary_max IS NOT NULL THEN (r.salary_min + r.salary_max) / 2
+                        WHEN r.salary_min IS NOT NULL THEN r.salary_min
+                        ELSE r.salary_max END AS salary_rep
+            FROM raw_recruitment_record r
+            WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+            AND (r.salary_min IS NOT NULL OR r.salary_max IS NOT NULL)
+        ) x
+    </select>
+
+    <!-- 区域对比（REQ-13/AC-18，tasks.md T109/T110）：按城市汇总岗位数，降序+城市名稳定次序；
+         本地/长三角/极差等业务口径由 Service 出数（plan.md#2.2 Mapper 只聚合）。 -->
+    <select id="cityCounts" resultType="map">
+        SELECT r.city AS city, COUNT(*) AS cnt
+        FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.city IS NOT NULL AND r.city != ''
+        GROUP BY r.city ORDER BY cnt DESC, r.city ASC
+    </select>
+
+    <!-- 软件岗位 AI 协同占比环形图（AC-19/REQ-14，tasks.md T111/T112）：分母=软件三类并集岗位，
+         分子=is_ai_collaborative=1 且软件相关；NULL=未判定按非协同计（spec.md 术语表）；
+         与指标卡"分母=全部岗位"口径隔离（INV-14），其他岗位不计入该图（AC-19）。 -->
+    <select id="ringCounts" resultType="map">
+        SELECT COUNT(*) AS software_total,
+               COALESCE(SUM(CASE WHEN r.is_ai_collaborative = 1 THEN 1 ELSE 0 END), 0) AS collaborative_count
+        FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.software_category IN ('SOFTWARE_DEV','DATA_AI','TEST_OPS')
+    </select>
+
+    <!-- 岗位需求明细（REQ-15/AC-20，tasks.md T113/T114）：岗位名称仅基础清洗精确分组，不合并同义/别名；
+         cnt=命中记录数（非招聘人数），company_cnt=企业命中数（组内去重企业数），latest=最新发布时间；
+         count 降序 + name 升序稳定排序，LIMIT/OFFSET 分页有界（plan.md#4.4）。 -->
+    <select id="jobDemandRows" resultType="map">
+        SELECT r.cleaned_position_name AS name,
+               COUNT(*) AS cnt,
+               COUNT(DISTINCT r.cleaned_company_name) AS company_cnt,
+               DATE_FORMAT(MAX(r.publish_time), '%Y-%m-%d %H:%i:%s') AS latest
+        FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.cleaned_position_name IS NOT NULL
+        GROUP BY r.cleaned_position_name
+        ORDER BY cnt DESC, name ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="jobDemandCounts" resultType="map">
+        SELECT r.cleaned_position_name AS name, COUNT(*) AS cnt
+        FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+        AND r.cleaned_position_name IS NOT NULL
+        GROUP BY r.cleaned_position_name
+    </select>
+
+    <select id="countJobDemandGroups" resultType="long">
+        SELECT COUNT(*) FROM (
+            SELECT r.cleaned_position_name FROM raw_recruitment_record r
+            WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+            AND r.cleaned_position_name IS NOT NULL
+            GROUP BY r.cleaned_position_name
+        ) g
+    </select>
+</mapper>

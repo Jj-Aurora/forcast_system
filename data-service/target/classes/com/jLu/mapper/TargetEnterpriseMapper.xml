@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [REQ-10][AC-15] tasks.md T102 — 目标企业覆盖率分子查询
+     正式/有效/非重复条件统一经 FormalRecordQueryMapper 片段施加（INV-01）。 -->
+<mapper namespace="com.jLu.mapper.TargetEnterpriseMapper">
+
+    <select id="countCovered" resultType="long">
+        SELECT COUNT(*) FROM target_enterprise te WHERE EXISTS (
+            SELECT 1 FROM raw_recruitment_record r
+            WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+            AND r.cleaned_company_name = te.enterprise_name)
+    </select>
+
+    <!-- 清单查询（T123/T124，plan.md#3.3 GET /enterprises/targets）：keyword=企业名模糊，可空 -->
+    <select id="findTargets" resultType="map">
+        SELECT id, enterprise_name, source, status, created_by, is_soft_data_intel_cloud, version,
+               created_at, updated_at
+        FROM target_enterprise
+        <where>
+            <if test="keyword != null and keyword != ''">
+                enterprise_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY id
+    </select>
+</mapper>

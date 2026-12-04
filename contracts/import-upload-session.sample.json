@@ -1,0 +1,9 @@
+{
+  "uploadId": "UP000000000000000001",
+  "fileName": "2026年秋季招聘数据.xlsx",
+  "fileSize": 314572800,
+  "chunkSize": 8388608,
+  "totalChunks": 38,
+  "uploadedChunkIndexes": [0, 1, 2],
+  "taskId": null
+}

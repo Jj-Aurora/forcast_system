@@ -1,0 +1,10 @@
+{
+  "dimension": "jobName",
+  "items": [
+    {
+      "key": "Java开发",
+      "count": 3
+    }
+  ],
+  "totalCount": 3
+}

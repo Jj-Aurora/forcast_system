@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Implements: [ARCH-ADR-02] tasks.md T001 — Maven 聚合骨架与 Java 8 依赖基线（plan.md#1.2） -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.jLu</groupId>
+    <artifactId>forcast-system</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>forcast-system</name>
+    <description>人才智库系统（网关 + 用户/数据/AI/课程四服务）</description>
+
+    <modules>
+        <module>gateway</module>
+        <module>user-service</module>
+        <module>data-service</module>
+        <module>ai-service</module>
+        <module>course-service</module>
+    </modules>
+
+    <properties>
+        <!-- plan.md#1.2：Java 8 语言与字节码约束 -->
+        <java.version>1.8</java.version>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+        <maven.compiler.release>8</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- plan.md#1.2 技术栈版本锁定（用户裁决） -->
+        <spring-boot.version>2.7.18</spring-boot.version>
+        <spring-cloud.version>2021.0.8</spring-cloud.version>
+        <spring-cloud-alibaba.version>2021.0.6.2</spring-cloud-alibaba.version>
+
+        <!-- 测试与文件组件：Java 8 兼容版本（plan.md#1.2 测试与文件组件行） -->
+        <testcontainers.version>1.19.8</testcontainers.version>
+        <jedis-mock.version>1.1.21</jedis-mock.version>
+        <wiremock.version>2.35.0</wiremock.version>
+        <poi.version>4.1.2</poi.version>
+        <!-- MyBatis / MapStruct 版本锁定（plan.md#1.2：首个基础任务锁定版本） -->
+        <mybatis-starter.version>2.3.2</mybatis-starter.version>
+        <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <archunit.version>1.3.0</archunit.version>
+
+        <maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.1.2</maven-surefire-plugin.version>
+        <maven-enforcer-plugin.version>3.4.1</maven-enforcer-plugin.version>
+        <extra-enforcer-rules.version>1.8.0</extra-enforcer-rules.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Testcontainers（MySQL/Redis），Java 8 兼容版本 -->
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>junit-jupiter</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>mysql</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <!-- Redis 容器测试经 GenericContainer 承载（Testcontainers 无官方 Redis 模块） -->
+            <!-- 内存 Redis 替身（RESP/TCP 兼容）：无容器开发机 Redis 集成测试（plan.md#5.2，用户裁决 2026-11-30） -->
+            <dependency>
+                <groupId>com.github.fppt</groupId>
+                <artifactId>jedis-mock</artifactId>
+                <version>${jedis-mock.version}</version>
+            </dependency>
+
+            <!-- 跨服务契约测试（plan.md#5.2）。
+                 排除 jetty-alpn-java-*：仅 JDK9+ ALPN/HTTP2 传输使用，测试走 HTTP/1.1，
+                 且其字节码为 Java 9+（tasks.md T001 依赖树检查） -->
+            <dependency>
+                <groupId>com.github.tomakehurst</groupId>
+                <artifactId>wiremock-jre8</artifactId>
+                <version>${wiremock.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.eclipse.jetty</groupId>
+                        <artifactId>jetty-alpn-java-client</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.eclipse.jetty</groupId>
+                        <artifactId>jetty-alpn-java-server</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+
+            <!-- Excel 解析（plan.md#4.4：XLSX 使用 POI 事件模型流式解析） -->
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
+
+            <!-- MyBatis / MapStruct：版本锁定（plan.md#1.2） -->
+            <dependency>
+                <groupId>org.mybatis.spring.boot</groupId>
+                <artifactId>mybatis-spring-boot-starter</artifactId>
+                <version>${mybatis-starter.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mapstruct</groupId>
+                <artifactId>mapstruct</artifactId>
+                <version>${mapstruct.version}</version>
+            </dependency>
+
+            <!-- 包依赖规则检查（tasks.md T002） -->
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${spring-boot.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <!-- 验证：依赖树中无 jakarta.* 与 Java 9+ 字节码（tasks.md T001 / plan.md#1.2） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven-enforcer-plugin.version}</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>extra-enforcer-rules</artifactId>
+                        <version>${extra-enforcer-rules.version}</version>
+                    </dependency>
+                </dependencies>
+                <executions>
+                    <execution>
+                        <id>enforce-java8-baseline</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[3.6.3,)</version>
+                                </requireMavenVersion>
+                                <requireJavaVersion>
+                                    <version>[1.8,)</version>
+                                </requireJavaVersion>
+                                <!-- 禁止依赖携带 Java 9+ 字节码。
+                                     ArchUnit 的 JPMS 模块导入类按类名豁免：其为条件加载类，
+                                     Java 8 运行时不会加载，ArchUnit 官方支持 Java 8（plan.md#1.2 测试组件） -->
+                                <enforceBytecodeVersion>
+                                    <maxJdkVersion>1.8</maxJdkVersion>
+                                    <message>依赖必须为 Java 8 字节码（plan.md#1.2）</message>
+                                    <ignoreClasses>
+                                        <ignoreClass>com.tngtech.archunit.core.importer.Module*</ignoreClass>
+                                        <ignoreClass>com.tngtech.archunit.core.domain.Java9DomainPlugin</ignoreClass>
+                                    </ignoreClasses>
+                                </enforceBytecodeVersion>
+                                <!-- 禁止混入 jakarta.* 命名空间依赖（plan.md#1.2）；
+                                     jakarta.validation 2.x / jakarta.annotation 1.x 仍为 javax 命名空间，按版本区间放行 -->
+                                <bannedDependencies>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>jakarta.servlet:*</exclude>
+                                        <exclude>jakarta.ws.rs:*</exclude>
+                                        <exclude>jakarta.persistence:*</exclude>
+                                        <exclude>jakarta.validation:jakarta.validation-api:[3.0,)</exclude>
+                                        <exclude>jakarta.annotation:jakarta.annotation-api:[2.0,)</exclude>
+                                    </excludes>
+                                    <message>禁止引入 jakarta.* 命名空间（EE9+）依赖，统一使用 javax.*（plan.md#1.2）</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

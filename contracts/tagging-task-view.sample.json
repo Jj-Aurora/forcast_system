@@ -1,0 +1,47 @@
+[
+  {
+    "id": "3001",
+    "type": "SKILL_EXTRACTION",
+    "status": "RUNNING",
+    "total": 3,
+    "succeeded": 2,
+    "failed": 0,
+    "diagnostic": null
+  },
+  {
+    "id": "3001",
+    "type": "TAG_MAPPING",
+    "status": "RUNNING",
+    "total": 3,
+    "succeeded": 1,
+    "failed": 0,
+    "diagnostic": null
+  },
+  {
+    "id": "3002",
+    "type": "JOB_CLASSIFICATION",
+    "status": "SUCCEEDED",
+    "total": 3,
+    "succeeded": 3,
+    "failed": 0,
+    "diagnostic": null
+  },
+  {
+    "id": "3003",
+    "type": "AI_COLLABORATION",
+    "status": "FAILED",
+    "total": 3,
+    "succeeded": 1,
+    "failed": 2,
+    "diagnostic": "AI 服务调用超时（ai-service，requestId=abc123，read timeout 120s）"
+  },
+  {
+    "id": "3004",
+    "type": "ENTERPRISE_MARKING",
+    "status": "PENDING",
+    "total": 2,
+    "succeeded": 1,
+    "failed": 0,
+    "diagnostic": null
+  }
+]

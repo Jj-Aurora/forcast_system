@@ -1,0 +1,10 @@
+{
+  "code": "UNPROCESSABLE",
+  "message": "业务字段校验失败",
+  "requestId": "2f1b8c4e-9a7d-4e3f-b6c8-1d2e3f4a5b6c",
+  "service": "user-service",
+  "details": [
+    { "field": "salaryLowerBound", "reason": "薪资下限不得高于上限" },
+    { "field": "row3.publishDate", "reason": "发布时间格式错误" }
+  ]
+}

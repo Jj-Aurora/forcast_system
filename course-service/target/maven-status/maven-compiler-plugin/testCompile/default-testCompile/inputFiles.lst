@@ -1,0 +1,16 @@
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\controller\InternalCourseCoverageControllerTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\service\SuggestionGenerationServiceTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\ClockConfigTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\support\MySqlIntegrationTestBase.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\entity\SuggestionStatusTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\support\CurriculumIntegrityValidatorTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\PackageDependencyTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\entity\RecommendedTypeTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\controller\AdjustmentControllerTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\controller\KnowledgePointControllerTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\controller\CurriculumControllerTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\support\CourseCoverageCalculatorTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\controller\InternalTagMergeControllerTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\controller\InternalAuditControllerTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\service\CourseAuditRecorderTest.java
+D:\daima\forcast_system\course-service\src\test\java\com\jLu\support\FixedClock.java

@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.jLu.service.ImportConfirmationServiceTest
+-------------------------------------------------------------------------------
+Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.092 s -- in com.jLu.service.ImportConfirmationServiceTest

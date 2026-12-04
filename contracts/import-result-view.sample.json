@@ -1,0 +1,58 @@
+{
+  "task": {
+    "id": "10086",
+    "taskCode": "IMP20261201000000001",
+    "fileName": "2026届软件工程岗位.csv",
+    "importerName": "66",
+    "createdAt": "2026-12-01T10:00:00",
+    "pendingAt": "2026-12-01T10:05:12",
+    "completedAt": "2026-12-03T18:00",
+    "importStatus": "COMPLETED",
+    "taggingStatus": "SUCCEEDED",
+    "exceptionReason": null,
+    "confirmation": null,
+    "version": 1
+  },
+  "counts": {
+    "raw": 5,
+    "valid": 3,
+    "duplicate": 1,
+    "discarded": 1,
+    "softwareRelated": 2
+  },
+  "rates": {
+    "valid": { "numerator": 3, "denominator": 5, "value": "60.00%", "available": true },
+    "duplicate": { "numerator": 1, "denominator": 5, "value": "20.00%", "available": true },
+    "discarded": { "numerator": 1, "denominator": 5, "value": "20.00%", "available": true },
+    "softwareImport": { "numerator": 2, "denominator": 3, "value": "66.67%", "available": true },
+    "aiTaggingSuccess": { "numerator": 4, "denominator": 4, "value": "100.00%", "available": true }
+  },
+  "jobs": {
+    "items": [
+      {
+        "rawRecordId": "9001",
+        "enterpriseName": "示例科技有限公司",
+        "jobName": "Java开发工程师",
+        "status": "VALID",
+        "diagnostic": "薪资"
+      },
+      {
+        "rawRecordId": "9004",
+        "enterpriseName": "示例科技有限公司",
+        "jobName": "Java开发工程师",
+        "status": "DUPLICATE",
+        "diagnostic": null
+      },
+      {
+        "rawRecordId": "9005",
+        "enterpriseName": "示例数据有限公司",
+        "jobName": "数据分析工程师",
+        "status": "DISCARDED",
+        "diagnostic": "发布日期"
+      }
+    ],
+    "page": 1,
+    "size": 10,
+    "total": 5
+  }
+}

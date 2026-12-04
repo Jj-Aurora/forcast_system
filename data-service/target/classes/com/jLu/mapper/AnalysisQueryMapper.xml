@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [REQ-09][AC-11][INV-01] tasks.md T115/T116 — 多维查询组合筛选聚合 SQL
+     正式/有效/非重复条件统一经 FormalRecordQueryMapper 片段施加（INV-01：重复/废弃/未发布记录
+     不进入任何统计）；聚合在 SQL 层完成、分组输出有界（plan.md#4.4 禁止 10 万行载入 JVM）。
+     别名约定：raw_recruitment_record 固定别名 r（formalScope 片段要求）。 -->
+<mapper namespace="com.jLu.mapper.AnalysisQueryMapper">
+
+    <!-- dimension=jobName|city|company|standardTag；cnt 降序、item_key 升序稳定（自裁）；
+         standardTag 维 key=标准技能标签名称；分组输出有界 LIMIT 1000（自裁，plan.md#4.4 分页有界）。 -->
+    <select id="aggregateBy" resultType="map">
+        <choose>
+            <when test="dimension == 'jobName'">
+                SELECT r.cleaned_position_name AS item_key, COUNT(*) AS cnt
+                FROM raw_recruitment_record r
+                WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+                AND r.cleaned_position_name IS NOT NULL
+                GROUP BY r.cleaned_position_name
+            </when>
+            <when test="dimension == 'city'">
+                SELECT r.city AS item_key, COUNT(*) AS cnt
+                FROM raw_recruitment_record r
+                WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+                AND r.city IS NOT NULL
+                GROUP BY r.city
+            </when>
+            <when test="dimension == 'company'">
+                SELECT r.cleaned_company_name AS item_key, COUNT(*) AS cnt
+                FROM raw_recruitment_record r
+                WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+                AND r.cleaned_company_name IS NOT NULL
+                GROUP BY r.cleaned_company_name
+            </when>
+            <otherwise>
+                SELECT st.tag_name AS item_key, COUNT(*) AS cnt
+                FROM skill_tag_mapping m
+                JOIN raw_skill_tag t ON t.id = m.raw_tag_id
+                JOIN standard_skill_tag st ON st.id = m.standard_tag_id
+                JOIN raw_recruitment_record r ON r.id = t.record_id
+                WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+                GROUP BY st.tag_name
+            </otherwise>
+        </choose>
+        ORDER BY cnt DESC, item_key ASC
+        LIMIT 1000
+    </select>
+</mapper>

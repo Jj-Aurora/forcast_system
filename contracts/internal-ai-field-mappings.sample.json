@@ -1,0 +1,26 @@
+[
+  {
+    "mappingField": "公司名称",
+    "databseFieldKey": "company_name",
+    "databseFieldValue": "公司名称",
+    "matchType": "完全匹配",
+    "level": "100%",
+    "status": "已映射"
+  },
+  {
+    "mappingField": "发布日期",
+    "databseFieldKey": "publish_date",
+    "databseFieldValue": "发布时间",
+    "matchType": "AI 语义匹配",
+    "level": "90%",
+    "status": "已映射"
+  },
+  {
+    "mappingField": "备注",
+    "databseFieldKey": "",
+    "databseFieldValue": "",
+    "matchType": "待确认",
+    "level": "-",
+    "status": "待映射"
+  }
+]

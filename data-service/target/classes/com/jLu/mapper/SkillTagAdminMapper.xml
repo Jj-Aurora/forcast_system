@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [REQ-19][AC-25][AC-46][INV-18] tasks.md T120/T122 — 标准技能标签维护与合并本地迁移 SQL
+     db-design.md#ENTITY-14/15/16；动态 SQL 一律走 MyBatis XML（项目硬约束）。 -->
+<mapper namespace="com.jLu.mapper.SkillTagAdminMapper">
+
+    <select id="findTags" resultType="map">
+        SELECT t.id, t.tag_name, c.category_name, t.status, t.created_at, t.updated_at
+        FROM standard_skill_tag t
+        JOIN skill_tag_category c ON c.id = t.category_id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                t.tag_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="categoryName != null and categoryName != ''">
+                AND c.category_name = #{categoryName}
+            </if>
+        </where>
+        ORDER BY t.id
+    </select>
+
+    <select id="findById" resultType="map">
+        SELECT t.id, t.tag_name, c.category_name, t.status, t.created_at, t.updated_at
+        FROM standard_skill_tag t
+        JOIN skill_tag_category c ON c.id = t.category_id
+        WHERE t.id = #{id}
+    </select>
+
+    <select id="findCategoryId" resultType="long">
+        SELECT id FROM skill_tag_category WHERE category_name = #{categoryName}
+    </select>
+
+    <insert id="insertCategory">
+        INSERT INTO skill_tag_category (category_name, sort_no) VALUES (#{categoryName}, #{sortNo})
+    </insert>
+
+    <insert id="insertTag">
+        INSERT INTO standard_skill_tag (tag_name, category_id, status, created_by)
+        VALUES (#{tagName}, #{categoryId}, 'ACTIVE', #{createdBy})
+    </insert>
+
+    <select id="findIdByName" resultType="long">
+        SELECT id FROM standard_skill_tag WHERE tag_name = #{tagName}
+    </select>
+
+    <update id="updateTag">
+        UPDATE standard_skill_tag
+        SET tag_name = #{tagName}, category_id = #{categoryId}
+        WHERE id = #{id} AND updated_at = #{expectedUpdatedAt}
+    </update>
+
+    <update id="migrateMappings">
+        UPDATE skill_tag_mapping
+        SET standard_tag_id = #{targetTagId}
+        WHERE standard_tag_id IN
+        <foreach collection="sourceTagIds" item="sourceTagId" open="(" separator="," close=")">
+            #{sourceTagId}
+        </foreach>
+    </update>
+
+    <update id="disableTags">
+        UPDATE standard_skill_tag
+        SET status = 'DISABLED'
+        WHERE status = 'ACTIVE' AND id IN
+        <foreach collection="sourceTagIds" item="sourceTagId" open="(" separator="," close=")">
+            #{sourceTagId}
+        </foreach>
+    </update>
+
+    <!-- 批量存在性校验：仅存在且启用（ACTIVE）的标签 ID（REL-18，plan.md#3.4） -->
+    <select id="findExistingActiveIds" resultType="long">
+        SELECT id FROM standard_skill_tag
+        WHERE status = 'ACTIVE' AND id IN
+        <foreach collection="tagIds" item="tagId" open="(" separator="," close=")">
+            #{tagId}
+        </foreach>
+        ORDER BY id
+    </select>
+</mapper>

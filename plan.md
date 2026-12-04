@@ -1,4 +1,4 @@
-# 人才智库系统技术实施方案
+﻿﻿﻿﻿# 人才智库系统技术实施方案
 
 ## 文档元信息
 
@@ -274,6 +274,11 @@ user-service/ data-service/ ai-service/ course-service/
 | 审计查询/导出 | 用户服务 → 数据服务、课程服务读取本地审计 → 合并 | 任一分片失败则显式失败；不以空分片冒充完整审计 |
 | 系统备份 | 用户服务协调 → 用户/数据/课程服务分别备份 → 汇总结果 | 任一失败则整体标记失败；通过维护窗口与恢复演练验证跨服务一致性 |
 
+**身份上下文契约（用户裁决 2026-11-30 补录，承接 ADR-03 与本节"登录与业务访问"行）**
+
+- 请求携带 `Authorization: Bearer <令牌>`；网关剥离外部传入的身份头后重建注入 `X-User-Id`（用户 ID）、`X-User-Roles`（角色，多个以英文逗号分隔）、`X-User-Scope`（数据范围）；业务服务仅信任网关注入值，且仍自校验权限。
+- 令牌为用户服务签发的随机高熵不透明令牌；Redis 仅存摘要：键 `user:token:<sha256hex>`（对令牌原文 UTF-8 字节取 SHA-256，十六进制小写），值为 JSON `{"userId":…, "roles":[…], "scope":"…"}`（用户/角色/数据范围）；TTL 可配置，注销即删；网关按同一摘要规则直读校验。
+
 ### 2.7 事务边界与并发控制
 
 | 核心操作 | 事务边界与并发策略 | 验证重点 |
@@ -406,6 +411,7 @@ user-service/ data-service/ ai-service/ course-service/
 | 提供方与路径 | Method | 调用方 | 用途与失败策略 |
 |---|---|---|---|
 | 用户服务 `/internal/configs/school-city` | GET | 数据服务 | 获取全校城市；未配置/不可用不得猜测本地城市 |
+| 用户服务 `/internal/configs/region-cities` | GET | 数据服务 | 获取长三角城市清单（`{key, configured, value, version}`，value=城市名数组）；`configured=false`=清单未显式维护（value 仍为 REQ-02 默认清单）；远程不可用由调用方显式 503，不猜默认城市（文档补全待评审 2026-12-03） |
 | AI 服务 `/internal/ai/field-mappings` | POST | 数据服务 | 字段预映射；失败由数据服务保存诊断并转人工 |
 | AI 服务 `/internal/ai/skill-extractions`、`/tag-mappings` | POST | 数据服务 | 原始标签抽取/标准映射；结构化响应失败即任务失败 |
 | AI 服务 `/internal/ai/job-classifications` | POST | 数据服务 | 岗位族、AI协同、软数智云标记；网络失败不得默认其他岗位 |
@@ -413,7 +419,10 @@ user-service/ data-service/ ai-service/ course-service/
 | 课程服务 `/internal/course-coverage` | POST | 数据服务 | 返回指定标准标签的课程覆盖快照与数据充分性 |
 | 课程服务 `/internal/tag-merges/{mergeId}` | POST | 数据服务 | 幂等迁移课程关联并返回本步骤结果 |
 | 数据服务 `/internal/analytics/adjustment-snapshot` | POST | 课程服务 | 返回建议所需的正式分析快照，不暴露数据库 |
+| 数据服务 `/internal/skills/tags/existence` | POST | 课程服务 | 批量返回存在且启用的标准标签 ID 子集，供技能知识点关联的业务层存在性校验（REL-18）；不存在/已停用由调用方显式拒绝（422），标签服务不可用由调用方显式提示、不得静默保存（文档补全待评审 2026-12-04，用户裁决选项 B） |
 | 数据/课程服务 `/internal/audit/logs` | GET | 用户服务 | 返回授权范围内的本地审计分片；失败不得返回空成功 |
+| 数据/课程服务 `/internal/backups` | POST | 用户服务 | 触发自身备份并返回备份回执（service/status/message）；失败显式不得空成功（用户裁决 2026-12-01 客户端先行） |
+| 数据/课程服务 `/internal/backups/{id}/restore` | POST | 用户服务 | 按备份号恢复自身数据并返回回执；恢复结果逐服务显式（用户裁决 2026-12-01） |
 | 数据服务 `/internal/cache/invalidate` | POST | 课程服务（课程内容/建议生效时） | 失效看板/查询结果缓存（键前缀 `dash:`）；调用失败记录日志并下次查询回源，不阻断课程生效 |
 
 #### AI 响应 DTO 词表与落库翻译规则（用户裁决 2026-11-26）
@@ -431,6 +440,9 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
 | tag-mappings.status | 待映射 | 不建映射行，留待数据分析员新增标准标签后映射 |
 | suggestions.level | 高优先级 / 中优先级 / 低优先级 | priority = HIGH / MEDIUM / LOW |
 | suggestions.recommendedType | 专业方向 / 课程内容 / 知识技能点 | recommended\_type（枚举见 db-design.md 数据字典，一卡一范围）；响应必须携带该字段，缺失视为结构校验失败 |
+| job-classifications.jobFamily | 软件研发 / 数据与 AI / 测试运维 / 其他岗位 | `raw_recruitment_record.software_category` = SOFTWARE\_DEV / DATA\_AI / TEST\_OPS / OTHER（db-design.md 数据字典；越界取值视为结构校验失败） |
+| job-classifications.aiCollaborativeFlag | 1 / 0（数字） | `raw_recruitment_record.is_ai_collaborative` = 1 / 0；AI 未执行或失败保持 NULL=未判定，不以 0 冒充 |
+| job-classifications.aiFlag / enterprise-markings.aiFlag | 1 / 0（数字） | `raw_recruitment_record.enterprise_track` / `target_enterprise.is_soft_data_intel_cloud` = 1 / 0；未判定保持 NULL（INV-04，无修正入口） |
 
 #### 字段映射提示词契约（用户裁决 2026-11-27）
 
@@ -658,6 +670,38 @@ AI 协同岗位判定（`POST /internal/ai/job-classifications` 的 AI 协同标
 - **输出契约**：严格 JSON 数组，元素保留原 id、jobName 并追加 `aiCollaborativeFlag`（数字 0/1，非字符串）；缺字段或字符串型 flag 视为结构校验失败，显式报错不落库。
 - **落库衔接**：aiCollaborativeFlag → `raw_recruitment_record.is_ai_collaborative`（1=是、0=否；AI 未执行或失败保持 NULL=未判定），自动生效、不可人工修正（INV-04）。
 
+#### 岗位分类提示词契约（AI 起草，用户授权补录 2026-12-03）
+
+岗位分类（`POST /internal/ai/job-classifications` 的岗位族归类能力）使用固定提示词，判定口径与 spec 术语「软件研发/数据与 AI/测试运维/其他岗位」及 REQ-20 一致。提示词原文如下：
+
+```text
+你是岗位职责分类助手。
+输入JSON数组：{dynamicJson}
+字段说明：
+- id：岗位编码
+- jobName：岗位名称
+- jd：岗位详情
+- skills：岗位已经映射的标准技能标签，仅供参考
+
+任务规则：
+把每条岗位归入四类岗位族之一，取值只能是：软件研发、数据与 AI、测试运维、其他岗位。
+1. 软件研发：后端、前端、移动端等开发类岗位；
+2. 数据与 AI：算法、大模型、数据开发、数据分析、AI应用开发等岗位；
+3. 测试运维：测试、DevOps、运维、服务器或云运维等岗位；
+4. 其他岗位：不属于前三类的岗位。以岗位主要职责为准，确实归不进前三类才归其他岗位。
+
+输出硬性要求：
+1. 只返回标准JSON，不要额外解释、不要markdown、不要注释；
+2. 返回数组内每个对象必须保留原 id、jobName，追加 jobFamily 字段；
+3. jobFamily 类型为字符串，取值只能是：软件研发、数据与 AI、测试运维、其他岗位；
+4. 严格JSON格式，不能有多余逗号。
+```
+
+- **`{dynamicJson}` 占位符替换**：将相关数据库表的字段与注释和外部上传文件内容（含表头）序列化为 JSON 数组（元素 `{id: 岗位编码, jobName: 岗位名称, jd: 岗位详情, skills: 已映射标准技能标签（参考）}`）后替换占位符，调用 AI 请求接口获取响应业务数据。
+- **判定口径**：四类岗位族互斥完备，前三类并集为软件相关岗位，其他岗位仅进入全岗位统计（spec REQ-20）；AI 无法归入前三类时归为其他岗位属于业务结果，网络失败不得默认其他岗位（plan.md#1.5）。
+- **输出契约**：严格 JSON 数组，元素保留原 id、jobName 并追加 `jobFamily`（字符串，取值=四类词表：软件研发、数据与 AI、测试运维、其他岗位）；缺字段、越界取值或多余解释/注释视为结构校验失败，显式报错不落库。
+- **落库衔接**：jobFamily → `raw_recruitment_record.software_category`（软件研发→SOFTWARE\_DEV、数据与 AI→DATA\_AI、测试运维→TEST\_OPS、其他岗位→OTHER，见 db-design.md 数据字典；AI 未执行或失败保持 NULL，不以"其他岗位"冒充未判定）。
+
 ### 3.5 核心 DTO 契约
 
 ```typescript
@@ -816,10 +860,13 @@ interface CourseUpdateChange {
 | 状态迁移、版本冲突、重复提交 | 409；返回当前状态或阻止原因 |
 | 业务字段/内容校验失败 | 422；明确字段、行号和原因 |
 | 文件超限/类型不支持 | 413/415 |
+| 请求超过限流阈值 | 429；携带 Retry-After |
 | 下游服务不可用 | 503；携带 requestId 与服务标识，不伪装空结果 |
 | AI 上游同步调用失败 | 502 或可继续人工操作的明确失败结果；不得返回伪成功 |
 | 异步 AI 失败 | 任务查询 200，打标子任务 FAILED、导入主任务为失败且含诊断 |
 | 本地数据库、存储、导出故障 | 500；响应不暴露堆栈、密钥或内部连接信息 |
+
+- **稳定错误码清单**（`ApiError.code` 取值，锚定 plan.md#3.5）：`INVALID_ARGUMENT`、`UNAUTHENTICATED`、`FORBIDDEN`、`NOT_FOUND`、`CONFLICT`、`UNPROCESSABLE`、`PAYLOAD_TOO_LARGE`、`UNSUPPORTED_MEDIA_TYPE`、`RATE_LIMITED`、`BAD_GATEWAY`、`SERVICE_UNAVAILABLE`、`INTERNAL_ERROR`。（2026-11-30 用户裁决补录，收录限流 `RATE_LIMITED`）
 
 ### 3.7 前后端联动验证约束
 
@@ -828,7 +875,7 @@ interface CourseUpdateChange {
 | 环境与配置 | 前端只访问网关，baseURL 与代理一致 | `.env` 使用 `/api`；网关 Smoke 检查用户服务和健康端点 |
 | 类型契约 | TypeScript 类型与公共 DTO 一致 | 契约样例由所属服务测试固定，前端 Service 复用样例；代码评审检查双端变更 |
 | 异常拦截 | Store/Service 统一处理 API 错误 | API Client 转 `ApiError`；Composable 写入错误态，禁止未处理 Promise |
-| 错误反馈 | 4xx/5xx/业务失败有用户级提示 | 401/403/409/503 分别处理；全局 Toast + 区块详情 |
+| 错误反馈 | 4xx/5xx/业务失败有用户级提示 | 401/403/409/429/503 分别处理；全局 Toast + 区块详情 |
 | 契约同步 | 路由或参数变更同步前端 Service | 同一任务包含服务契约测试、前端类型与联动测试 |
 | 下载一致性 | 只有完整成功响应才保存文件 | 校验状态与响应类型；失败读取 ApiError，不保存半截文件 |
 
@@ -911,10 +958,10 @@ interface CourseUpdateChange {
 |---|---|---|
 | 纯业务组件测试 | 清洗、校验、判重、指标、状态规则；不启动 Spring | JUnit 5 + AssertJ；核心组合表格驱动 |
 | Service 测试 | 权限、事务编排、自动发布条件、幂等重试、AI失败保留成果 | JUnit 5 + Mockito；固定 Clock |
-| Mapper/存储测试 | MyBatis 口径、独立 schema、约束、分片存储/合并与文件流式解析 | Testcontainers MySQL、临时目录 |
+| Mapper/存储测试 | MyBatis 口径、独立 schema、约束、分片存储/合并与文件流式解析 | MySQL 集成（开发机外部 MySQL 8.0 经环境变量直连，CI Testcontainers MySQL，用户裁决 2026-11-30）、临时目录 |
 | 服务 API 测试 | MVC契约、错误码、角色、数据范围、本地事务 | `@SpringBootTest` + MockMvc + 测试数据库 |
 | 跨服务契约测试 | 请求/响应、超时、非法响应、requestId、幂等合并 | WireMock/MockWebServer；提供方与调用方共享样例 |
-| 网关测试 | 路由、令牌校验（直读 Redis）、身份头防伪造、下游失败 | Spring Cloud Gateway 测试 + Testcontainers Redis + 模拟用户/业务服务 |
+| 网关测试 | 路由、令牌校验（直读 Redis）、身份头防伪造、下游失败 | Spring Cloud Gateway 测试 + Redis 集成（CI 用 Testcontainers Redis；无容器开发机用 RESP/TCP 兼容的内存 Redis 替身，用户裁决 2026-11-30）+ 模拟用户/业务服务 |
 | 前端测试 | DTO转换、加载/空/错误态、权限导航、下载失败 | Vitest + Vue Test Utils |
 | E2E | 经真实网关的跨服务核心旅程 | Playwright；AI 使用明确测试替身，不冒充生产模型 |
 | 非功能 | 10万/20并发/3秒、默认3GB上限与500MB阈值、分片续传、单任务队列、AI无总时限、备份恢复、审计导出 | 固定性能脚本、可配置小边界测试与恢复演练记录 |

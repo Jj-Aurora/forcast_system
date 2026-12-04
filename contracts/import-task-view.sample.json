@@ -1,0 +1,67 @@
+{
+  "id": "10086",
+  "taskCode": "IMP20261201000000001",
+  "fileName": "2026届软件工程岗位.csv",
+  "importerName": "数据分析员张三",
+  "createdAt": "2026-12-01T10:00:00",
+  "pendingAt": "2026-12-01T10:05:12",
+  "completedAt": null,
+  "importStatus": "PENDING",
+  "taggingStatus": "NOT_STARTED",
+  "exceptionReason": null,
+  "confirmation": {
+    "sourceHeaders": ["公司名称", "岗位名称", "薪资待遇", "发布日期", "城市备注"],
+    "firstRow": {
+      "公司名称": "示例科技有限公司",
+      "岗位名称": "Java开发工程师",
+      "薪资待遇": "15-25K·13薪",
+      "发布日期": "2026-11-28",
+      "城市备注": "北京·海淀区"
+    },
+    "rawRecordCount": 3421,
+    "mappings": [
+      {
+        "sourceHeader": "公司名称",
+        "sourceSample": "示例科技有限公司",
+        "systemField": "company_name",
+        "matchMethod": "EXACT",
+        "status": "PENDING_CONFIRMATION",
+        "diagnostic": null
+      },
+      {
+        "sourceHeader": "岗位名称",
+        "sourceSample": "Java开发工程师",
+        "systemField": "position_name",
+        "matchMethod": "AI_SEMANTIC",
+        "status": "PENDING_CONFIRMATION",
+        "diagnostic": null
+      },
+      {
+        "sourceHeader": "薪资待遇",
+        "sourceSample": "15-25K·13薪",
+        "systemField": "salary_text",
+        "matchMethod": "DICTIONARY",
+        "status": "PENDING_CONFIRMATION",
+        "diagnostic": null
+      },
+      {
+        "sourceHeader": "发布日期",
+        "sourceSample": "2026-11-28",
+        "systemField": "publish_time",
+        "matchMethod": "CACHE",
+        "status": "PENDING_CONFIRMATION",
+        "diagnostic": null
+      },
+      {
+        "sourceHeader": "城市备注",
+        "sourceSample": "北京·海淀区",
+        "systemField": null,
+        "matchMethod": null,
+        "status": "UNMAPPED",
+        "diagnostic": "标准字段未覆盖，待人工确认"
+      }
+    ],
+    "diagnostic": null
+  },
+  "version": 1
+}

@@ -120,6 +120,7 @@ erDiagram
 | ENTITY-28 | 课程操作审计       | course\_audit\_record         | course\_db | REQ-29/30              |
 | ENTITY-29 | 建议生成批次       | major\_suggestion\_batch     | course\_db | REQ-24/25、用户裁决 2026-11-26 |
 | ENTITY-30 | 长三角城市清单      | sys\_region\_city              | user\_db   | REQ-02、REQ-13、用户裁决 2026-11-27 |
+| ENTITY-31 | 标签合并单        | tag\_merge\_order              | data\_db   | REQ-19、INV-18、plan.md#2.7（文档补全待评审 2026-12-03，用户授权） |
 
 ### 实体关系清单（REL）
 
@@ -220,6 +221,7 @@ erDiagram
 | config\_value | VARCHAR(500)   |                  | 参数值                   | REQ-03              |
 | description  | VARCHAR(200)    |                  | 说明                    | 归纳                  |
 | updated\_by  | BIGINT UNSIGNED | 无 FK             | 更新人（逻辑引用 sys\_user.id） | REQ-03              |
+| version      | INT             | NOT NULL DEFAULT 1 | 乐观锁（版本防并发覆盖）          | REQ-03（用户裁决 2026-11-30） |
 
 > 承载学校所在城市等全校统一参数（REQ-13、外部约束 8）。
 
@@ -257,6 +259,7 @@ erDiagram
 | task\_name    | VARCHAR(100)    | NOT NULL       | 任务名  | REQ-03 |
 | schedule\_expr | VARCHAR(50)    | NOT NULL       | 调度表达式 | REQ-03 |
 | status        | VARCHAR(20)     | NOT NULL       | 状态   | REQ-03 |
+| version       | INT             | NOT NULL DEFAULT 1 | 乐观锁（版本防并发覆盖） | REQ-03（用户裁决 2026-12-01） |
 
 > 登记超时清理、废弃清理、备份协调等调度（归纳）。来源 REQ-03 任务调度。
 
@@ -302,6 +305,7 @@ erDiagram
 | confirmed\_by / confirmed\_at | BIGINT NULL / DATETIME NULL |                    | 人工确认（逻辑引用 user）                                                                | REQ-05        |
 | completed\_at                 | DATETIME                    | NULL               | 正式导入完成时刻                                                                       | REQ-07        |
 | diagnostic                    | TEXT                        | NULL               | 失败诊断（显式暴露）                                                                     | REQ-08、INV-07 |
+| version                       | INT                         | NOT NULL DEFAULT 1 | 乐观锁（版本防并发覆盖，承接 plan.md §3.5 ImportTaskView.version、确认接口"映射项+版本"409） | REQ-05/07（2026-12-01 文档先行补列） |
 
 **raw\_recruitment\_record 原始招聘记录**（ENTITY-10）
 
@@ -314,7 +318,7 @@ erDiagram
 | position\_name / cleaned\_position\_name | VARCHAR(200)                                 | NOT NULL（原值）                  | 岗位名称原值 / 基础清洗值                | REQ-06           |
 | publish\_time                            | DATETIME                                     | NULL                          | 发布时间；缺失=判重视为同一取值；缺失不进趋势       | REQ-06/11、外部约束 5 |
 | salary\_text                               | VARCHAR(100)                                 | NULL                          | 待遇原值（解析为 salary\_min/max）            | 用户补充（2026-11-25）、归纳 |
-| salary\_min / salary\_max                | DECIMAL(12,2)                                | NULL                          | 薪资下限/上限（由待遇解析）；非负且下限≤上限（CHECK）；单位待确认 | REQ-07/12、外部约束 4 |
+| salary\_min / salary\_max                | DECIMAL(12,2)                                | NULL                          | 薪资下限/上限（由待遇解析：k/K/千=千位读数、其余后缀忽略、单位不换算 R-C；无数字=格式错误→废弃，空=缺失）；非负且下限≤上限（CHECK） | REQ-07/12、外部约束 4 |
 | city                                     | VARCHAR(50)                                  |                               | 城市（数据范围归属、区域对比）               | REQ-02/13        |
 | education / experience                   | VARCHAR(50)                                  | NULL                          | 招聘要求                          | REQ-04（归纳）       |
 | jd\_text                                 | MEDIUMTEXT                                   |                               | 岗位 JD（分类与打标输入）                | REQ-20           |
@@ -328,7 +332,7 @@ erDiagram
 | major\_requirement / gender\_requirement | VARCHAR(200) / VARCHAR(20)                   | NULL                          | 专业要求 / 性别要求（原值，仅保留）              | 用户补充（2026-11-25） |
 | company\_intro / company\_size / company\_address | VARCHAR(1000) / VARCHAR(50) / VARCHAR(200) | NULL                     | 公司简介 / 公司规模 / 公司地址（原值，仅保留）          | 用户补充（2026-11-26） |
 | industry / job\_status / recruitment\_req | VARCHAR(100) / VARCHAR(50) / VARCHAR(500)    | NULL                          | 行业 / 职位状态 / 招聘需求（原值，仅保留）           | 用户补充（2026-11-26） |
-| missing\_fields                          | VARCHAR(100)                                 | NULL                          | 缺失字段标记（薪资/发布时间等）              | REQ-07、AC-41     |
+| missing\_fields                          | VARCHAR(100)                                 | NULL                          | 缺失字段标记，取值=spec 领域词汇「薪资」「发布时间」（多值逗号分隔） | REQ-07、AC-41     |
 | is\_duplicate / duplicate\_of\_id        | TINYINT DEFAULT 0 / BIGINT NULL              |                               | 重复标记 / 先出现者记录 ID（逻辑引用本表）      | INV-01、REQ-06    |
 | is\_discarded / discarded\_at            | TINYINT DEFAULT 0 / DATETIME NULL            |                               | 废弃标记 / 废弃时刻（90 天清理起点）         | INV-08、AC-41     |
 | is\_formal                               | TINYINT DEFAULT 0                            |                               | 正式导入后置 1（发布事务内批量置位）           | REQ-28（归纳）       |
@@ -344,7 +348,7 @@ erDiagram
 | id            | BIGINT UNSIGNED | PK       |                                          | 归纳            |
 | task\_id      | BIGINT UNSIGNED | FK→import\_task |                                    | REQ-05        |
 | source\_field | VARCHAR(100)    | NOT NULL | 来源文件字段（表头）                               | REQ-05        |
-| target\_field | VARCHAR(100)    | NOT NULL | 系统字段（取值限"来源字段映射规范"词表）                   | REQ-05、用户补充    |
+| target\_field | VARCHAR(100)    | NULL       | 系统字段（取值限"来源字段映射规范"词表）；NULL=未映射（plan.md §3.4 翻译表"待确认→无匹配"、AC-07） | REQ-05、用户补充    |
 | match\_type   | ENUM(CACHE/EXACT/DICT/AI\_SEMANTIC/MANUAL) | NULL | 缓存/完全/字典/AI 语义/人工匹配；NULL=无匹配（AI 响应"待确认"档落 NULL）     | REQ-05、用户裁决 2026-11-26 |
 | confidence    | DECIMAL(5,2)    | NULL | AI 语义匹配置信度（0~100%，取 AI 响应 level）；其他匹配方式为空      | 用户裁决 2026-11-26 |
 | status        | ENUM(PENDING/CONFIRMED/UNMAPPED) | NOT NULL | 待确认/已确认/未映射                    | REQ-05        |
@@ -419,6 +423,7 @@ erDiagram
 | status           | VARCHAR(20)     |                  | 状态              | 归纳     |
 | created\_by      | BIGINT UNSIGNED | 无 FK             | 维护人（逻辑引用 user）  | REQ-10 |
 | is\_soft\_data\_intel\_cloud | TINYINT(1) | NULL | AI 异步判定是否软数智云：1=是 / 0=否；NULL=未判定（AI 尚未完成，不以 0 冒充）；自动生效、不可人工修正 | 用户补充与裁决（2026-11-26）、INV-04、INV-09 |
+| version       | INT          | NOT NULL DEFAULT 1 | 乐观锁（版本防并发覆盖，承接 plan.md#3.3 `DELETE /enterprises/targets/{id}`"版本"409） | plan.md#3.3（文档补全待评审 2026-12-03，用户授权） |
 
 > 索引(enterprise\_name) 见索引设计；保存生效并保留审计记录→data\_audit\_record（外部约束 7）。软数智云归属由 AI 自动判定（用户补充 2026-11-26，spec 术语表/REQ-10 已同步）。来源 REQ-10。
 
@@ -434,6 +439,23 @@ erDiagram
 | detail                    | JSON                      |           | 操作明细                    | 归纳        |
 
 > 结构同 sys\_audit\_record（含 created\_at 通用列）。来源 REQ-29/30、INV-18（标签合并审计）、AC-46。
+
+**tag\_merge\_order 标签合并单**（ENTITY-31）
+
+| 字段               | 类型              | 约束               | 说明                                                        | 来源                              |
+| ---------------- | --------------- | ---------------- | --------------------------------------------------------- | ------------------------------- |
+| id               | BIGINT UNSIGNED | PK               |                                                           | 归纳                              |
+| merge\_code      | CHAR(20)        | NOT NULL, UNIQUE | 合并单编码（API 对外为 mergeId，plan.md#3.3 `/skills/tags/merges/{mergeId}` 幂等键） | plan.md#2.7、AC-46（文档补全待评审 2026-12-03） |
+| source\_tag\_ids | VARCHAR(500)    | NOT NULL         | 源标准技能标签 ID 清单（逗号分隔；最终提交前保持启用）                                 | AC-46、INV-18（文档补全待评审 2026-12-03）    |
+| target\_tag\_id  | BIGINT UNSIGNED | NOT NULL，逻辑引用  | 保留标准技能标签（逻辑引用 standard\_skill\_tag，业务层校验）                     | AC-46（文档补全待评审 2026-12-03）         |
+| status           | VARCHAR(20)     | NOT NULL         | PENDING/IN\_PROGRESS/SUCCEEDED/FAILED（FAILED 可重试）      | plan.md#2.7（文档补全待评审 2026-12-03）   |
+| course\_step     | VARCHAR(20)     | NOT NULL         | 课程关联迁移步骤（课程服务幂等执行）：PENDING/SUCCEEDED                          | plan.md#2.7、INV-18（文档补全待评审 2026-12-03） |
+| local\_step      | VARCHAR(20)     | NOT NULL         | 岗位映射迁移步骤（本地事务）：PENDING/SUCCEEDED                             | plan.md#2.7、INV-18（文档补全待评审 2026-12-03） |
+| diagnostic       | TEXT            | NULL             | 失败诊断（显式暴露，INV-07）                                          | plan.md#2.7（文档补全待评审 2026-12-03）   |
+| created\_by      | BIGINT UNSIGNED | 无 FK              | 发起人（逻辑引用 user）                                             | 归纳（文档补全待评审 2026-12-03）           |
+| version          | INT             | NOT NULL DEFAULT 1 | 乐观锁（重试接口"版本"，plan.md#3.3 409）                              | plan.md#3.3（文档补全待评审 2026-12-03）   |
+
+> 唯一键(merge\_code) 见索引设计。合并单持久化进度、接口按 mergeId 幂等（plan.md#2.7）；课程关联迁移与最终提交分属不同本地事务，最终提交成功才停用源标签（INV-18、AC-46）；失败可重试且源标签保持启用。来源 plan.md#2.6/§2.7、AC-46。
 
 ### `course_db`（课程服务）
 
@@ -616,6 +638,7 @@ erDiagram
 | uk\_tag\_name                                | standard\_skill\_tag                                         | tag\_name                                                        | 唯一   | 标签统一维护                                     | REQ-19             |
 | idx\_tag\_category                           | standard\_skill\_tag                                         | category\_id                                                     | 普通   | 分类浏览                                       | REQ-19             |
 | idx\_tag\_mapping\_std                       | skill\_tag\_mapping                                          | standard\_tag\_id                                                | 普通   | 合并迁移与反查                                    | INV-18             |
+| uk\_tag\_merge\_code                         | tag\_merge\_order                                            | merge\_code                                                     | 唯一   | 合并单 mergeId 幂等                              | plan.md#2.7、AC-46  |
 | uk\_target\_enterprise                       | target\_enterprise                                           | enterprise\_name                                                 | 唯一   | 清单去重                                       | REQ-10             |
 | uk\_curriculum                               | curriculum                                                   | (major\_name, academic\_year, version\_no)                       | 唯一   | 课程体系版本定位                                   | REQ-21（归纳）         |
 | uk\_course\_code                             | course                                                       | course\_code                                                     | 唯一   | 课程编码                                       | REQ-21             |

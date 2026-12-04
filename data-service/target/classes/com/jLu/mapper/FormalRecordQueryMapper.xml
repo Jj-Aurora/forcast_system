@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [INV-01][INV-13] tasks.md T102/T115 — plan.md#2.5 FormalRecordQueryMapper
+     统一"正式、有效、非重复"条件片段（唯一维护点）；所有统计 SQL 经 include 复用，
+     重复/废弃/未发布记录不得出现在任何统计（INV-01）。别名约定：raw_recruitment_record 固定别名 r。
+     本 XML 与 Mapper 接口同包路径（com/jLu/mapper/），MyBatis 注册接口时自动加载（注解/XML 混合模式，plan.md#1.2）。 -->
+<mapper namespace="com.jLu.mapper.FormalRecordQueryMapper">
+
+    <!-- 非时间维筛选：正式、有效、非重复 + 企业/城市/岗位/标准标签条件 -->
+    <sql id="formalScope">
+        r.is_formal = 1 AND r.is_duplicate = 0 AND r.is_discarded = 0
+        <if test="f != null and f.enterpriseNames != null and f.enterpriseNames.size() > 0">
+            AND r.cleaned_company_name IN
+            <foreach collection="f.enterpriseNames" item="it" open="(" separator="," close=")">#{it}</foreach>
+        </if>
+        <if test="f != null and f.cities != null and f.cities.size() > 0">
+            AND r.city IN
+            <foreach collection="f.cities" item="it" open="(" separator="," close=")">#{it}</foreach>
+        </if>
+        <if test="f != null and f.jobNames != null and f.jobNames.size() > 0">
+            AND r.cleaned_position_name IN
+            <foreach collection="f.jobNames" item="it" open="(" separator="," close=")">#{it}</foreach>
+        </if>
+        <if test="f != null and f.standardTagIds != null and f.standardTagIds.size() > 0">
+            AND EXISTS (SELECT 1 FROM skill_tag_mapping fstm
+                        JOIN raw_skill_tag fstt ON fstt.id = fstm.raw_tag_id
+                        WHERE fstt.record_id = r.id
+                          AND fstm.standard_tag_id IN
+                          <foreach collection="f.standardTagIds" item="it" open="(" separator="," close=")">#{it}</foreach>)
+        </if>
+    </sql>
+
+    <!-- 期间筛选：非时间维 + 发布时间 [from, to)（趋势与期间统计按岗位发布时间，spec.md#REQ-11；
+         缺少发布时间的记录不进入期间统计，可进入其他适用统计，AC-16） -->
+    <sql id="formalPeriod">
+        <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalScope"/>
+        <if test="f != null and f.from != null and f.from != ''">
+            AND r.publish_time >= #{f.from}
+        </if>
+        <if test="f != null and f.to != null and f.to != ''">
+            AND r.publish_time <![CDATA[<]]> #{f.to}
+        </if>
+    </sql>
+
+    <select id="countFormal" resultType="long">
+        SELECT COUNT(*) FROM raw_recruitment_record r
+        WHERE <include refid="com.jLu.mapper.FormalRecordQueryMapper.formalPeriod"/>
+    </select>
+</mapper>
