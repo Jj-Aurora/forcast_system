@@ -171,6 +171,7 @@ erDiagram
 | department     | VARCHAR(100)    |                    | 所属部门        | 用户补充（2026-11-26） |
 | city           | VARCHAR(50)     |                    | 所在城市（用户信息展示） | 用户补充（2026-11-26） |
 | status         | TINYINT         | NOT NULL DEFAULT 1 | 1 启用 / 0 停用 | REQ-03（归纳） |
+| version        | INT             | NOT NULL DEFAULT 1 | 乐观锁（修改用户版本防并发覆盖） | plan.md#3.3（T406-⑦） |
 
 > 角色（REL-01 用户-角色关联）、数据范围（sys\_role.data\_scope\_code）、权限说明（角色权限矩阵）为界面派生展示列，不冗余存储（用户裁决 2026-11-26，与 REQ-02"范围按角色定义"一致）。
 
@@ -179,7 +180,7 @@ erDiagram
 | 字段                | 类型              | 约束               | 说明                                                                           | 来源     |
 | ----------------- | --------------- | ---------------- | ---------------------------------------------------------------------------- | ------ |
 | id                | BIGINT UNSIGNED | PK               |                                                                              | 归纳     |
-| role\_code        | VARCHAR(30)     | NOT NULL, UNIQUE | SYSTEM\_ADMIN/AUDITOR/TEACHER/DATA\_ANALYST/MAJOR\_OWNER                     | REQ-01 |
+| role\_code        | VARCHAR(30)     | NOT NULL, UNIQUE | SYSTEM\_ADMIN/AUDITOR/TEACHER/DATA\_ANALYST/PROGRAM\_DIRECTOR                     | REQ-01 |
 | role\_name        | VARCHAR(30)     | NOT NULL         | 五类固定角色名                                                                      | REQ-01 |
 | data\_scope\_code | VARCHAR(30)     | NOT NULL         | 角色数据范围（SYSTEM\_ONLY/LOCAL\_PUBLIC/LOCAL\_REGION\_READONLY/AUTHORIZED/GLOBAL） | REQ-02 |
 

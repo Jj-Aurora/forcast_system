@@ -5,6 +5,7 @@ package com.jLu.controller;
 // POST run（202，403、404、409）、GET/POST /admin/backups（403、409、500）、restore（202，403、404、409、500）
 // plan.md#3.6：422=业务字段/内容校验失败、409=版本冲突/重复提交
 import com.jLu.entity.RoleCode;
+import com.jLu.exception.ApiErrors;
 import com.jLu.exception.BusinessValidationException;
 import com.jLu.exception.ForbiddenOperationException;
 import com.jLu.exception.ResourceNotFoundException;
@@ -178,7 +179,7 @@ public class AdminJobBackupController {
             return false;
         }
         for (String role : userRoles.split(",")) {
-            if (RoleCode.ADMIN.getCode().equals(role.trim())) {
+            if (RoleCode.SYSTEM_ADMIN.getCode().equals(role.trim())) {
                 return true;
             }
         }
@@ -191,6 +192,7 @@ public class AdminJobBackupController {
     }
 
     private static ResponseEntity<Map<String, Object>> error(int status, String message) {
-        return ResponseEntity.status(status).body(Collections.<String, Object>singletonMap("error", message));
+        // T406-⑧：错误体为 ApiError 契约体（plan.md#3.5/§3.6），禁止 {"error":msg}
+        return ResponseEntity.status(status).body(ApiErrors.of(status, message));
     }
 }

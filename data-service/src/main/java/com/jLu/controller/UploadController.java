@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-04][AC-05][AC-47] tasks.md T064 — plan.md#3.3 上传 API（四端点）
 // 路由前缀对齐 plan.md#3.3 路由骨架 + 项目 /api/v1 约定；状态码矩阵见 plan.md#3.3/§3.6
 // 角色门（2026-12-01 用户裁决）：导入链仅数据分析员（plan.md#3.5 Role=DATA_ANALYST），未登录 401、越权 403
@@ -138,7 +140,7 @@ public class UploadController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

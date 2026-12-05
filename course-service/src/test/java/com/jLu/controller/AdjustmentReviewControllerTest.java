@@ -9,7 +9,7 @@ package com.jLu.controller;
 // 角色门（spec.md 用户与角色、INV-15/16 自裁矩阵）：读=TEACHER/PROGRAM_DIRECTOR/AUDITOR；
 //   评审=仅 PROGRAM_DIRECTOR（REQ-25 专业负责人评审）；SYSTEM_ADMIN→403（AC-04）；未登录 401。
 // Controller 范式：POJO 直接 new Controller 测试（Mockito mock Service，不开 Spring）；
-//   错误体 {"error":msg}（plan.md#3.6）；400 参数非法 / 404 不存在 / 409 状态或版本冲突。
+//   错误体 ApiError 契约体（T406-⑧）（plan.md#3.6）；400 参数非法 / 404 不存在 / 409 状态或版本冲突。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.dto.MajorSuggestionListView;
@@ -273,7 +273,7 @@ class AdjustmentReviewControllerTest {
     @SuppressWarnings("unchecked")
     private static String errorOf(ResponseEntity<?> response) {
         Object body = response.getBody();
-        return String.valueOf(((Map<String, Object>) body).get("error"));
+        return String.valueOf(((Map<String, Object>) body).get("message")); // T406-⑧ ApiError 契约体
     }
 
     private static void assertSameShape(JsonNode expected, JsonNode actual) {

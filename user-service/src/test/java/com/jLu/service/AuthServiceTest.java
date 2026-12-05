@@ -54,15 +54,15 @@ class AuthServiceTest {
 
         when(mockUserMapper.findByUsername("alice")).thenReturn(userRow);
         when(mockHasher.verify("secret", "$2a$10$stored-hash")).thenReturn(true);
-        when(mockRoleMapper.findRoleCodesByUserId(42L)).thenReturn(Arrays.asList("ADMIN", "USER"));
+        when(mockRoleMapper.findRoleCodesByUserId(42L)).thenReturn(Arrays.asList("SYSTEM_ADMIN", "TEACHER"));
         when(mockTokenStore.issue(eq("42"), anySet(), eq("GLOBAL"), isNull(), any(Duration.class)))
                 .thenReturn(buildSession("opaque-token-xyz", "42",
-                        new LinkedHashSet<>(Arrays.asList("ADMIN", "USER"))));
+                        new LinkedHashSet<>(Arrays.asList("SYSTEM_ADMIN", "TEACHER"))));
 
         Map<String, Object> result = authService.login("alice", "secret");
 
         assertEquals("opaque-token-xyz", result.get("token"));
-        assertEquals(42L, result.get("userId"));
+        assertEquals("42", result.get("userId")); // T406-② ID String 序列化（plan.md#3.5 DTO id:string）
 
         // 编排验证
         verify(mockUserMapper).findByUsername("alice");
@@ -70,6 +70,64 @@ class AuthServiceTest {
         verify(mockRoleMapper).findRoleCodesByUserId(42L);
         verify(mockTokenStore).issue(eq("42"), anySet(), eq("GLOBAL"), isNull(), any(Duration.class));
         verify(mockAuditRecorder).record(any(AuditRecord.class));
+    }
+
+    // ===== /auth/me 当前身份（T406-④，plan.md#3.3 GET /auth/me：用户、角色、授权功能）=====
+
+    // Implements: [REQ-01] [AC-02] T406-④ — 有效令牌返回用户资料/角色/授权功能（ID String 序列化，与登录响应一致）
+    @Test
+    void currentUser_validToken_returnsProfileRolesAndFunctions() {
+        when(mockTokenStore.verify("opaque-token-xyz")).thenReturn(buildSession("opaque-token-xyz", "42", new HashSet<String>(Arrays.asList("TEACHER"))));
+        when(mockUserMapper.findById(42L)).thenReturn(userRow(42L, "alice", "$2a$10$stored-hash", 1));
+
+        Map<String, Object> profile = authService.currentUser("opaque-token-xyz");
+
+        assertEquals("42", profile.get("userId"));
+        assertEquals("alice", profile.get("username"));
+        assertEquals(Arrays.asList("TEACHER"), profile.get("roles"));
+        // T406-① 权限矩阵按 spec#用户与角色重锚：教师无导入权限，含课程维护与提交课程更新建议
+        assertEquals(new HashSet<String>(Arrays.asList("DATA_ANALYSIS_VIEW",
+                        "DATA_TAG_VIEW", "CURRICULUM_VIEW", "CURRICULUM_EDIT",
+                        "AI_COLLABORATIVE_VIEW", "COURSE_UPDATE_SUBMIT")),
+                new HashSet<String>(castStrings(profile.get("functions"))));
+    }
+
+    // Implements: [REQ-01] [AC-02] T406-④ — 令牌缺失显式 401（UnauthenticatedException）
+    @Test
+    void currentUser_missingToken_throwsUnauthenticated() {
+        assertThrows(UnauthenticatedException.class, () -> authService.currentUser(null));
+        assertThrows(UnauthenticatedException.class, () -> authService.currentUser("  "));
+    }
+
+    // Implements: [REQ-01] [AC-02] T406-④ — 令牌失效显式 401，不返回空身份
+    @Test
+    void currentUser_invalidToken_throwsUnauthenticated() {
+        when(mockTokenStore.verify("stale-token")).thenReturn(null);
+        assertThrows(UnauthenticatedException.class, () -> authService.currentUser("stale-token"));
+    }
+
+    // Implements: [REQ-01] [AC-02] T406-④ — 令牌有效但用户已不存在显式 401
+    @Test
+    void currentUser_userGone_throwsUnauthenticated() {
+        when(mockTokenStore.verify("opaque-token-xyz")).thenReturn(buildSession("opaque-token-xyz", "42", new HashSet<String>(Arrays.asList("TEACHER"))));
+        when(mockUserMapper.findById(42L)).thenReturn(null);
+        assertThrows(UnauthenticatedException.class, () -> authService.currentUser("opaque-token-xyz"));
+    }
+
+    // Implements: [REQ-01] [AC-02] T406-④ — 角色超出固定权限矩阵显式失败（失败显式原则）
+    @Test
+    void currentUser_unknownRole_failsExplicitly() {
+        when(mockTokenStore.verify("opaque-token-xyz")).thenReturn(buildSession("opaque-token-xyz", "42", new HashSet<String>(Arrays.asList("UNKNOWN_ROLE"))));
+        when(mockUserMapper.findById(42L)).thenReturn(userRow(42L, "alice", "$2a$10$stored-hash", 1));
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> authService.currentUser("opaque-token-xyz"));
+        assertTrue(e.getMessage().contains("UNKNOWN_ROLE"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> castStrings(Object values) {
+        return (List<String>) values;
     }
 
     // ===== 登录 Unhappy Path =====

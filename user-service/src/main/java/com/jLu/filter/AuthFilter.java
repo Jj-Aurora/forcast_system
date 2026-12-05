@@ -1,5 +1,6 @@
 package com.jLu.filter;
 
+import com.jLu.exception.ApiErrors;
 import com.jLu.service.support.TokenStore;
 import com.jLu.service.support.TokenStore.Session;
 import org.springframework.stereotype.Component;
@@ -54,9 +55,8 @@ public class AuthFilter extends OncePerRequestFilter {
         // 解析 Authorization header
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            response.setStatus(401);
-            response.setContentType("application/json");
-            response.getWriter().write("{\"error\":\"未登录或登录已过期\"}");
+            // T406-⑧：401 错误体为 ApiError 契约体（plan.md#3.5/§3.6），禁止 {"error":msg}
+            ApiErrors.write(response, 401, "未登录或登录已过期");
             return;
         }
         String token = authHeader.substring(7).trim();
@@ -64,9 +64,7 @@ public class AuthFilter extends OncePerRequestFilter {
         // TokenStore 验证
         Session session = tokenStore.verify(token);
         if (session == null) {
-            response.setStatus(401);
-            response.setContentType("application/json");
-            response.getWriter().write("{\"error\":\"令牌无效或已过期\"}");
+            ApiErrors.write(response, 401, "令牌无效或已过期");
             return;
         }
 

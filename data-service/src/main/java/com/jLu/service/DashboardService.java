@@ -32,6 +32,7 @@ import com.jLu.mapper.FormalRecordQueryMapper;
 import com.jLu.mapper.StandardSkillTagMapper;
 import com.jLu.mapper.TargetEnterpriseMapper;
 import com.jLu.service.support.ComparisonCalculator;
+import com.jLu.service.support.DataScopePolicy;
 import com.jLu.service.support.QueryResultCache;
 import com.jLu.service.support.SkillHotnessCalculator;
 import org.springframework.stereotype.Service;
@@ -91,13 +92,35 @@ public class DashboardService {
     }
 
     /** 组装四指标卡（AC-12/13/14/15）。命中查询结果缓存时与回源逐字段一致（T147）。 */
-    public DashboardMetrics buildMetrics(AnalysisFilter filter) {
-        return queryResultCache.getOrCompute("dashboard/metrics", filter,
-                new TypeReference<DashboardMetrics>() {}, () -> computeMetrics(filter));
+    public DashboardMetrics buildMetrics(AnalysisFilter filter, String userRoles) {
+        // 数据范围（[REQ-02] [AC-03] plan.md#2.5）：公开统计聚合同样按记录城市归属过滤（教师=本校）；
+        // 学校所在城市未配置 → 教师 409 显式拒绝不猜测（REQ-13）；显式请求范围外城市 → 403 不降级空列表
+        // （plan.md#错误处理）；缓存键含角色范围（防跨角色缓存污染）。
+        DataScopePolicy.DataScope scope = resolveDataScope(userRoles);
+        scope.checkRequest(filter == null ? null : filter.getCities());
+        return queryResultCache.getOrCompute("dashboard/metrics",
+                Arrays.<Object>asList(scope.cacheKey(), filter),
+                new TypeReference<DashboardMetrics>() {}, () -> computeMetrics(filter, scope));
     }
 
-    private DashboardMetrics computeMetrics(AnalysisFilter filter) {
+    /** 解析角色数据范围（plan.md#2.5：用户服务提供范围）；配置获取失败显式 503，不默认放行（plan.md#1.5）。 */
+    private DataScopePolicy.DataScope resolveDataScope(String userRoles) {
+        SchoolCityConfigView schoolCity;
+        RegionCitiesConfigView regionCities;
+        try {
+            schoolCity = userConfigClient.getSchoolCity();
+            regionCities = userConfigClient.getRegionCities();
+        } catch (RuntimeException e) {
+            throw new RemoteServiceUnavailableException("user-service",
+                    "用户服务配置获取失败（/internal/configs/school-city、/internal/configs/region-cities）："
+                            + e.getMessage());
+        }
+        return DataScopePolicy.resolve(userRoles, schoolCity, regionCities);
+    }
+
+    private DashboardMetrics computeMetrics(AnalysisFilter filter, DataScopePolicy.DataScope scope) {
         AnalysisFilter current = normalize(filter);
+        current.setScopeCities(scope.getCities());
         boolean periodAvailable = current.getFrom() != null && current.getTo() != null;
 
         DashboardMetrics metrics = new DashboardMetrics();
@@ -258,17 +281,22 @@ public class DashboardService {
      * （baseline=上月新增数）；底部三类总量及同比（基期=去年同区间，口径 1）；
      * 缺发布时间记录不进趋势桶，以 missingPublishTimeCount 标记缺失（AC-16，自裁：
      * 仅统计软件相关人群，其他岗位不进入该趋势，T106 完成判据）。
+     * 数据范围（[REQ-02] [AC-03] plan.md#2.5）：同 buildMetrics，范围下推 formalScope，缓存键含角色范围。
      */
-    public SoftwareTrendView buildSoftwareTrend(AnalysisFilter filter, int months) {
-        return queryResultCache.getOrCompute("software-trend", Arrays.<Object>asList(filter, months),
-                new TypeReference<SoftwareTrendView>() {}, () -> computeSoftwareTrend(filter, months));
+    public SoftwareTrendView buildSoftwareTrend(AnalysisFilter filter, int months, String userRoles) {
+        DataScopePolicy.DataScope scope = resolveDataScope(userRoles);
+        scope.checkRequest(filter == null ? null : filter.getCities());
+        return queryResultCache.getOrCompute("software-trend",
+                Arrays.<Object>asList(scope.cacheKey(), filter, months),
+                new TypeReference<SoftwareTrendView>() {}, () -> computeSoftwareTrend(filter, months, scope));
     }
 
-    private SoftwareTrendView computeSoftwareTrend(AnalysisFilter filter, int months) {
+    private SoftwareTrendView computeSoftwareTrend(AnalysisFilter filter, int months, DataScopePolicy.DataScope scope) {
         if (months != 3 && months != 12) {
             throw new IllegalArgumentException("months 仅支持 3 或 12（REQ-11 近 3/12 个月趋势）：" + months);
         }
         AnalysisFilter current = normalize(filter);
+        current.setScopeCities(scope.getCities());
         YearMonth endMonth = YearMonth.from(LocalDate.now(clock));
         YearMonth startMonth = endMonth.minusMonths(months - 1);
         String winFrom = formatDateTime(startMonth.atDay(1).atStartOfDay());
@@ -340,17 +368,23 @@ public class DashboardService {
      * 代表值=（下限+上限）÷2（单边取该边）、比较集合=该技能外全部有效岗位（含未提技能要求岗位）；
      * 负溢价/负增速截 0、因子最大值为 0 全 0、无薪资技能 50:20 放大并标记弱可比（计算器口径）。
      * 需求同比增速基期=去年同区间（口径 1）；未给时间范围时增速不可用（对比不可用）。
+     * 数据范围（[REQ-02] [AC-03] plan.md#2.5）：同 buildMetrics，范围下推 formalScope，缓存键含角色范围。
      */
-    public Page<SkillHotnessItem> buildSkillHotness(AnalysisFilter filter, int page, int size) {
-        return queryResultCache.getOrCompute("skill-hotness", Arrays.<Object>asList(filter, page, size),
-                new TypeReference<Page<SkillHotnessItem>>() {}, () -> computeSkillHotness(filter, page, size));
+    public Page<SkillHotnessItem> buildSkillHotness(AnalysisFilter filter, int page, int size, String userRoles) {
+        DataScopePolicy.DataScope scope = resolveDataScope(userRoles);
+        scope.checkRequest(filter == null ? null : filter.getCities());
+        return queryResultCache.getOrCompute("skill-hotness",
+                Arrays.<Object>asList(scope.cacheKey(), filter, page, size),
+                new TypeReference<Page<SkillHotnessItem>>() {}, () -> computeSkillHotness(filter, page, size, scope));
     }
 
-    private Page<SkillHotnessItem> computeSkillHotness(AnalysisFilter filter, int page, int size) {
+    private Page<SkillHotnessItem> computeSkillHotness(AnalysisFilter filter, int page, int size,
+                                                       DataScopePolicy.DataScope scope) {
         if (page < 1 || size < 1) {
             throw new IllegalArgumentException("page/size 必须为正整数：" + page + "/" + size);
         }
         AnalysisFilter current = normalize(filter);
+        current.setScopeCities(scope.getCities());
         boolean periodAvailable = current.getFrom() != null && current.getTo() != null;
 
         List<Map<String, Object>> freqRows = dashboardMetricsMapper.skillFrequencies(current);
@@ -461,14 +495,19 @@ public class DashboardService {
      * 未配置本地城市 → StateConflictException(409) 明确提示，不猜测（T109 完成判据）；
      * 远程不可用 → RemoteServiceUnavailableException(503) 显式失败（T110 完成判据，不猜默认城市）。
      * 空结果返回有效结构（cities 空数组、regions 3 行、regionExtremum 空态 null，自裁）。
+     * 数据范围（[REQ-02] [AC-03] plan.md#2.5）：公开统计聚合同样按记录城市归属过滤（教师=本校），
+     * 范围下推 formalScope；显式请求范围外城市 → 403 不降级空列表；缓存键含角色范围（防跨角色缓存污染）。
      */
-    public RegionComparisonView buildRegionComparison(AnalysisFilter filter) {
-        return queryResultCache.getOrCompute("regions", filter,
-                new TypeReference<RegionComparisonView>() {}, () -> computeRegionComparison(filter));
+    public RegionComparisonView buildRegionComparison(AnalysisFilter filter, String userRoles) {
+        DataScopePolicy.DataScope scope = resolveDataScope(userRoles);
+        scope.checkRequest(filter == null ? null : filter.getCities());
+        return queryResultCache.getOrCompute("regions", Arrays.<Object>asList(scope.cacheKey(), filter),
+                new TypeReference<RegionComparisonView>() {}, () -> computeRegionComparison(filter, scope));
     }
 
-    private RegionComparisonView computeRegionComparison(AnalysisFilter filter) {
+    private RegionComparisonView computeRegionComparison(AnalysisFilter filter, DataScopePolicy.DataScope scope) {
         AnalysisFilter current = normalize(filter);
+        current.setScopeCities(scope.getCities());
         SchoolCityConfigView schoolCity;
         RegionCitiesConfigView regionCities;
         try {
@@ -541,14 +580,19 @@ public class DashboardService {
      * 软件岗位需求数量（分子=AI 协同且软件相关、分母=软件三类并集，与指标卡"分母=全部岗位"
      * 口径隔离，INV-14）；其他岗位不计入该图（AC-19）；JD 信息不足判断不出按非协同计；
      * 分母 0 → ratio=null（无匹配数据不算 0%，前端空态）。
+     * 数据范围（[REQ-02] [AC-03] plan.md#2.5）：公开统计聚合同样按记录城市归属过滤，缓存键含角色范围。
      */
-    public AiCollaborationRingView buildAiCollaborationRing(AnalysisFilter filter) {
-        return queryResultCache.getOrCompute("ai-collaboration-structure", filter,
-                new TypeReference<AiCollaborationRingView>() {}, () -> computeAiCollaborationRing(filter));
+    public AiCollaborationRingView buildAiCollaborationRing(AnalysisFilter filter, String userRoles) {
+        DataScopePolicy.DataScope scope = resolveDataScope(userRoles);
+        scope.checkRequest(filter == null ? null : filter.getCities());
+        return queryResultCache.getOrCompute("ai-collaboration-structure",
+                Arrays.<Object>asList(scope.cacheKey(), filter),
+                new TypeReference<AiCollaborationRingView>() {}, () -> computeAiCollaborationRing(filter, scope));
     }
 
-    private AiCollaborationRingView computeAiCollaborationRing(AnalysisFilter filter) {
+    private AiCollaborationRingView computeAiCollaborationRing(AnalysisFilter filter, DataScopePolicy.DataScope scope) {
         AnalysisFilter current = normalize(filter);
+        current.setScopeCities(scope.getCities());
         Map<String, Object> counts = dashboardMetricsMapper.ringCounts(current);
         long softwareTotal = ((Number) counts.get("software_total")).longValue();
         long collaborative = ((Number) counts.get("collaborative_count")).longValue();
@@ -567,17 +611,22 @@ public class DashboardService {
      * 稳定分页（T114 完成判据）；同比基期=去年同区间（口径 1），零基期暂无对比（AC-22/REQ-17）。
      * totalCount=查询命中记录总数（不是页大小），hasMore=还有下一页（jobs 为当前页条目）；
      * 不出现紧缺指数/紧缺状态字段（spec.md#REQ-15）。
+     * 数据范围（[REQ-02] [AC-03] plan.md#2.5）：同 buildMetrics，范围下推 formalScope，缓存键含角色范围。
      */
-    public JobDemandView buildJobDemand(AnalysisFilter filter, int page, int size) {
-        return queryResultCache.getOrCompute("jobs", Arrays.<Object>asList(filter, page, size),
-                new TypeReference<JobDemandView>() {}, () -> computeJobDemand(filter, page, size));
+    public JobDemandView buildJobDemand(AnalysisFilter filter, int page, int size, String userRoles) {
+        DataScopePolicy.DataScope scope = resolveDataScope(userRoles);
+        scope.checkRequest(filter == null ? null : filter.getCities());
+        return queryResultCache.getOrCompute("jobs",
+                Arrays.<Object>asList(scope.cacheKey(), filter, page, size),
+                new TypeReference<JobDemandView>() {}, () -> computeJobDemand(filter, page, size, scope));
     }
 
-    private JobDemandView computeJobDemand(AnalysisFilter filter, int page, int size) {
+    private JobDemandView computeJobDemand(AnalysisFilter filter, int page, int size, DataScopePolicy.DataScope scope) {
         if (page < 1 || size < 1) {
             throw new IllegalArgumentException("page/size 必须为正整数：" + page + "/" + size);
         }
         AnalysisFilter current = normalize(filter);
+        current.setScopeCities(scope.getCities());
         boolean periodAvailable = current.getFrom() != null && current.getTo() != null;
         Map<String, Long> baselineCounts = new HashMap<String, Long>();
         if (periodAvailable) {
@@ -666,6 +715,7 @@ public class DashboardService {
         copy.setCities(source.getCities());
         copy.setJobNames(source.getJobNames());
         copy.setStandardTagIds(source.getStandardTagIds());
+        copy.setScopeCities(source.getScopeCities());
         return copy;
     }
 

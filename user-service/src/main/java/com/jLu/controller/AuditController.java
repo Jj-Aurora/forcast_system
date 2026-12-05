@@ -4,6 +4,7 @@ package com.jLu.controller;
 // plan.md#3.3：/audit/logs（400、401、403、503）、/audit/logs/export（400、403、500、503）
 // spec.md#REQ-29（审计员只读、日志不可用显式提示）、spec.md#REQ-30（导出失败明确提示不生成伪成功文件）
 import com.jLu.entity.RoleCode;
+import com.jLu.exception.ApiErrors;
 import com.jLu.exception.BusinessValidationException;
 import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.service.AuditService;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Collections;
 import java.util.Map;
 
 /** 审计日志查询与 xlsx 导出（仅审计员，REQ-29 审计员只读）。 */
@@ -107,6 +107,7 @@ public class AuditController {
     }
 
     private static ResponseEntity<Map<String, Object>> error(int status, String message) {
-        return ResponseEntity.status(status).body(Collections.<String, Object>singletonMap("error", message));
+        // T406-⑧：错误体为 ApiError 契约体（plan.md#3.5/§3.6、contracts/api-error.sample.json），禁止 {"error":msg}
+        return ResponseEntity.status(status).body(ApiErrors.of(status, message));
     }
 }

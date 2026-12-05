@@ -13,6 +13,7 @@ package com.jLu.mapper;
 // 契约同形断言对齐 contracts/analysis-query-view.sample.json。角色门/错误体同 DashboardController。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jLu.client.UserConfigClient;
 import com.jLu.controller.AnalysisQueryController;
 import com.jLu.dto.AnalysisFilter;
 import com.jLu.dto.AnalysisQueryRequest;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.Mockito;
 import org.springframework.http.ResponseEntity;
 
 import java.io.InputStream;
@@ -108,7 +110,8 @@ class AnalysisQueryMapperTest extends MySqlIntegrationTestBase {
         formalRecordQueryMapper = session.getMapper(FormalRecordQueryMapper.class);
         analysisQueryMapper = session.getMapper(AnalysisQueryMapper.class);
         controller = new AnalysisQueryController(
-                new AnalysisQueryService(analysisQueryMapper, formalRecordQueryMapper, QueryResultCacheStub.empty()));
+                new AnalysisQueryService(analysisQueryMapper, formalRecordQueryMapper,
+                        QueryResultCacheStub.empty(), Mockito.mock(UserConfigClient.class)));
         fixtureTaskId = null;
     }
 

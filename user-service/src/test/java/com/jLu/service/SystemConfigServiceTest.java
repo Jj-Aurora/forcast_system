@@ -179,7 +179,7 @@ class SystemConfigServiceTest {
     // ===== 长三角清单（key=region-cities） =====
 
     @Test
-    @DisplayName("REQ-02 默认清单：清单未维护时返回默认沪苏浙皖主要城市，版本 1")
+    @DisplayName("REQ-02 默认清单：清单未维护时返回默认沪苏浙皖主要城市，版本 1（T406-⑦ 参数详情形态 value/configured）")
     void getRegionCities_noRows_returnsDefaultCities() {
         when(configMapper.findByKey("region-cities")).thenReturn(null);
         when(cityMapper.findAll()).thenReturn(Collections.<Map<String, Object>>emptyList());
@@ -187,13 +187,15 @@ class SystemConfigServiceTest {
         Map<String, Object> view = service.getConfig(SystemConfigService.KEY_REGION_CITIES);
 
         @SuppressWarnings("unchecked")
-        List<String> cities = (List<String>) view.get("cities");
+        List<String> cities = (List<String>) view.get("value");
+        assertThat(view.get("key")).isEqualTo("region-cities");
+        assertThat(view.get("configured")).isEqualTo(false);
         assertThat(cities).containsExactlyInAnyOrderElementsOf(defaultCityNames());
         assertThat(view.get("version")).isEqualTo(1L);
     }
 
     @Test
-    @DisplayName("已维护清单返回行内容与版本占位行版本")
+    @DisplayName("已维护清单返回行内容与版本占位行版本（参数详情形态 value/configured）")
     void getRegionCities_returnsRowsAndPlaceholderVersion() {
         when(configMapper.findByKey("region-cities")).thenReturn(configRow("region-cities", null, 3L));
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -203,7 +205,8 @@ class SystemConfigServiceTest {
 
         Map<String, Object> view = service.getConfig(SystemConfigService.KEY_REGION_CITIES);
 
-        assertThat(view.get("cities")).isEqualTo(java.util.Arrays.asList("上海", "南京"));
+        assertThat(view.get("configured")).isEqualTo(true);
+        assertThat(view.get("value")).isEqualTo(java.util.Arrays.asList("上海", "南京"));
         assertThat(view.get("version")).isEqualTo(3L);
     }
 
@@ -218,6 +221,8 @@ class SystemConfigServiceTest {
         Map<String, Object> view = service.updateRegionCities(java.util.Arrays.asList("上海", "信阳"), 5L, 3L);
 
         assertThat(view.get("version")).isEqualTo(4L);
+        assertThat(view.get("configured")).isEqualTo(true);   // 维护后清单已显式配置（T406-⑦ 参数详情形态）
+        assertThat(view.get("value")).isEqualTo(java.util.Arrays.asList("上海", "信阳"));
         verify(configMapper).updateValue(org.mockito.ArgumentMatchers.eq("region-cities"),
                 org.mockito.ArgumentMatchers.<String>any(), org.mockito.ArgumentMatchers.eq(5L),
                 org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(3L));

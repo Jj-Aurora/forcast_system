@@ -13,6 +13,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.client.CourseCoverageClient;
 import com.jLu.client.UserConfigClient;
+import com.jLu.dto.RegionCitiesConfigView;
+import com.jLu.dto.SchoolCityConfigView;
 import com.jLu.mapper.DashboardMetricsMapper;
 import com.jLu.mapper.FormalRecordQueryMapper;
 import com.jLu.mapper.StandardSkillTagMapper;
@@ -47,6 +49,7 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -104,13 +107,25 @@ class SoftwareTrendControllerTest extends MySqlIntegrationTestBase {
             s.execute("DELETE FROM upload_session");
         }
         session = sqlSessionFactory.openSession(true);
+        // 数据范围配置（[REQ-02] [AC-03]）：本校=上海（夹具记录城市均为上海，范围过滤不改变既有口径数值）
+        UserConfigClient userConfigClient = Mockito.mock(UserConfigClient.class);
+        SchoolCityConfigView school = new SchoolCityConfigView();
+        school.setKey("school-city");
+        school.setConfigured(Boolean.TRUE);
+        school.setValue("上海");
+        RegionCitiesConfigView regions = new RegionCitiesConfigView();
+        regions.setKey("region-cities");
+        regions.setConfigured(Boolean.TRUE);
+        regions.setValue(Arrays.asList("上海", "苏州"));
+        Mockito.when(userConfigClient.getSchoolCity()).thenReturn(school);
+        Mockito.when(userConfigClient.getRegionCities()).thenReturn(regions);
         DashboardService dashboardService = new DashboardService(
                 session.getMapper(FormalRecordQueryMapper.class),
                 session.getMapper(DashboardMetricsMapper.class),
                 session.getMapper(TargetEnterpriseMapper.class),
                 session.getMapper(StandardSkillTagMapper.class),
                 Mockito.mock(CourseCoverageClient.class),
-                Mockito.mock(UserConfigClient.class),
+                userConfigClient,
                 FixedClock.at(Instant.parse("2026-12-03T10:00:00Z")),
                 QueryResultCacheStub.empty());
         controller = new SoftwareTrendController(dashboardService);

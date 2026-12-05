@@ -1,6 +1,8 @@
 package com.jLu.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jLu.entity.PermissionCode;
+import com.jLu.entity.RoleCode;
 import com.jLu.exception.*;
 import com.jLu.mapper.SysRoleMapper;
 import com.jLu.mapper.SysUserMapper;
@@ -110,7 +112,8 @@ public class AuthService {
         // 返回 DTO（Entity 不外泄）
         Map<String, Object> result = new HashMap<>();
         result.put("token", session.token());
-        result.put("userId", userId);
+        // T406-② ID String 序列化（plan.md#3.5 DTO id:string、plan.md#3.7 类型契约）
+        result.put("userId", String.valueOf(userId));
         result.put("username", username);
         result.put("roles", roleCodes);
         result.put("expiresAt", session.issuedAt().plus(ttl).toString());
@@ -184,6 +187,52 @@ public class AuthService {
                 .timestamp(Instant.now())
                 .result("SUCCESS")
                 .build());
+    }
+
+    // ===== 当前身份（plan.md#3.3 GET /auth/me：用户、角色、授权功能）=====
+
+    /**
+     * 会话恢复取当前身份：有效令牌 → 用户资料/角色/授权功能；
+     * 令牌缺失或失效、用户已不存在均显式 401（UnauthenticatedException），不静默返回空身份。
+     * Implements: [REQ-01] [AC-02] tasks.md T406-④
+     */
+    public Map<String, Object> currentUser(String plainToken) {
+        Session session = (plainToken == null || plainToken.trim().isEmpty()) ? null : tokenStore.verify(plainToken);
+        if (session == null) {
+            throw new UnauthenticatedException("未登录或令牌已失效");
+        }
+        Map<String, Object> user = userMapper.findById(Long.parseLong(session.userId()));
+        if (user == null) {
+            throw new UnauthenticatedException("用户不存在或已注销：" + session.userId());
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("userId", String.valueOf(session.userId()));
+        result.put("username", String.valueOf(user.get("username")));
+        result.put("roles", new ArrayList<>(session.roles()));
+        result.put("functions", permissionCodesOf(session.roles()));
+        return result;
+    }
+
+    /** 授权功能 = 角色固定权限矩阵并集（RoleCode，plan.md#3.3 授权功能）。 */
+    private static List<String> permissionCodesOf(Collection<String> roles) {
+        Set<String> codes = new LinkedHashSet<>();
+        for (String role : roles) {
+            RoleCode roleCode = null;
+            for (RoleCode candidate : RoleCode.values()) {
+                if (candidate.getCode().equals(role)) {
+                    roleCode = candidate;
+                    break;
+                }
+            }
+            if (roleCode == null) {
+                // 失败显式：固定权限矩阵不可动态扩展，未知角色是数据完整性问题
+                throw new IllegalStateException("未知角色编码（固定权限矩阵不可动态扩展）：" + role);
+            }
+            for (PermissionCode permission : roleCode.getPermissions()) {
+                codes.add(permission.getCode());
+            }
+        }
+        return new ArrayList<>(codes);
     }
 
     // ===== helpers =====

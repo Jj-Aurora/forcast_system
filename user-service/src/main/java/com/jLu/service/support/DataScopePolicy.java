@@ -10,14 +10,14 @@ import java.util.List;
 /**
  * 数据范围策略：按记录城市归属判定角色可见的记录明细（spec.md#AC-03）。
  * <p>
- * 角色数据范围（spec.md#REQ-02）：
+ * 角色数据范围（spec.md#REQ-02 用户与角色数据范围表，T406-① 词表=plan.md#3.5 Role）：
  * <ul>
- *   <li>系统管理员（ADMIN）：系统配置数据，不授予业务记录明细</li>
+ *   <li>系统管理员（SYSTEM_ADMIN）：系统配置数据，不授予业务记录明细</li>
  *   <li>审计员（AUDITOR）：本校及长三角区域数据</li>
- *   <li>教师（USER）：本校数据及公开统计数据——公开统计仅聚合口径、无记录明细（AC-03），
+ *   <li>教师（TEACHER）：本校数据及公开统计数据——公开统计仅聚合口径、无记录明细（AC-03），
  *       故明细仅限本校城市</li>
- *   <li>数据分析员（DATA_MAINTENANCE）：授权范围内的原始与治理数据（含全部导入城市，不按城市二次授权，B-04）</li>
- *   <li>专业负责人（HEAD）：全校业务数据</li>
+ *   <li>数据分析员（DATA_ANALYST）：授权范围内的原始与治理数据（含全部导入城市，不按城市二次授权，B-04）</li>
+ *   <li>专业负责人（PROGRAM_DIRECTOR）：全校业务数据</li>
  * </ul>
  *
  * <p>
@@ -52,17 +52,17 @@ public final class DataScopePolicy {
         boolean local = isLocalRecord(recordCity, schoolCity);
         boolean region = isRegionRecord(recordCity, regionCities);
         switch (role) {
-            case HEAD:
-            case DATA_MAINTENANCE:
+            case PROGRAM_DIRECTOR:
+            case DATA_ANALYST:
                 // 全校业务数据 / 授权范围内全部原始与治理数据（不限城市，B-04）
                 return true;
             case AUDITOR:
                 // 本校及长三角区域数据（spec.md#REQ-02）
                 return local || region;
-            case USER:
+            case TEACHER:
                 // 本校数据及公开统计数据；公开统计仅聚合口径、无记录明细（AC-03）
                 return local;
-            case ADMIN:
+            case SYSTEM_ADMIN:
                 // 系统配置数据（spec.md#REQ-02），不授予业务记录明细
                 return false;
             default:

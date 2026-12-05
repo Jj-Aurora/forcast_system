@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-22][AC-27][AC-28][INV-06] tasks.md T131/T132 — 技能知识点维护 API
 // plan.md#3.3：GET/POST /courses/{id}/knowledge-points（编码、模块、单一名称、目标、tagIds）、
 //   PUT /knowledge-points/{id}（知识点资料、版本）；对外路由套 /api/v1 前缀。
@@ -154,7 +156,7 @@ public class KnowledgePointController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

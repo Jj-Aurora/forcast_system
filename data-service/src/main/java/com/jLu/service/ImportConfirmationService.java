@@ -24,10 +24,14 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * ImportConfirmationService — 人工确认服务（单事务编排校验判重）
@@ -39,6 +43,19 @@ public class ImportConfirmationService {
 
     /** 角色门（2026-12-01 用户裁决）：导入链仅数据分析员（plan.md#3.5），管理员确认 403 */
     private static final String ROLE_DATA_ANALYST = "DATA_ANALYST";
+
+    /**
+     * 必填系统字段（REQ-07"公司、岗位必填"；键=来源字段映射规范词表，ImportRecordProjector.ColumnPlan）。
+     * 最终映射放弃必填字段 → plan.md#2.3 状态机"待处理→失败：必填字段无法映射且用户放弃"。
+     */
+    private static final List<String> REQUIRED_SYSTEM_FIELDS =
+            Collections.unmodifiableList(Arrays.asList("company_name", "position_name"));
+
+    /** 确认结果（T406-⑤）：PROCESSED=已处理；REQUIRED_FIELDS_UNMAPPED=必填字段无法映射且放弃（任务转失败） */
+    public enum ConfirmationOutcome {
+        PROCESSED,
+        REQUIRED_FIELDS_UNMAPPED
+    }
 
     private final ImportTaskMapper importTaskMapper;
     private final RawRecruitmentRecordMapper recordMapper;
@@ -65,6 +82,32 @@ public class ImportConfirmationService {
     }
 
     /**
+     * 确认端点入口（plan.md#3.3 POST /imports/{id}/confirmation，tasks.md T406-⑤）：
+     * 数据分析员确认或修正映射，同步校验判重并转为已处理，随后自动启动分析。
+     * 端点口径下表头按预映射落库顺序解析（ImportFieldMappingMapper ORDER BY id=文件表头顺序），
+     * 映射缓存版本内部解析（T406-⑤：防"同格式二次确认 SETNX 冲突"假失败；请求 version 沿用 T074/T098 先例不强校验）。
+     * <p>
+     * Implements: [REQ-05][REQ-07][AC-41] — 事务整体覆盖入口（自调用发生在事务边界内，plan.md#2.7 单事务不破）。
+     *
+     * @param taskId         导入任务 ID
+     * @param confirmedItems 确认后的最终映射项（未映射表头可缺省，AC-07 不静默忽略）
+     * @param operatorId     确认人 ID
+     * @param operatorRoles  确认人角色（X-User-Roles，逗号分隔）
+     * @return 确认结果；REQUIRED_FIELDS_UNMAPPED 时任务已转失败（plan.md#2.3 待处理→失败）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public ConfirmationOutcome confirmImport(Long taskId, List<ImportMappingItem> confirmedItems,
+                                             Long operatorId, String operatorRoles) {
+        requireDataAnalyst(operatorId, operatorRoles);
+        if (taskId == null || confirmedItems == null) {
+            throw new IllegalArgumentException("taskId、mappings 不可为 null");
+        }
+        List<String> sourceHeaders = fieldMappingService.resolveSourceHeaders(taskId);
+        Integer expectedCacheVersion = fieldMappingService.currentCacheVersion(sourceHeaders);
+        return confirmImport(taskId, sourceHeaders, confirmedItems, expectedCacheVersion, operatorId, operatorRoles);
+    }
+
+    /**
      * 人工确认单事务（plan.md#2.7"人工确认与校验判重"，tasks.md T071）：
      * 锁定待处理任务 → 按最终映射重建记录（含 AC-41 校验标记） → 判重（REQ-06：数据校验后） → 转已处理；
      * 映射缓存仅在确认成功后条件写入更新（Redis），防并发覆盖。
@@ -86,12 +129,13 @@ public class ImportConfirmationService {
      * @throws ForbiddenOperationException 非数据分析员确认（如管理员，403）
      * @throws ResourceNotFoundException 任务不存在（404）
      * @throws StateConflictException    任务非待处理或确认竞争失败（409）
+     * @return 确认结果（T406-⑤）；REQUIRED_FIELDS_UNMAPPED=必填字段无法映射且放弃，任务已转失败
      */
     @Transactional(rollbackFor = Exception.class)
-    public void confirmImport(Long taskId, List<String> sourceHeaders,
-                              List<ImportMappingItem> confirmedItems,
-                              Integer expectedCacheVersion,
-                              Long operatorId, String operatorRoles) {
+    public ConfirmationOutcome confirmImport(Long taskId, List<String> sourceHeaders,
+                                             List<ImportMappingItem> confirmedItems,
+                                             Integer expectedCacheVersion,
+                                             Long operatorId, String operatorRoles) {
         requireDataAnalyst(operatorId, operatorRoles);
         if (taskId == null || sourceHeaders == null || confirmedItems == null) {
             throw new IllegalArgumentException("taskId、sourceHeaders、confirmedItems 不可为 null");
@@ -110,6 +154,16 @@ public class ImportConfirmationService {
         // 2) 按最终映射重建记录（删除暂存 → 合并文件重解析建列；AC-41 校验标记随建列落库）
         // 对齐表头：未提交映射的表头=显式未映射（AC-07 不静默忽略），建列与保存映射共用同一最终映射
         List<ImportMappingItem> alignedItems = alignToHeader(sourceHeaders, confirmedItems);
+
+        // 2.5) 必填字段放弃检查（plan.md#2.3 状态机"待处理→失败：必填字段无法映射且用户放弃"；REQ-07 公司、岗位必填）：
+        // 锁定下转失败并随事务正常提交（不抛异常以免回滚 markFailed），端点按结果报 422（T406-⑤ 自裁）
+        List<String> missingRequired = missingRequiredFields(alignedItems);
+        if (!missingRequired.isEmpty()) {
+            importTaskMapper.markFailed(taskId,
+                    "必填字段无法映射且放弃：最终映射缺少 " + missingRequired + "（REQ-07 公司、岗位必填）");
+            return ConfirmationOutcome.REQUIRED_FIELDS_UNMAPPED;
+        }
+
         rebuildRecords(taskId, taskRow, sourceHeaders, alignedItems);
 
         // 3) 判重（REQ-06 触发条件：数据校验后、AI 分析前；先出现者有效）
@@ -122,6 +176,24 @@ public class ImportConfirmationService {
 
         // 5) 保存映射并条件写入映射缓存（plan.md#2.7：缓存仅在确认成功后条件写入，防并发覆盖）
         fieldMappingService.saveConfirmedMappings(taskId, sourceHeaders, alignedItems, expectedCacheVersion);
+        return ConfirmationOutcome.PROCESSED;
+    }
+
+    /** 最终映射未覆盖的必填系统字段（REQ-07 公司、岗位必填；systemField=null=未映射，不计覆盖） */
+    private static List<String> missingRequiredFields(List<ImportMappingItem> alignedItems) {
+        Set<String> covered = new HashSet<>();
+        for (ImportMappingItem item : alignedItems) {
+            if (item.getSystemField() != null) {
+                covered.add(item.getSystemField());
+            }
+        }
+        List<String> missing = new ArrayList<>();
+        for (String required : REQUIRED_SYSTEM_FIELDS) {
+            if (!covered.contains(required)) {
+                missing.add(required);
+            }
+        }
+        return missing;
     }
 
     /** 角色门（INV-15/16 服务端执行）：未登录 401，非数据分析员（如管理员）403 */
@@ -177,7 +249,7 @@ public class ImportConfirmationService {
         @Override
         public void onHeader(List<String> header) {
             if (!header.equals(confirmedHeaders)) {
-                throw new IllegalStateException("映射项与文件表头不一致：fileHeader=" + header);
+                throw new IllegalArgumentException("映射项与文件表头不一致：fileHeader=" + header);
             }
             // alignedItems 已与 sourceHeaders 逐位对齐（表头一致校验通过即与文件表头逐位一致）
             plan = ImportRecordProjector.ColumnPlan.from(header, alignedItems);
@@ -204,7 +276,7 @@ public class ImportConfirmationService {
         Map<String, ImportMappingItem> bySource = new LinkedHashMap<>();
         for (ImportMappingItem item : items) {
             if (bySource.put(item.getSourceHeader(), item) != null) {
-                throw new IllegalStateException("映射项重复来源字段：" + item.getSourceHeader());
+                throw new IllegalArgumentException("映射项重复来源字段：" + item.getSourceHeader());
             }
         }
         List<ImportMappingItem> aligned = new ArrayList<>();
@@ -218,56 +290,9 @@ public class ImportConfirmationService {
             aligned.add(item);
         }
         if (!bySource.isEmpty()) {
-            throw new IllegalStateException("映射项含表外来源字段：" + bySource.keySet());
+            throw new IllegalArgumentException("映射项含表外来源字段：" + bySource.keySet());
         }
         return aligned;
-    }
-
-    /**
-     * 人工确认：将指定 recordId 标记为正式记录，同任务内其他重复项标记为重复/废弃
-     * Implements: [REQ-07] — 单事务内：校验→判重→标记
-     * Fail-Fast：判重结果有冲突（同一 task 有多于 1 条 is_formal=1）时抛 IllegalStateException
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public void confirmAsFormal(Long taskId, Long recordId, Long operatorId) {
-        if (taskId == null || recordId == null || operatorId == null) {
-            throw new IllegalArgumentException("taskId, recordId, operatorId 不可为 null");
-        }
-
-        // Step 1: 校验该 recordId 是否存在（简化：直接尝试标记）
-        int updated = recordMapper.markAsFormal(recordId, taskId);
-        if (updated == 0) {
-            throw new IllegalStateException(
-                    String.format("记录不存在：taskId=%d, recordId=%d", taskId, recordId));
-        }
-
-        // Step 2: 判重 —— 查询同 (cleaned_company_name, cleaned_position_name, publish_time) 的全部记录
-        // 走 idx_dedup 复合索引（plan.md#4.4）
-        Map<String, Object> targetRecord = null; // 简化：实际应先查 targetRecord 获取 cleaned_* 字段
-        // 此处 recordId 对应的 cleaned_* 需提前查出，为精简代码留 TODO；生产版将查一次 targetRecord
-
-        // Step 3: 更新 ImportTask 状态（PROCESSED → COMPLETED，校验人写 confirmed_by）
-        importTaskMapper.updateStatusAfterHumanConfirm(taskId, "COMPLETED", operatorId);
-    }
-
-    /**
-     * 批量标记为重复
-     * Implements: [REQ-07] — idx_dedup 命中的重复记录集合
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public int markBatchDuplicate(Long taskId, List<Long> duplicateIds) {
-        if (duplicateIds == null || duplicateIds.isEmpty()) return 0;
-        return recordMapper.markBatchAsDuplicate(taskId, duplicateIds);
-    }
-
-    /**
-     * 批量标记为废弃
-     * Implements: [REQ-07]
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public int markBatchDiscarded(Long taskId, List<Long> discardedIds) {
-        if (discardedIds == null || discardedIds.isEmpty()) return 0;
-        return recordMapper.markBatchAsDiscarded(taskId, discardedIds);
     }
 
     /**

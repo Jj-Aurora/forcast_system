@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-07][REQ-08][AC-36][AC-45][INV-17] tasks.md T097/T098 — 分析重试 API
 // plan.md#3.3 POST /imports/{id}/analysis（仅重试失败任务的失败/未完成AI环节，202 打标任务集合，403/404/409）
 // 重试仅重置失败/未完成环节（AC-45），成功结果保持不变；不伪装成功、不重复创建记录（INV-17）。
@@ -80,7 +82,7 @@ public class ImportAnalysisController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

@@ -5,6 +5,7 @@ package com.jLu.controller;
 // 角色：仅系统管理员可维护（REQ-13 学校城市由系统管理员配置）
 import com.jLu.entity.RoleCode;
 import com.jLu.entity.SystemConfig;
+import com.jLu.exception.ApiErrors;
 import com.jLu.exception.BusinessValidationException;
 import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -76,14 +76,15 @@ public class AdminConfigController {
                         configService.updateSchoolCity((String) value, operatorId, expectedVersion));
             }
             if (SystemConfigService.KEY_REGION_CITIES.equals(key)) {
-                Object citiesRaw = body.get("cities");
+                // T406-⑦ 请求字段统一为 value（plan.md#3.3 参数值、版本；前端 SystemConfigUpdateRequest {value, version}）
+                Object citiesRaw = body.get("value");
                 if (!(citiesRaw instanceof List)) {
-                    return error(400, "cities 不可为空");
+                    return error(400, "value 不可为空（region-cities 参数值=城市名数组）");
                 }
                 List<String> cities = new ArrayList<>();
                 for (Object city : (List<?>) citiesRaw) {
                     if (!(city instanceof String)) {
-                        return error(400, "cities 元素必须为字符串");
+                        return error(400, "value 元素必须为字符串");
                     }
                     cities.add((String) city);
                 }
@@ -106,7 +107,7 @@ public class AdminConfigController {
             return false;
         }
         for (String role : userRoles.split(",")) {
-            if (RoleCode.ADMIN.getCode().equals(role.trim())) {
+            if (RoleCode.SYSTEM_ADMIN.getCode().equals(role.trim())) {
                 return true;
             }
         }
@@ -114,6 +115,7 @@ public class AdminConfigController {
     }
 
     private static ResponseEntity<Map<String, Object>> error(int status, String message) {
-        return ResponseEntity.status(status).body(Collections.<String, Object>singletonMap("error", message));
+        // T406-⑧：错误体为 ApiError 契约体（plan.md#3.5/§3.6），禁止 {"error":msg}
+        return ResponseEntity.status(status).body(ApiErrors.of(status, message));
     }
 }

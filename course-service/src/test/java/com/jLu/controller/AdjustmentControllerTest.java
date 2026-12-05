@@ -4,7 +4,7 @@ package com.jLu.controller;
 // plan.md#3.3：课程服务基于数据快照生成建议，202 AI 任务（403、404、409、422、503）；对外路由套 /api/v1 既有约定。
 // 角色门（spec.md 用户与角色、INV-15/16）：生成=教师发起（REQ-24 触发条件），本组生成端点允许
 //   TEACHER/PROGRAM_DIRECTOR（自裁）；未登录 401、SYSTEM_ADMIN→403（AC-04 系统管理员不提供业务能力）、
-//   审计员只读→403；错误体 {"error":msg}。
+//   审计员只读→403；错误体 ApiError 契约体（T406-⑧）。
 // Controller 范式：POJO 直接 new Controller 测试（Mockito mock Service，不开 Spring）。
 import com.jLu.dto.SuggestionGenerationRequest;
 import com.jLu.dto.SuggestionGenerationView;
@@ -82,7 +82,7 @@ class AdjustmentControllerTest {
                 .contains("系统管理员");
     }
 
-    // ================= 失败显式映射（plan.md#3.6 错误体 {"error":msg}） =================
+    // ================= 失败显式映射（plan.md#3.6 错误体 ApiError 契约体（T406-⑧）） =================
 
     @Test
     @DisplayName("[REQ-24] 服务失败显式映射：400 参数非法 / 404 体系不存在 / 422 生成校验失败 / 503 远程不可用")
@@ -111,6 +111,6 @@ class AdjustmentControllerTest {
     @SuppressWarnings("unchecked")
     private static String errorOf(ResponseEntity<?> response) {
         Object body = response.getBody();
-        return String.valueOf(((Map<String, Object>) body).get("error"));
+        return String.valueOf(((Map<String, Object>) body).get("message")); // T406-⑧ ApiError 契约体
     }
 }

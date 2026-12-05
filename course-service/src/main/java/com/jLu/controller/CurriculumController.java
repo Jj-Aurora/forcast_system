@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-21][AC-27][INV-12] tasks.md T129/T130 — 课程体系/课程/模块维护 API
 // plan.md#3.3：GET/POST /curricula、GET/POST /curricula/{id}/courses、GET/PUT /courses/{id}、
 //   POST /courses/{id}/modules；对外路由套 /api/v1 前缀（对齐 data-service SkillTagController 既有约定）。
@@ -221,7 +223,7 @@ public class CurriculumController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-10][AC-15][INV-04][AC-03] tasks.md T123/T124 — 目标企业清单维护 API
 // plan.md#3.3：GET/POST /enterprises/targets（查询/手工新增目标企业）、DELETE /enterprises/targets/{id}
 //   （删除目标企业并留审计：版本；400/403/404/409）、POST /enterprises/targets/imports
@@ -175,7 +177,7 @@ public class TargetEnterpriseController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

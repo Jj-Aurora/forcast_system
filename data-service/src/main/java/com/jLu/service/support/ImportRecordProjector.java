@@ -74,10 +74,10 @@ public final class ImportRecordProjector {
                     continue;   // 未映射：映射侧已显式记录 UNMAPPED（AC-07 不静默忽略），不建列
                 }
                 if (!DIRECT_COLUMNS.contains(target)) {
-                    throw new IllegalStateException("系统字段超出来源字段映射规范词表：" + target);
+                    throw new IllegalArgumentException("系统字段超出来源字段映射规范词表：" + target);
                 }
                 if (plan.sourceIndexByColumn.put(target, i) != null) {
-                    throw new IllegalStateException("系统字段重复映射：" + target);
+                    throw new IllegalArgumentException("系统字段重复映射：" + target);
                 }
             }
             return plan;

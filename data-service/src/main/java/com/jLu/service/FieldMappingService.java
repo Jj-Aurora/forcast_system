@@ -99,6 +99,26 @@ public class FieldMappingService {
                 fingerprint(sourceHeaders), fields, newVersion), expectedCacheVersion);
     }
 
+    // ================= 确认端点支撑（tasks.md T406-⑤） =================
+
+    /** 该任务预映射落库的来源表头（ImportFieldMappingMapper ORDER BY id=文件表头顺序） */
+    public List<String> resolveSourceHeaders(Long taskId) {
+        List<String> headers = new ArrayList<>();
+        for (Map<String, Object> row : mappingMapper.findByTaskId(taskId)) {
+            headers.add((String) row.get("source_field"));
+        }
+        return headers;
+    }
+
+    /**
+     * 映射缓存当前版本（T406-⑤：确认端点内部解析 expectedCacheVersion）。
+     * 无缓存 → null（首写 SETNX 路径）；有缓存 → 当前版本（防"同格式二次确认 SETNX 冲突"假失败）。
+     */
+    public Integer currentCacheVersion(List<String> sourceHeaders) {
+        MappingCacheStore.MappingEntry entry = cacheStore.get(fingerprint(sourceHeaders));
+        return entry == null ? null : Integer.valueOf(entry.version());
+    }
+
     // ================= 词表翻译（plan.md#3.4；两套词表不混用） =================
 
     /** AI 响应 matchType → DTO 匹配方式（五种枚举之一；待确认=无匹配→null） */

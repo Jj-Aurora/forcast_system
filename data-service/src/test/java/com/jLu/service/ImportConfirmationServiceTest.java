@@ -605,6 +605,54 @@ class ImportConfirmationServiceTest extends MySqlIntegrationTestBase {
         assertThat(rows.get(1).duplicateOfId).isEqualTo(validHistoryId);
     }
 
+    // ================= T406-⑤ 确认端点（plan.md#3.3 POST /imports/{id}/confirmation） =================
+
+    @Test
+    @DisplayName("[REQ-07][plan.md#2.3] 必填字段无法映射且放弃 → 待处理→失败，返回放弃结果且不重建不替换映射")
+    void requiredFieldsAbandonedShouldFailTaskAndReturnOutcome() throws Exception {
+        long taskId = seedTask(410L, "T071CONF00000000410", 510L, "jobs.csv");
+        insertRecord(taskId, 1, "GARBAGE", "OLD", LocalDate.parse("2020-01-01"));
+        seedPendingMapping(taskId, "公司名称", "company_intro");
+        String csv = "公司名称,岗位名称,待遇,发布时间\nACME,Java开发,10K,2026-01-01\n";
+        // 最终映射放弃必填系统字段（company_name/position_name 未映射，REQ-07 公司、岗位必填）
+        List<ImportMappingItem> abandoned = Arrays.asList(mapped("待遇", "salary_text"));
+
+        ImportConfirmationService.ConfirmationOutcome outcome =
+                runConfirm(taskId, csv, CSV_HEADERS, abandoned, null, 777L, "DATA_ANALYST");
+
+        assertThat(outcome).as("必填放弃结果显式返回（T406-⑤ 自裁：事务内转失败并提交，端点据此报 422）")
+                .isEqualTo(ImportConfirmationService.ConfirmationOutcome.REQUIRED_FIELDS_UNMAPPED);
+        assertThat(fetchTask(taskId).get("status")).as("plan.md#2.3 待处理→失败：必填字段无法映射且用户放弃")
+                .isEqualTo("FAILED");
+        // 放弃即失败：不重建记录、不替换预映射（原暂存与预映射保留供诊断）
+        List<ValidationRow> rows = fetchValidationRows(taskId);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).company).isEqualTo("GARBAGE");
+        assertThat(fetchMappingRows(taskId)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("[T406-⑤] 确认端点包装：表头按预映射落库顺序解析、缓存版本内部解析（防同格式二次确认 SETNX 假失败）")
+    void endpointWrapperShouldResolveHeadersAndCacheVersion() throws Exception {
+        long taskId = seedTask(411L, "T071CONF00000000411", 511L, "jobs.csv");
+        for (String header : CSV_HEADERS) {
+            seedPendingMapping(taskId, header, "company_intro");
+        }
+        MappingCacheStore cacheStore = cacheStore();
+        // 同格式已确认过（缓存 v3 存在）：expectedCacheVersion 内部解析=当前版本，不得走 SETNX 首写路径
+        cacheStore.put(new MappingCacheStore.MappingEntry(FieldMappingService.fingerprint(CSV_HEADERS),
+                new LinkedHashMap<String, MappingCacheStore.MappingField>(), 3), null);
+        String csv = "公司名称,岗位名称,待遇,发布时间\nACME,Java开发,10K,2026-01-01\n";
+
+        ImportConfirmationService.ConfirmationOutcome outcome =
+                runConfirmViaEndpoint(taskId, csv, standardItems(), 777L, "DATA_ANALYST");
+
+        assertThat(outcome).isEqualTo(ImportConfirmationService.ConfirmationOutcome.PROCESSED);
+        assertThat(fetchTask(taskId).get("status")).isEqualTo("PROCESSED");
+        MappingCacheStore.MappingEntry entry = cacheStore.get(FieldMappingService.fingerprint(CSV_HEADERS));
+        assertThat(entry.version()).as("内部解析 expectedCacheVersion=3 → 条件写入新版本 4").isEqualTo(4);
+    }
+
     // ================= helpers =================
 
     private static final class RecordFlag {
@@ -784,7 +832,8 @@ class ImportConfirmationServiceTest extends MySqlIntegrationTestBase {
      * 执行人工确认单事务（成功提交、异常回滚——模拟 @Transactional(rollbackFor = Exception.class)）。
      * 真实 Mapper + 真实 FieldMappingService（AI 客户端不被确认流程调用，给 mock）；合并文件=内存 CSV。
      */
-    private void runConfirm(long taskId, String csv, List<String> headers, List<ImportMappingItem> items,
+    private ImportConfirmationService.ConfirmationOutcome runConfirm(long taskId, String csv, List<String> headers,
+                            List<ImportMappingItem> items,
                             Integer expectedCacheVersion, Long operatorId, String operatorRoles) throws Exception {
         ImportProperties props = new ImportProperties();
         props.setLargeFileThreshold(DataSize.ofMegabytes(1));
@@ -803,10 +852,43 @@ class ImportConfirmationServiceTest extends MySqlIntegrationTestBase {
                             session.getMapper(ImportTaskMapper.class)),
                     FixedClock.at(Instant.parse("2026-12-03T00:00:00Z")));
             try {
-                service.confirmImport(taskId, headers, items, expectedCacheVersion, operatorId, operatorRoles);
+                ImportConfirmationService.ConfirmationOutcome outcome =
+                        service.confirmImport(taskId, headers, items, expectedCacheVersion, operatorId, operatorRoles);
                 session.commit();
+                return outcome;
             } catch (RuntimeException e) {
                 session.rollback();   // 单事务边界（plan.md#2.7）：失败整体回滚
+                throw e;
+            }
+        }
+    }
+
+    /** 执行确认端点入口（T406-⑤ 四参包装：表头按预映射落库顺序解析、映射缓存版本内部解析） */
+    private ImportConfirmationService.ConfirmationOutcome runConfirmViaEndpoint(
+            Long taskId, String csv, List<ImportMappingItem> items, Long operatorId, String operatorRoles) throws Exception {
+        ImportProperties props = new ImportProperties();
+        props.setLargeFileThreshold(DataSize.ofMegabytes(1));
+        FileStorage storage = mock(FileStorage.class);
+        when(storage.openMerged(anyString())).thenAnswer(
+                inv -> new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+        MappingCacheStore cacheStore = cacheStore();
+        try (SqlSession session = sqlSessionFactory.openSession()) {
+            ImportConfirmationService service = new ImportConfirmationService(
+                    session.getMapper(ImportTaskMapper.class),
+                    session.getMapper(RawRecruitmentRecordMapper.class),
+                    session.getMapper(UploadMapper.class),
+                    storage, props,
+                    new FieldMappingService(session.getMapper(ImportFieldMappingMapper.class),
+                            mock(AiFieldMappingClient.class), cacheStore,
+                            session.getMapper(ImportTaskMapper.class)),
+                    FixedClock.at(Instant.parse("2026-12-03T00:00:00Z")));
+            try {
+                ImportConfirmationService.ConfirmationOutcome outcome =
+                        service.confirmImport(taskId, items, operatorId, operatorRoles);
+                session.commit();
+                return outcome;
+            } catch (RuntimeException e) {
+                session.rollback();
                 throw e;
             }
         }

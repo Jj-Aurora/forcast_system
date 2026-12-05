@@ -197,8 +197,9 @@ class RegionControllerTest extends MySqlIntegrationTestBase {
         insertRecord("丙公司", "Java开发", "2026-11-04 10:00:00", "苏州", 1, 0, 0);
         insertRecord("戊公司", "运营专员", "2026-11-06 10:00:00", "北京", 1, 0, 0);
 
+        // 数据范围接线（[REQ-02] [AC-03]）：契约形状断言不涉数据范围，改用不限城市角色（教师=本校过滤见 DataScopeIntegrationTest）
         ResponseEntity<?> response = controller.regions(null, null,
-                null, null, null, null, 1L, "TEACHER");
+                null, null, null, null, 1L, "DATA_ANALYST");
         JsonNode actual = OBJECT_MAPPER.valueToTree(response.getBody());
 
         JsonNode expected;
@@ -241,7 +242,7 @@ class RegionControllerTest extends MySqlIntegrationTestBase {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(409);
-        assertThat(body.path("error").asText()).contains("学校所在城市");
+        assertThat(body.path("message").asText()).contains("学校所在城市");
     }
 
     @Test
@@ -255,7 +256,7 @@ class RegionControllerTest extends MySqlIntegrationTestBase {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(503);
-        assertThat(body.path("error").asText()).contains("connect refused");
+        assertThat(body.path("message").asText()).contains("connect refused");
     }
 
     @Test

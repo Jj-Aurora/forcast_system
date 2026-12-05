@@ -24,7 +24,17 @@ public enum PermissionCode {
     // ---- 课程 ----
     CURRICULUM_VIEW("CURRICULUM_VIEW", "课程体系-浏览"),
     CURRICULUM_EDIT("CURRICULUM_EDIT", "课程体系-编辑"),
+    COURSE_UPDATE_SUBMIT("COURSE_UPDATE_SUBMIT", "课程更新-提交建议"),
     COURSE_UPDATE_APPROVE("COURSE_UPDATE_APPROVE", "课程更新-审批"),
+
+    // ---- 目标企业 ----
+    TARGET_ENTERPRISE_MANAGE("TARGET_ENTERPRISE_MANAGE", "目标企业-清单维护"),
+
+    // ---- 系统管理（spec.md#用户与角色：系统管理员职责，T406-①） ----
+    SYS_USER_MANAGE("SYS_USER_MANAGE", "系统管理-用户与角色维护"),
+    SYS_CONFIG_MANAGE("SYS_CONFIG_MANAGE", "系统管理-参数与学校所在城市配置"),
+    SYS_JOB_MANAGE("SYS_JOB_MANAGE", "系统管理-任务调度"),
+    SYS_BACKUP_MANAGE("SYS_BACKUP_MANAGE", "系统管理-备份恢复"),
 
     // ---- 建议 ----
     SUGGESTION_GENERATE("SUGGESTION_GENERATE", "专业调整建议-AI生成"),

@@ -27,10 +27,6 @@ public class AuditService {
     /** 审计查询字段清单（plan.md#3.3 /audit/logs 参数：操作者、动作、对象、时间）。 */
     static final String QUERY_FIELDS = "operator, action, targetType, from, to";
 
-    private static final String SOURCE_USER = "user";
-    private static final String SOURCE_DATA = "data";
-    private static final String SOURCE_COURSE = "course";
-
     private final SysAuditRecordMapper localMapper;
     private final AuditShardClient dataShard;
     private final AuditShardClient courseShard;
@@ -76,20 +72,20 @@ public class AuditService {
                 throw new IllegalStateException("本地审计分片返回空结果集");
             }
             for (Map<String, Object> row : rows) {
-                merged.add(viewOf(row, SOURCE_USER));
+                merged.add(viewOf(row));
             }
         } catch (RuntimeException e) {
             throw shardUnavailable("user-service", e);
         }
-        collectShard(dataShard, "data-service", SOURCE_DATA, query, merged);
-        collectShard(courseShard, "course-service", SOURCE_COURSE, query, merged);
-        // ISO 时间字符串字典序即时间序（createdAt 统一格式化）
+        collectShard(dataShard, "data-service", query, merged);
+        collectShard(courseShard, "course-service", query, merged);
+        // ISO 时间字符串字典序即时间序（created_at 统一格式化）
         Collections.sort(merged, (a, b) ->
-            ((String) b.get("createdAt")).compareTo((String) a.get("createdAt")));
+            ((String) b.get("created_at")).compareTo((String) a.get("created_at")));
         return merged;
     }
 
-    private static void collectShard(AuditShardClient shard, String serviceName, String source,
+    private static void collectShard(AuditShardClient shard, String serviceName,
                                      Query query, List<Map<String, Object>> merged) {
         List<Map<String, Object>> rows;
         try {
@@ -102,7 +98,7 @@ public class AuditService {
             throw shardUnavailable(serviceName, new IllegalStateException("分片返回空结果集"));
         }
         for (Map<String, Object> row : rows) {
-            merged.add(viewOf(row, source));
+            merged.add(viewOf(row));
         }
     }
 
@@ -111,19 +107,21 @@ public class AuditService {
             serviceName, "审计分片不可用：" + serviceName + "（" + cause.getMessage() + "）");
     }
 
-    /** 分片行（snake_case）→ 审计记录公共视图。 */
-    private static Map<String, Object> viewOf(Map<String, Object> row, String source) {
+    /**
+     * 分片行（snake_case）→ 审计记录公共视图。
+     * T406-⑥：与 contracts/internal-audit-logs.sample.json 严格同形（用户服务消费同形，前端以该样例为唯一事实来源）：
+     * 键为 id/user_id/username/action/target_type/target_id/detail/created_at，禁止 camelCase 或样例外字段。
+     */
+    private static Map<String, Object> viewOf(Map<String, Object> row) {
         Map<String, Object> view = new LinkedHashMap<String, Object>();
         view.put("id", row.get("id"));
-        view.put("userId", row.get("user_id"));
+        view.put("user_id", row.get("user_id"));
         view.put("username", row.get("username"));
-        view.put("auditType", row.get("audit_type"));
         view.put("action", row.get("action"));
-        view.put("targetType", row.get("target_type"));
-        view.put("targetId", row.get("target_id"));
+        view.put("target_type", row.get("target_type"));
+        view.put("target_id", row.get("target_id"));
         view.put("detail", row.get("detail"));
-        view.put("createdAt", DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(toTime(row.get("created_at"))));
-        view.put("source", source);
+        view.put("created_at", DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(toTime(row.get("created_at"))));
         return view;
     }
 

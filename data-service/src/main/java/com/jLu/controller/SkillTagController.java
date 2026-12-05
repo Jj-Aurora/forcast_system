@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-19][AC-25][AC-46][AC-03] tasks.md T120 — 标准技能标签维护 API
 // plan.md#3.3：GET/POST /skills/tags（查询/新增标准技能标签，分类、名称等）、
 //   PUT /skills/tags/{id}（修改可用标准标签基础信息：标签资料、版本；400/403/404/409）。
@@ -142,7 +144,7 @@ public class SkillTagController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

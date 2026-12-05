@@ -8,7 +8,7 @@ package com.jLu.controller;
 // 路由对齐项目 /api/v1 约定（同 DashboardController/AnalysisQueryController）。
 // 权限（spec.md 用户与角色 + REQ-09）：报告编制=数据分析员职责；越权导出服务端 403（AC-03）；
 // 未登录 401（INV-05）；SYSTEM_ADMIN 数据范围=系统配置数据 → 403（INV-15/16）。
-// 失败显式（REQ-09/REQ-30 边界）：渲染/数据源失败 500、下游失败 502，{"error":...}，不产出半截文档。
+// 失败显式（REQ-09/REQ-30 边界）：渲染/数据源失败 500、下游失败 502，ApiError 契约体（T406-⑧），不产出半截文档。
 // 统计口径（实现与测试一致）：INV-01 正式数据过滤复用 FormalRecordQueryMapper.formalScope（SQL 层
 // 统一施加，报告 Service 仅组合既有聚合 Mapper，不新增 SQL）；期间=from 含、to 不含（[from 日 00:00,
 // to 日+1) 归一化，与 DashboardService/AnalysisQueryService 同口径）；百分数 "12.34%"（HALF_UP 2位+%）、
@@ -334,7 +334,7 @@ class ReportControllerTest {
     private static String errorOf(ResponseEntity<?> response) {
         Object body = response.getBody();
         assertThat(body).isInstanceOf(Map.class);
-        return String.valueOf(((Map<?, ?>) body).get("error"));
+        return String.valueOf(((Map<?, ?>) body).get("message")); // T406-⑧ ApiError 契约体
     }
 
     /** 提取 Word 正文（段落文本以 \n 连接）。 */

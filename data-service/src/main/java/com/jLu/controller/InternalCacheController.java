@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-09][REQ-10][REQ-11][REQ-12][REQ-13][REQ-14][REQ-15][ARCH-ADR-05] tasks.md T147 —
 // 看板/查询结果缓存内部失效端点（plan.md#3.4 内部 API 表）：
 //   数据服务 POST /internal/cache/invalidate（调用方=课程服务，课程内容/建议生效时）
@@ -43,9 +45,9 @@ public class InternalCacheController {
             return ResponseEntity.ok(body);
         } catch (RuntimeException e) {
             log.error("查询结果缓存失效失败（键前缀 dash:）：原因：{}", e.getMessage(), e);
-            Map<String, Object> body = new HashMap<String, Object>();
-            body.put("error", "查询结果缓存失效失败：" + e.getMessage());
-            return ResponseEntity.status(503).body(body);
+            // T406-⑧：错误体为 ApiError 契约体（plan.md#3.5/§3.6），禁止 {"error":msg}
+            return ResponseEntity.status(503)
+                .body(ApiErrors.of(503, "查询结果缓存失效失败：" + e.getMessage()));
         }
     }
 }

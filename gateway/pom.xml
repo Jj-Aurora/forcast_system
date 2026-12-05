@@ -32,6 +32,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- lb:// 服务发现运行期解析（plan.md#1.1/plan.md#3.2）：ReactiveLoadBalancerClientFilter 需
+             spring-cloud-loadbalancer 的 LoadBalancerClientFactory（tasks.md T405 依赖核实：缺失则 lb:// 路由不可达） -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

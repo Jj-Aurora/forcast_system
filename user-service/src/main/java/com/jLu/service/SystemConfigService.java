@@ -51,13 +51,13 @@ public class SystemConfigService {
         this.auditRecorder = auditRecorder;
     }
 
-    /** 按键读取参数详情；未知键显式 404。 */
+    /** 按键读取参数详情；未知键显式 404。region-cities 与 school-city 同为 {key, configured, value, version} 形态（T406-⑦ 形状统一） */
     public Map<String, Object> getConfig(String key) {
         if (SystemConfig.KEY_SCHOOL_CITY.equals(key)) {
             return schoolCityView();
         }
         if (KEY_REGION_CITIES.equals(key)) {
-            return regionCitiesView();
+            return regionCitiesConfigView();
         }
         throw new ResourceNotFoundException("未知系统参数键：" + key);
     }
@@ -87,20 +87,10 @@ public class SystemConfigService {
         return viewOf(config);
     }
 
-    /** 长三角城市清单详情（版本取 region-cities 占位行；清单未维护时返回默认沪苏浙皖主要城市，REQ-02）。 */
-    public Map<String, Object> regionCitiesView() {
-        Map<String, Object> row = configMapper.findByKey(KEY_REGION_CITIES);
-        long version = (row == null) ? 1L : ((Number) row.get("version")).longValue();
-        Map<String, Object> view = new HashMap<>();
-        view.put("key", KEY_REGION_CITIES);
-        view.put("cities", effectiveCityNames());
-        view.put("version", version);
-        return view;
-    }
-
     /**
-     * 内部读取长三角城市清单（镜像 school-city 视图形状 {key, configured, value, version}，
-     * tasks.md T109/T110 供数据服务区域对比）：configured=清单是否已显式维护（sys_region_city 非空）；
+     * 长三角城市清单参数详情（{key, configured, value, version}，plan.md#3.4 region-cities 内部契约原文；
+     * T406-⑦ 管理端 GET/PUT 与内部端点形状统一）：
+     * configured=清单是否已显式维护（sys_region_city 非空，tasks.md T109/T110 供数据服务区域对比）；
      * 未维护时显式 configured=false，value 仍为 REQ-02 默认清单（spec.md 术语表"清单默认含沪苏浙皖主要城市"），
      * 不猜测也不阻断区域对比；存储不可用时异常显式上抛（FAIL-FAST）。
      */
@@ -150,7 +140,8 @@ public class SystemConfigService {
 
         Map<String, Object> view = new HashMap<>();
         view.put("key", KEY_REGION_CITIES);
-        view.put("cities", normalized);
+        view.put("configured", true);   // 维护后清单已显式配置（T406-⑦ 参数详情形态）
+        view.put("value", normalized);
         view.put("version", placeholder.version());
         return view;
     }
@@ -204,19 +195,6 @@ public class SystemConfigService {
         view.put("configured", config.isConfigured());
         view.put("version", config.version());
         return view;
-    }
-
-    /** 有效清单：表有行以表为准；未维护时返回默认沪苏浙皖主要城市（REQ-02 默认清单）。 */
-    private List<String> effectiveCityNames() {
-        List<Map<String, Object>> rows = regionCityMapper.findAll();
-        if (rows.isEmpty()) {
-            return new ArrayList<>(defaultCityNames());
-        }
-        List<String> names = new ArrayList<>();
-        for (Map<String, Object> row : rows) {
-            names.add((String) row.get("city_name"));
-        }
-        return names;
     }
 
     private static Set<String> defaultCityNames() {

@@ -7,7 +7,7 @@ package com.jLu.controller;
 // 角色门与其他端点相反：仅 SYSTEM_ADMIN 放行；其他任何角色 403、未登录 401（spec.md#REQ-31 非系统管理员不得访问）。
 // WireMock 模拟大模型套餐余量接口（GET /v1/platform/token_plan，Token Plan API Key 鉴权），
 // 细节封装在 TokenPlanUpstreamStub（controller 包不得依赖 ..client..，PackageDependencyTest）；
-// 错误体 {"error":msg}；超时/上游失败/响应结构非法 → 503 显式，不展示空值或伪造数值（AC-51）。
+// 错误体 ApiError 契约体（T406-⑧）；超时/上游失败/响应结构非法 → 503 显式，不展示空值或伪造数值（AC-51）。
 // 测试手法：MockMvc standalone 直挂 Controller + 真实 TokenPlanClient 指向 WireMock
 // （user-service GlobalExceptionHandlerTest 同源手法；ai-service 既有控制器测试同为不开 Spring 的 POJO 测试）。
 import com.fasterxml.jackson.databind.JsonNode;
@@ -95,15 +95,16 @@ class ModelUsageControllerTest {
                 + ",\"auto_renew\":false,\"claw_enabled\":true}";
     }
 
-    /** 负向断言：错误响应只含 {"error":msg}，不含兜底 0、空对象或伪造的模型用量字段（AC-51）。 */
+    /** 负向断言：错误响应只含 ApiError 契约字段（T406-⑧），不含兜底 0、空对象或伪造的模型用量字段（AC-51）。 */
     private static void assertOnlyErrorWithoutFallback(JsonNode body) {
         Set<String> keys = new HashSet<String>();
         Iterator<String> it = body.fieldNames();
         while (it.hasNext()) {
             keys.add(it.next());
         }
-        assertThat(keys).as("错误响应只含 error 字段，不得返回空对象或兜底数值").containsExactly("error");
-        assertThat(body.get("error").asText()).isNotEmpty();
+        assertThat(keys).as("错误响应只含 ApiError 契约字段，不得返回空对象或兜底数值")
+            .containsExactlyInAnyOrder("code", "message", "requestId", "service");
+        assertThat(body.get("message").asText()).isNotEmpty();
     }
 
     // ================= 8 字段映射（AC-51 实时展示五项+套餐属性，逐一映射） =================
@@ -198,7 +199,7 @@ class ModelUsageControllerTest {
         assertThat(result.getResponse().getStatus()).isEqualTo(503);
         JsonNode body = bodyOf(result);
         assertOnlyErrorWithoutFallback(body);
-        assertThat(body.get("error").asText()).contains("套餐余量");
+        assertThat(body.get("message").asText()).contains("套餐余量");
     }
 
     @ParameterizedTest
@@ -212,7 +213,7 @@ class ModelUsageControllerTest {
         assertThat(result.getResponse().getStatus()).isEqualTo(503);
         JsonNode body = bodyOf(result);
         assertOnlyErrorWithoutFallback(body);
-        assertThat(body.get("error").asText()).contains("套餐余量");
+        assertThat(body.get("message").asText()).contains("套餐余量");
     }
 
     static Stream<Arguments> illegalUpstreamBodies() {
@@ -241,7 +242,7 @@ class ModelUsageControllerTest {
         assertThat(result.getResponse().getStatus()).isEqualTo(503);
         JsonNode body = bodyOf(result);
         assertOnlyErrorWithoutFallback(body);
-        assertThat(body.get("error").asText()).contains("套餐余量");
+        assertThat(body.get("message").asText()).contains("套餐余量");
     }
 
     // ================= 无落库无缓存（AC-51：实时透传，每次查询一次上游请求） =================

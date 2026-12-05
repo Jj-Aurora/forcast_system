@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-10][AC-12][AC-13][AC-14][AC-15][AC-22] tasks.md T103/T104 — plan.md#3.3 看板 API
 // GET /dashboard/metrics 四指标卡（AnalysisFilter）→ DashboardMetrics
 // 路由对齐 plan.md#3.3 路由骨架 + 项目 /api/v1 约定（与 ImportQueryController 同口径）；
@@ -8,7 +10,9 @@ package com.jLu.controller;
 // 系统管理员数据范围=系统配置数据 → 403；未登录 401（INV-15/16）。
 import com.jLu.dto.AnalysisFilter;
 import com.jLu.dto.DashboardMetrics;
+import com.jLu.exception.ForbiddenOperationException;
 import com.jLu.exception.RemoteServiceUnavailableException;
+import com.jLu.exception.StateConflictException;
 import com.jLu.service.DashboardService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,10 +56,14 @@ public class DashboardController {
         filter.setJobNames(jobNames);
         filter.setStandardTagIds(standardTagIds);
         try {
-            DashboardMetrics metrics = dashboardService.buildMetrics(filter);
+            DashboardMetrics metrics = dashboardService.buildMetrics(filter, userRoles);
             return ResponseEntity.ok(metrics);
         } catch (IllegalArgumentException e) {
             return error(400, e.getMessage());
+        } catch (StateConflictException e) {
+            return error(409, e.getMessage());
+        } catch (ForbiddenOperationException e) {
+            return error(403, e.getMessage());
         } catch (RemoteServiceUnavailableException e) {
             return error(503, e.getMessage());
         }
@@ -96,7 +104,7 @@ public class DashboardController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

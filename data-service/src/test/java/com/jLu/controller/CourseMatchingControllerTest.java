@@ -16,9 +16,12 @@ package com.jLu.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.client.CourseCoverageClient;
+import com.jLu.client.UserConfigClient;
 import com.jLu.dto.AnalysisFilter;
 import com.jLu.dto.CourseCoverageRequest;
 import com.jLu.dto.CourseCoverageSnapshot;
+import com.jLu.dto.RegionCitiesConfigView;
+import com.jLu.dto.SchoolCityConfigView;
 import com.jLu.mapper.CourseMatchingMapper;
 import com.jLu.service.CourseMatchingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,8 +55,20 @@ class CourseMatchingControllerTest {
     void setup() {
         courseMatchingMapper = Mockito.mock(CourseMatchingMapper.class);
         courseCoverageClient = Mockito.mock(CourseCoverageClient.class);
+        // 数据范围配置（[REQ-02] [AC-03]）：本校=上海（Mapper 打桩出数，范围过滤不改变既有口径数值）
+        UserConfigClient userConfigClient = Mockito.mock(UserConfigClient.class);
+        SchoolCityConfigView school = new SchoolCityConfigView();
+        school.setKey("school-city");
+        school.setConfigured(Boolean.TRUE);
+        school.setValue("上海");
+        RegionCitiesConfigView regions = new RegionCitiesConfigView();
+        regions.setKey("region-cities");
+        regions.setConfigured(Boolean.TRUE);
+        regions.setValue(Arrays.asList("上海", "苏州"));
+        Mockito.when(userConfigClient.getSchoolCity()).thenReturn(school);
+        Mockito.when(userConfigClient.getRegionCities()).thenReturn(regions);
         controller = new CourseMatchingController(
-                new CourseMatchingService(courseMatchingMapper, courseCoverageClient));
+                new CourseMatchingService(courseMatchingMapper, courseCoverageClient, userConfigClient));
     }
 
     // ================= Happy Path：覆盖/缺口按相同标准技能标签比较（REQ-27/AC-35） =================
@@ -186,7 +201,7 @@ class CourseMatchingControllerTest {
 
         assertThat(response.getStatusCodeValue()).isEqualTo(503);
         // 显式失败保留服务与诊断上下文（plan.md#1.6），不以 0/空结论冒充
-        assertThat(body.path("error").asText()).contains("/internal/course-coverage");
+        assertThat(body.path("message").asText()).contains("/internal/course-coverage");
     }
 
     @Test

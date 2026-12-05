@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-27][AC-13] tasks.md T125 — plan.md#3.4 内部 API 课程服务 /internal/course-coverage
 // POST /internal/course-coverage：数据服务调用（课程匹配、看板"课程未覆盖标签"），返回指定标准标签
 // 覆盖快照与数据充分性；/internal/** 不对外路由（plan.md#3.2），只做内部适配（plan.md#2.4）。
@@ -12,8 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/internal")
@@ -31,9 +31,8 @@ public class InternalCourseCoverageController {
             CourseCoverageSnapshot snapshot = courseCoverageService.buildSnapshot(request);
             return ResponseEntity.ok(snapshot);
         } catch (IllegalArgumentException e) {
-            Map<String, Object> body = new HashMap<String, Object>();
-            body.put("error", e.getMessage());
-            return ResponseEntity.status(400).body(body);
+            // T406-⑧：错误体为 ApiError 契约体（plan.md#3.5/§3.6），禁止 {"error":msg}
+            return ResponseEntity.status(400).body(ApiErrors.of(400, e.getMessage()));
         }
     }
 }

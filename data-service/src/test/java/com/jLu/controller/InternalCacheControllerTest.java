@@ -193,6 +193,6 @@ class InternalCacheControllerTest {
                 .isEqualTo(503);
         @SuppressWarnings("unchecked")
         Map<String, Object> body = (Map<String, Object>) response.getBody();
-        assertThat(String.valueOf(body.get("error"))).contains("查询结果缓存失效失败");
+        assertThat(String.valueOf(body.get("message"))).contains("查询结果缓存失效失败");
     }
 }

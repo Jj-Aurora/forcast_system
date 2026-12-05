@@ -67,7 +67,7 @@ class AdminJobBackupControllerTest {
         when(jobService.listTasks(anyString(), anyString()))
             .thenReturn(Collections.singletonList(Collections.singletonMap("type", "BACKUP_COORDINATION")));
         ResponseEntity<Map<String, Object>> response =
-            controller.listJobs("BACKUP_COORDINATION", "ENABLED", 7L, RoleCode.ADMIN.getCode());
+            controller.listJobs("BACKUP_COORDINATION", "ENABLED", 7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
         verify(jobService).listTasks("BACKUP_COORDINATION", "ENABLED");
     }
@@ -75,9 +75,9 @@ class AdminJobBackupControllerTest {
     @Test
     @DisplayName("REQ-03：缺失身份 401，非管理员 403（任务调度为管理员能力，plan.md#2.2）")
     void listJobsRequiresAdmin() {
-        assertThat(controller.listJobs(null, null, null, RoleCode.ADMIN.getCode()).getStatusCodeValue())
+        assertThat(controller.listJobs(null, null, null, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue())
             .isEqualTo(401);
-        assertThat(controller.listJobs(null, null, 7L, RoleCode.USER.getCode()).getStatusCodeValue())
+        assertThat(controller.listJobs(null, null, 7L, RoleCode.TEACHER.getCode()).getStatusCodeValue())
             .isEqualTo(403);
     }
 
@@ -88,7 +88,7 @@ class AdminJobBackupControllerTest {
         updated.put("version", 2L);
         when(jobService.updateSchedule(anyString(), anyString(), anyBoolean(), anyLong())).thenReturn(updated);
         ResponseEntity<Map<String, Object>> response =
-            controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.ADMIN.getCode());
+            controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
         assertThat(response.getBody().get("version")).isEqualTo(2L);
     }
@@ -96,11 +96,11 @@ class AdminJobBackupControllerTest {
     @Test
     @DisplayName("plan.md#3.3 400：请求体缺必填字段（scheduleExpr/version）显式拒绝")
     void updateScheduleRejectsMalformedBody() {
-        assertThat(controller.updateSchedule("BACKUP_COORDINATION", null, 7L, RoleCode.ADMIN.getCode())
+        assertThat(controller.updateSchedule("BACKUP_COORDINATION", null, 7L, RoleCode.SYSTEM_ADMIN.getCode())
             .getStatusCodeValue()).isEqualTo(400);
         Map<String, Object> missingExpr = new HashMap<String, Object>();
         missingExpr.put("version", 1L);
-        assertThat(controller.updateSchedule("BACKUP_COORDINATION", missingExpr, 7L, RoleCode.ADMIN.getCode())
+        assertThat(controller.updateSchedule("BACKUP_COORDINATION", missingExpr, 7L, RoleCode.SYSTEM_ADMIN.getCode())
             .getStatusCodeValue()).isEqualTo(400);
     }
 
@@ -110,7 +110,7 @@ class AdminJobBackupControllerTest {
         when(jobService.updateSchedule(anyString(), anyString(), anyBoolean(), anyLong()))
             .thenThrow(new BusinessValidationException("scheduleExpr 不是合法的 cron 表达式"));
         ResponseEntity<Map<String, Object>> response =
-            controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.ADMIN.getCode());
+            controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(422);
     }
 
@@ -119,12 +119,12 @@ class AdminJobBackupControllerTest {
     void updateScheduleConflictAndNotFound() {
         doThrow(new StateConflictException("调度配置并发更新冲突")).when(jobService)
             .updateSchedule(anyString(), anyString(), anyBoolean(), anyLong());
-        assertThat(controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.ADMIN.getCode())
+        assertThat(controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.SYSTEM_ADMIN.getCode())
             .getStatusCodeValue()).isEqualTo(409);
 
         doThrow(new ResourceNotFoundException("调度任务未登记")).when(jobService)
             .updateSchedule(anyString(), anyString(), anyBoolean(), anyLong());
-        assertThat(controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.ADMIN.getCode())
+        assertThat(controller.updateSchedule("BACKUP_COORDINATION", body(), 7L, RoleCode.SYSTEM_ADMIN.getCode())
             .getStatusCodeValue()).isEqualTo(404);
     }
 
@@ -136,7 +136,7 @@ class AdminJobBackupControllerTest {
         record.put("status", "TRIGGERED");
         when(jobService.runTask(anyString(), anyString())).thenReturn(record);
         ResponseEntity<Map<String, Object>> response =
-            controller.runJob("BACKUP_COORDINATION", Collections.singletonMap("reason", "演练"), 7L, RoleCode.ADMIN.getCode());
+            controller.runJob("BACKUP_COORDINATION", Collections.singletonMap("reason", "演练"), 7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(202);
         assertThat(response.getBody().get("status")).isEqualTo("TRIGGERED");
     }
@@ -145,23 +145,23 @@ class AdminJobBackupControllerTest {
     @DisplayName("plan.md#3.3：手工触发 404/403/409，任务失败显式 500")
     void runJobErrorMatrix() {
         doThrow(new ResourceNotFoundException("未登记")).when(jobService).runTask(anyString(), anyString());
-        assertThat(controller.runJob("X", null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue()).isEqualTo(404);
+        assertThat(controller.runJob("X", null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue()).isEqualTo(404);
 
         doThrow(new ForbiddenOperationException("不允许触发")).when(jobService).runTask(anyString(), anyString());
-        assertThat(controller.runJob("X", null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue()).isEqualTo(403);
+        assertThat(controller.runJob("X", null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue()).isEqualTo(403);
 
         doThrow(new StateConflictException("执行中")).when(jobService).runTask(anyString(), anyString());
-        assertThat(controller.runJob("X", null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue()).isEqualTo(409);
+        assertThat(controller.runJob("X", null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue()).isEqualTo(409);
 
         doThrow(new IllegalStateException("备份协调整体失败")).when(jobService).runTask(anyString(), anyString());
-        assertThat(controller.runJob("X", null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue()).isEqualTo(500);
+        assertThat(controller.runJob("X", null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue()).isEqualTo(500);
     }
 
     @Test
     @DisplayName("REQ-03：备份汇总逐服务显式（GET /admin/backups 200）")
     void getBackupsReturnsPerServiceSummary() {
         when(backupService.backupSummary()).thenReturn(coordinationView());
-        ResponseEntity<Map<String, Object>> response = controller.getBackups(7L, RoleCode.ADMIN.getCode());
+        ResponseEntity<Map<String, Object>> response = controller.getBackups(7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
     }
 
@@ -170,19 +170,19 @@ class AdminJobBackupControllerTest {
     void runBackupAcceptedOrExplicitFailure() {
         when(backupService.coordinateBackup(anyString())).thenReturn(coordinationView());
         ResponseEntity<Map<String, Object>> ok =
-            controller.runBackup(Collections.singletonMap("reason", "日常"), 7L, RoleCode.ADMIN.getCode());
+            controller.runBackup(Collections.singletonMap("reason", "日常"), 7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(ok.getStatusCodeValue()).isEqualTo(202);
         assertThat(ok.getBody().get("results")).isNotNull();
 
         doThrow(new IllegalStateException("备份协调整体失败：data-service")).when(backupService)
             .coordinateBackup(anyString());
         ResponseEntity<Map<String, Object>> failed =
-            controller.runBackup(null, 7L, RoleCode.ADMIN.getCode());
+            controller.runBackup(null, 7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(failed.getStatusCodeValue()).isEqualTo(500);
         assertThat(String.valueOf(failed.getBody())).contains("data-service");
 
         doThrow(new StateConflictException("备份进行中")).when(backupService).coordinateBackup(anyString());
-        assertThat(controller.runBackup(null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue()).isEqualTo(409);
+        assertThat(controller.runBackup(null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue()).isEqualTo(409);
     }
 
     @Test
@@ -190,30 +190,30 @@ class AdminJobBackupControllerTest {
     void restoreAcceptedOrExplicitFailure() {
         when(backupService.coordinateRestore(anyLong(), anyString())).thenReturn(coordinationView());
         ResponseEntity<Map<String, Object>> ok = controller.restoreBackup(
-            1L, Collections.singletonMap("confirm", "确认恢复"), 7L, RoleCode.ADMIN.getCode());
+            1L, Collections.singletonMap("confirm", "确认恢复"), 7L, RoleCode.SYSTEM_ADMIN.getCode());
         assertThat(ok.getStatusCodeValue()).isEqualTo(202);
 
         doThrow(new ResourceNotFoundException("备份记录不存在")).when(backupService)
             .coordinateRestore(anyLong(), anyString());
-        assertThat(controller.restoreBackup(9L, null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue())
+        assertThat(controller.restoreBackup(9L, null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue())
             .isEqualTo(404);
 
         doThrow(new StateConflictException("恢复进行中")).when(backupService)
             .coordinateRestore(anyLong(), anyString());
-        assertThat(controller.restoreBackup(1L, null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue())
+        assertThat(controller.restoreBackup(1L, null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue())
             .isEqualTo(409);
 
         doThrow(new IllegalStateException("恢复协调整体失败：course-service")).when(backupService)
             .coordinateRestore(anyLong(), anyString());
-        assertThat(controller.restoreBackup(1L, null, 7L, RoleCode.ADMIN.getCode()).getStatusCodeValue())
+        assertThat(controller.restoreBackup(1L, null, 7L, RoleCode.SYSTEM_ADMIN.getCode()).getStatusCodeValue())
             .isEqualTo(500);
     }
 
     @Test
     @DisplayName("REQ-03：备份/恢复协调仅限管理员（403），非管理员不得触发")
     void backupEndpointsRequireAdmin() {
-        assertThat(controller.getBackups(7L, RoleCode.USER.getCode()).getStatusCodeValue()).isEqualTo(403);
-        assertThat(controller.runBackup(null, 7L, RoleCode.USER.getCode()).getStatusCodeValue()).isEqualTo(403);
+        assertThat(controller.getBackups(7L, RoleCode.TEACHER.getCode()).getStatusCodeValue()).isEqualTo(403);
+        assertThat(controller.runBackup(null, 7L, RoleCode.TEACHER.getCode()).getStatusCodeValue()).isEqualTo(403);
         assertThat(controller.restoreBackup(1L, null, 7L, RoleCode.AUDITOR.getCode()).getStatusCodeValue())
             .isEqualTo(403);
     }

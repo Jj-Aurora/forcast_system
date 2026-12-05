@@ -25,6 +25,10 @@ final class ApiErrors {
     }
 
     static Mono<Void> write(ServerWebExchange exchange, HttpStatus status, String code, String message) {
+        return write(exchange, status, code, message, SERVICE);
+    }
+
+    static Mono<Void> write(ServerWebExchange exchange, HttpStatus status, String code, String message, String service) {
         ServerHttpResponse response = exchange.getResponse();
         response.setStatusCode(status);
         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
@@ -35,7 +39,7 @@ final class ApiErrors {
         if (requestId != null) {
             body.put("requestId", requestId);
         }
-        body.put("service", SERVICE);
+        body.put("service", service);
         try {
             DataBuffer buffer = response.bufferFactory().wrap(JSON.writeValueAsBytes(body));
             return response.writeWith(Mono.just(buffer));

@@ -36,19 +36,12 @@ public interface ImportTaskMapper {
 
     // Implements: [AC-40] 待处理超时清理查询（idx_task_status_pending 命中）
     @Select("SELECT id FROM import_task WHERE status = 'PENDING' AND pending_at IS NOT NULL " +
-            "AND pending_at &lt;= #{threshold}")
+            "AND pending_at <= #{threshold}")
     List<Long> findPendingTimedOutIds(@Param("threshold") java.time.LocalDateTime threshold);
 
     // Implements: [AC-40] 条件删除（状态复查，计划.md#2.7 防御性删除）
     @Update("DELETE FROM import_task WHERE id = #{id} AND status = 'PENDING'")
     int deleteIfPending(@Param("id") Long id);
-
-    // Implements: [REQ-07] 人工确认后状态迁移
-    @Update("UPDATE import_task SET status = #{status}, confirmed_by = #{operatorId}, " +
-            "confirmed_at = NOW(), updated_at = NOW() WHERE id = #{id} AND status = 'PROCESSED'")
-    int updateStatusAfterHumanConfirm(@Param("id") Long id,
-                                      @Param("status") String newStatus,
-                                      @Param("operatorId") Long operatorId);
 
     // Implements: [REQ-04] 失败显式暴露（INV-07 诊断信息）
     @Update("UPDATE import_task SET status = 'FAILED', diagnostic = #{diagnostic}, updated_at = NOW() " +

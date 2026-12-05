@@ -19,8 +19,10 @@ spring:
         # 失败显式：Nacos 不可用时启动失败，不回退固定地址直连（plan.md#1.1）
         fail-fast: true
     gateway:
-      # plan.md#3.2 路由矩阵（用户裁决 2026-11-30）：公开路径 /api/<资源名>，StripPrefix=1，
-      # 转发路径=plan.md#3.3 REST 资源名；/internal/** 不对外路由（plan.md#3.4），故无对应路由
+      # plan.md#3.2 路由矩阵（用户裁决 2026-11-30）：公开路径 /api/<资源名>（原文无 v1，与前端 baseURL=/api 一致），
+      # 转发对齐各服务 Controller 实际映射：user/data/course 服务为 /api/v1/<资源名>（StripPrefix=1 + PrefixPath=/api/v1，
+      # T406-③ 联调缺口修复）；ai-service /model-usage 路由原文无 v1，映射即 /api/model-usage，原样转发不剥离。
+      # /internal/** 不对外路由（plan.md#3.4），故无对应路由
       routes:
         - id: user-service-identity
           uri: lb://user-service
@@ -28,30 +30,32 @@ spring:
             - Path=/api/auth/**,/api/admin/users/**,/api/audit/**
           filters:
             - StripPrefix=1
+            - PrefixPath=/api/v1
         - id: user-service-admin
           uri: lb://user-service
           predicates:
             - Path=/api/admin/**
           filters:
             - StripPrefix=1
+            - PrefixPath=/api/v1
         - id: data-service-api
           uri: lb://data-service
           predicates:
             - Path=/api/imports/**,/api/dashboard/**,/api/analysis/**,/api/reports/**,/api/skills/**,/api/enterprises/**
           filters:
             - StripPrefix=1
+            - PrefixPath=/api/v1
         - id: course-service-api
           uri: lb://course-service
           predicates:
             - Path=/api/curricula/**,/api/courses/**,/api/knowledge-points/**,/api/adjustments/**,/api/course-updates/**
           filters:
             - StripPrefix=1
+            - PrefixPath=/api/v1
         - id: ai-service-model-usage
           uri: lb://ai-service
           predicates:
             - Path=/api/model-usage
-          filters:
-            - StripPrefix=1
       # plan.md#4.4 应用安全：CORS 白名单（默认前端开发源，可用环境变量覆盖；技术参数待评审）
       globalcors:
         cors-configurations:

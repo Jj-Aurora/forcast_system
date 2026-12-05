@@ -13,13 +13,21 @@ package com.jLu.service;
 // 数据充分性（REQ-27）：无岗位需求标签或课程关联数据不足（覆盖快照 dataSufficient=false）时，
 //   显式"无法形成完整匹配结论"，不给伪 0 覆盖/缺口结论。
 // 期间口径：from 含、to 不含，归一化 [日 00:00, 日+1)（与 AdjustmentSnapshotService 同口径）。
+// 数据范围（[REQ-02] [AC-03] plan.md#2.5）：经 UserConfigClient 解析 school-city/region-cities 后由
+//   DataScopePolicy 判定允许城市集合，下推 formalScope 按记录城市归属过滤（结果仅含范围内数据）；
+//   学校所在城市未配置 → 教师 409 显式拒绝不猜测（REQ-13）；显式请求范围外城市 → 403 不降级空列表；
+//   用户服务配置获取失败 → 503 显式失败不默认放行（plan.md#1.5）。本入口无查询结果缓存，无缓存键口径。
 import com.jLu.client.CourseCoverageClient;
+import com.jLu.client.UserConfigClient;
 import com.jLu.dto.AnalysisFilter;
 import com.jLu.dto.CourseCoverageRequest;
 import com.jLu.dto.CourseCoverageSnapshot;
 import com.jLu.dto.CourseMatchingView;
+import com.jLu.dto.RegionCitiesConfigView;
+import com.jLu.dto.SchoolCityConfigView;
 import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.mapper.CourseMatchingMapper;
+import com.jLu.service.support.DataScopePolicy;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -41,22 +49,30 @@ public class CourseMatchingService {
 
     private final CourseMatchingMapper courseMatchingMapper;
     private final CourseCoverageClient courseCoverageClient;
+    private final UserConfigClient userConfigClient;
 
     public CourseMatchingService(CourseMatchingMapper courseMatchingMapper,
-                                 CourseCoverageClient courseCoverageClient) {
+                                 CourseCoverageClient courseCoverageClient,
+                                 UserConfigClient userConfigClient) {
         this.courseMatchingMapper = courseMatchingMapper;
         this.courseCoverageClient = courseCoverageClient;
+        this.userConfigClient = userConfigClient;
     }
 
     /**
      * 课程匹配分析（REQ-27/AC-35）：按相同标准技能标签比较筛选范围内岗位需求与课程技能知识点关联，
-     * 输出覆盖/缺口/数据充分性三要素。
+     * 输出覆盖/缺口/数据充分性三要素。数据范围（[REQ-02] [AC-03] plan.md#2.5）由服务端执行过滤/拒绝。
      *
      * @throws IllegalArgumentException 筛选参数非法（400）
      * @throws RemoteServiceUnavailableException 课程服务覆盖快照失败 → 整体显式不可用（503）
      */
-    public CourseMatchingView buildCourseMatching(AnalysisFilter filter, Long curriculumId) {
+    public CourseMatchingView buildCourseMatching(AnalysisFilter filter, Long curriculumId, String userRoles) {
+        // 数据范围（[REQ-02] [AC-03]）：学校所在城市未配置 → 教师 409 显式拒绝不猜测（REQ-13）；
+        // 显式请求范围外城市 → 403 不降级空列表（plan.md#错误处理）；配置获取失败 → 503（plan.md#1.5）
+        DataScopePolicy.DataScope scope = resolveDataScope(userRoles);
+        scope.checkRequest(filter == null ? null : filter.getCities());
         AnalysisFilter current = normalize(filter);
+        current.setScopeCities(scope.getCities());
         List<Map<String, Object>> demandRows = courseMatchingMapper.findDemandTagCounts(current);
         if (demandRows.isEmpty()) {
             // 数据不足（无岗位需求标签）：显式"无法形成完整匹配结论"，不给伪 0（REQ-27）
@@ -118,6 +134,21 @@ public class CourseMatchingService {
         view.setDataSufficient(false);
         view.setDataSufficiencyNote(note);
         return view;
+    }
+
+    /** 解析角色数据范围（plan.md#2.5：用户服务提供范围）；配置获取失败显式 503，不默认放行（plan.md#1.5）。 */
+    private DataScopePolicy.DataScope resolveDataScope(String userRoles) {
+        SchoolCityConfigView schoolCity;
+        RegionCitiesConfigView regionCities;
+        try {
+            schoolCity = userConfigClient.getSchoolCity();
+            regionCities = userConfigClient.getRegionCities();
+        } catch (RuntimeException e) {
+            throw new RemoteServiceUnavailableException("user-service",
+                    "用户服务配置获取失败（/internal/configs/school-city、/internal/configs/region-cities）："
+                            + e.getMessage());
+        }
+        return DataScopePolicy.resolve(userRoles, schoolCity, regionCities);
     }
 
     /** 归一化筛选：标准标签 ID 数字校验（400）、时间归一化为 [from 日 00:00, to 日+1 00:00) 字符串。 */

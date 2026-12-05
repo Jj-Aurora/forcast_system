@@ -4,7 +4,7 @@ package com.jLu.controller;
 // 数据服务调用（标签合并编排）：幂等迁移课程关联（knowledge_point_tag_rel 源标签→保留标签）并返回本步骤结果；
 // 重复调用不重复迁移（plan.md#2.7 接口按 mergeId 幂等，首次 200/重复 200）。
 // 错误口径（自裁）：400=sourceTagIds 空/非数字或 targetTagId 非数字；404=mergeId 缺失或格式非法（空）；
-// 409=源标签包含目标标签（合并冲突）；错误体 {"error": msg}。
+// 409=源标签包含目标标签（合并冲突）；错误体 ApiError 契约体（T406-⑧）。
 // 契约样例 contracts/internal-tag-merge.sample.json 同形断言（plan.md#3.4）。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -206,7 +206,7 @@ class InternalTagMergeControllerTest extends MySqlIntegrationTestBase {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(409);
-        assertThat(body.path("error").asText()).isNotEmpty();
+        assertThat(body.path("message").asText()).isNotEmpty();
         assertThat(findTagIdsByKnowledgePoint(kp1)).containsExactly(9001L);
     }
 

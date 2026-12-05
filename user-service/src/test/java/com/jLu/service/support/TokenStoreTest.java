@@ -104,13 +104,13 @@ class TokenStoreTest {
     @DisplayName("令牌签发：随机高熵不透明，Redis 存摘要键 user:token:sha256hex + 会话数据 + TTL")
     void shouldIssueOpaqueTokenWithHashKey() {
         TokenStore store = newStore();
-        TokenStore.Session session = store.issue("user-123", Collections.singleton("ADMIN"),
+        TokenStore.Session session = store.issue("user-123", Collections.singleton("SYSTEM_ADMIN"),
             "GLOBAL", "ACME", Duration.ofHours(12));
 
         // 令牌不回显 userId/roles
         assertThat(session.token()).isNotBlank();
         assertThat(session.token()).doesNotContain("user-123");
-        assertThat(session.token()).doesNotContain("ADMIN");
+        assertThat(session.token()).doesNotContain("SYSTEM_ADMIN");
 
         // 键名前缀正确
         assertThat(session.key()).startsWith("user:token:");
@@ -119,7 +119,7 @@ class TokenStoreTest {
         TokenStore.Session retrieved = store.verify(session.token());
         assertThat(retrieved).isNotNull();
         assertThat(retrieved.userId()).isEqualTo("user-123");
-        assertThat(retrieved.roles()).containsExactly("ADMIN");
+        assertThat(retrieved.roles()).containsExactly("SYSTEM_ADMIN");
         assertThat(retrieved.dataScope()).isEqualTo("GLOBAL");
         assertThat(retrieved.orgCode()).isEqualTo("ACME");
     }
@@ -141,7 +141,7 @@ class TokenStoreTest {
     @DisplayName("注销：立即删除 Redis 键，下次 verify 显式返回 null")
     void logoutShouldDeleteKeyImmediately() {
         TokenStore store = newStore();
-        TokenStore.Session session = store.issue("u1", Collections.singleton("USER"),
+        TokenStore.Session session = store.issue("u1", Collections.singleton("TEACHER"),
             "PERSONAL", "ACME", Duration.ofHours(12));
 
         assertThat(store.verify(session.token())).isNotNull();
@@ -159,7 +159,7 @@ class TokenStoreTest {
     void expiredKeyShouldNotBeVerifiable() {
         // 临时覆盖 TTL 为 1 小时，便于验证
         TokenStore store = new TokenStore(template, clock, Duration.ofHours(1));
-        TokenStore.Session session = store.issue("u2", Collections.singleton("USER"),
+        TokenStore.Session session = store.issue("u2", Collections.singleton("TEACHER"),
             "PERSONAL", null, Duration.ofHours(1));
 
         // 立即校验应命中
@@ -175,7 +175,7 @@ class TokenStoreTest {
     @DisplayName("Redis 不可用（连接已关闭）→ 显式抛异常，不回退空会话（plan.md §4.1）")
     void shouldFailExplicitlyWhenRedisUnavailable() throws IOException {
         TokenStore store = newStore();
-        store.issue("u3", Collections.singleton("USER"), "PERSONAL", null, Duration.ofHours(1));
+        store.issue("u3", Collections.singleton("TEACHER"), "PERSONAL", null, Duration.ofHours(1));
 
         // 停止 Redis
         redisServer.stop();
@@ -193,9 +193,9 @@ class TokenStoreTest {
     @DisplayName("不同用户签发的会话互不干扰")
     void sessionsShouldBeIsolated() {
         TokenStore store = newStore();
-        TokenStore.Session a = store.issue("alice", Collections.singleton("USER"),
+        TokenStore.Session a = store.issue("alice", Collections.singleton("TEACHER"),
             "PERSONAL", null, Duration.ofHours(12));
-        TokenStore.Session b = store.issue("bob", Collections.singleton("HEAD"),
+        TokenStore.Session b = store.issue("bob", Collections.singleton("PROGRAM_DIRECTOR"),
             "DEPARTMENT", "ACME", Duration.ofHours(12));
 
         assertThat(store.verify(a.token()).userId()).isEqualTo("alice");

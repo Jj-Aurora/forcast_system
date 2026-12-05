@@ -10,7 +10,7 @@ package com.jLu.controller;
 // 必填校验 422（AC-27"不完整不静默保存为正式内容"负向断言：断言无任何写入）；
 // 唯一键重复/重复提交 409（plan.md#3.6；uk_curriculum 三元组、uk_course_code）。
 // 角色门（spec.md 用户与角色、INV-15/16）：写=TEACHER；读=TEACHER/PROGRAM_DIRECTOR/AUDITOR（自裁）；
-//   未登录 401、SYSTEM_ADMIN→403；错误体 {"error":msg}。
+//   未登录 401、SYSTEM_ADMIN→403；错误体 ApiError 契约体（T406-⑧）。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.dto.CourseModuleSaveRequest;
@@ -184,7 +184,7 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
             ResponseEntity<?> response = controller.create(request, 7L, "TEACHER");
             JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
             assertThat(response.getStatusCodeValue()).isEqualTo(422);
-            assertThat(body.path("error").asText()).isNotEmpty();
+            assertThat(body.path("message").asText()).isNotEmpty();
         }
         // AC-27 负向断言：不完整内容不得静默保存（正式表与建议表均无写入）
         assertNoWrites(baseline);
@@ -199,7 +199,7 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
                 curriculumRequest("软件工程", "2026-2027", "V1", null), 7L, "TEACHER");
 
         assertThat(response.getStatusCodeValue()).isEqualTo(409);
-        assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("error").asText()).isNotEmpty();
+        assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("message").asText()).isNotEmpty();
         assertThat(countTable("course_update_suggestion")).isZero();
         assertThat(countTable("course_update_item")).isZero();
         assertThat(countTable("curriculum")).isEqualTo(1);
@@ -282,7 +282,7 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
         for (CourseSaveRequest request : invalid) {
             ResponseEntity<?> response = controller.createCourse(curriculumId, request, 7L, "TEACHER");
             assertThat(response.getStatusCodeValue()).isEqualTo(422);
-            assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("error").asText()).isNotEmpty();
+            assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("message").asText()).isNotEmpty();
         }
         assertThat(controller.createCourse(999L, courseRequest("软件测试", "TSE002"), 7L, "TEACHER")
                 .getStatusCodeValue()).isEqualTo(404);

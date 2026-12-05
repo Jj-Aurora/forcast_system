@@ -9,7 +9,7 @@ package com.jLu.controller;
 // spec.md#AC-03/INV-15/16（写操作仅数据分析员服务端校验：SYSTEM_ADMIN→403、未登录 401）。
 // plan.md#3.3：GET/POST /enterprises/targets（查询/手工新增）、DELETE /enterprises/targets/{id}
 //   （删除目标企业并留审计，版本不匹配 → 409）、POST /enterprises/targets/imports
-//   （Excel 批量维护：保存结果、失败明细；400/403/413/415/422）；错误体 {"error":msg}；路由 /api/v1 约定。
+//   （Excel 批量维护：保存结果、失败明细；400/403/413/415/422）；错误体 ApiError 契约体（T406-⑧）；路由 /api/v1 约定。
 // plan.md#2.7：目标企业清单保存单事务应用增删并写本地审计；软数智云归属由 AI 异步判定后单独更新，
 //   判定前为未判定（plan.md#1.5：判定失败归属保持未判定、显式暴露诊断并允许重试，不影响清单保存与审计）。
 // Controller 范式：POJO 直接 new Controller，不开 Spring（严格模仿 SkillTagControllerTest/DashboardMetricsControllerTest）；
@@ -457,8 +457,8 @@ class TargetEnterpriseControllerTest extends MySqlIntegrationTestBase {
 
     private static String errorBodyOf(ResponseEntity<?> response) {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
-        assertThat(body.has("error")).as("错误体必须为 {\"error\":msg}").isTrue();
-        return body.path("error").asText();
+        assertThat(body.has("message")).as("错误体必须为 ApiError 契约体（T406-⑧）").isTrue();
+        return body.path("message").asText();
     }
 
     private static Object bodyOf(ResponseEntity<?> response) {

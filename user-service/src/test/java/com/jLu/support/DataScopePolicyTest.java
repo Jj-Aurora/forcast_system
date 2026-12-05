@@ -27,8 +27,8 @@ class DataScopePolicyTest {
     @Test
     @DisplayName("AC-03 本校按记录城市归属判定：教师仅可读学校所在城市记录")
     void localScopeIsSchoolCity() {
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.USER, "上海", SCHOOL_CITY, REGION_CITIES)).isTrue();
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.USER, "苏州", SCHOOL_CITY, REGION_CITIES)).isFalse();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.TEACHER, "上海", SCHOOL_CITY, REGION_CITIES)).isTrue();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.TEACHER, "苏州", SCHOOL_CITY, REGION_CITIES)).isFalse();
     }
 
     @Test
@@ -46,36 +46,36 @@ class DataScopePolicyTest {
     void publicStatisticsExposeAggregatesOnly() {
         // 教师数据范围 = 本校数据 + 公开统计数据；公开统计仅聚合呈现、无记录明细，
         // 故清单内非本校城市明细对教师仍为拒绝（不因公开统计放宽明细）。
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.USER, "杭州", SCHOOL_CITY, REGION_CITIES)).isFalse();
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.USER, "北京", SCHOOL_CITY, REGION_CITIES)).isFalse();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.TEACHER, "杭州", SCHOOL_CITY, REGION_CITIES)).isFalse();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.TEACHER, "北京", SCHOOL_CITY, REGION_CITIES)).isFalse();
     }
 
     @Test
     @DisplayName("AC-03 数据分析员授权范围为全部原始与治理数据：不限城市（B-04）")
-    void dataMaintenanceScopeIsAllImportedCities() {
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.DATA_MAINTENANCE, "上海", SCHOOL_CITY, REGION_CITIES)).isTrue();
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.DATA_MAINTENANCE, "北京", SCHOOL_CITY, REGION_CITIES)).isTrue();
+    void dataAnalystScopeIsAllImportedCities() {
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.DATA_ANALYST, "上海", SCHOOL_CITY, REGION_CITIES)).isTrue();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.DATA_ANALYST, "北京", SCHOOL_CITY, REGION_CITIES)).isTrue();
     }
 
     @Test
     @DisplayName("AC-03 专业负责人范围为全校业务数据（spec.md#REQ-02）")
-    void headScopeIsWholeSchool() {
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.HEAD, "上海", SCHOOL_CITY, REGION_CITIES)).isTrue();
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.HEAD, "北京", SCHOOL_CITY, REGION_CITIES)).isTrue();
+    void programDirectorScopeIsWholeSchool() {
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.PROGRAM_DIRECTOR, "上海", SCHOOL_CITY, REGION_CITIES)).isTrue();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.PROGRAM_DIRECTOR, "北京", SCHOOL_CITY, REGION_CITIES)).isTrue();
     }
 
     @Test
     @DisplayName("REQ-02 管理员数据范围为系统配置数据：不授予业务记录明细")
-    void adminScopeIsSystemConfigOnly() {
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.ADMIN, "上海", SCHOOL_CITY, REGION_CITIES)).isFalse();
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.ADMIN, "北京", SCHOOL_CITY, REGION_CITIES)).isFalse();
+    void systemAdminScopeIsSystemConfigOnly() {
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.SYSTEM_ADMIN, "上海", SCHOOL_CITY, REGION_CITIES)).isFalse();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.SYSTEM_ADMIN, "北京", SCHOOL_CITY, REGION_CITIES)).isFalse();
     }
 
     @Test
     @DisplayName("REQ-13 学校城市未配置时不猜测本地城市：本校明细显式拒绝而非按任意城市放行")
     void unconfiguredSchoolCityMustNotGuessLocal() {
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.USER, "上海", null, REGION_CITIES)).isFalse();
-        assertThat(DataScopePolicy.canReadRecord(RoleCode.USER, "上海", "  ", REGION_CITIES)).isFalse();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.TEACHER, "上海", null, REGION_CITIES)).isFalse();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.TEACHER, "上海", "  ", REGION_CITIES)).isFalse();
     }
 
     @Test
@@ -83,7 +83,7 @@ class DataScopePolicyTest {
     void blankInputFailsFast() {
         assertThatThrownBy(() -> DataScopePolicy.canReadRecord(null, "上海", SCHOOL_CITY, REGION_CITIES))
             .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> DataScopePolicy.canReadRecord(RoleCode.USER, "", SCHOOL_CITY, REGION_CITIES))
+        assertThatThrownBy(() -> DataScopePolicy.canReadRecord(RoleCode.TEACHER, "", SCHOOL_CITY, REGION_CITIES))
             .isInstanceOf(IllegalArgumentException.class);
     }
 }

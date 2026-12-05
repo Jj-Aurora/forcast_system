@@ -5,7 +5,7 @@ package com.jLu.controller;
 //   批量返回存在且启用（ACTIVE）的标准标签 ID 子集，供技能知识点关联的业务层存在性校验；
 //   不存在/已停用不返回，由调用方显式拒绝（422 点名无效 ID，REQ-22/AC-27）。
 // /internal/** 不对外路由（plan.md#3.2），无角色门（同 InternalAnalyticsController）；
-// 参数非法显式 400 {"error":msg}（plan.md#1.5 失败显式）。
+// 参数非法显式 400 ApiError 契约体（plan.md#1.5 失败显式，T406-⑧）。
 // 契约样例 contracts/internal-skills-tags-existence.sample.json 同形断言（ID String 序列化）。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

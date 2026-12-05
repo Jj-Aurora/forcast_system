@@ -53,30 +53,33 @@ class AuditControllerTest {
     }
 
     @Test
-    @DisplayName("REQ-29：缺失登录身份显式 401")
+    @DisplayName("REQ-29：缺失登录身份显式 401（T406-⑧ 错误体为 ApiError 契约体）")
     void queryRequiresIdentity() {
         ResponseEntity<Map<String, Object>> response =
             controller.queryLogs(null, null, null, null, null, 1, 20, null, RoleCode.AUDITOR.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(401);
+        AuthControllerTest.assertApiErrorBody(response.getBody(), "UNAUTHENTICATED");
     }
 
     @Test
     @DisplayName("REQ-29 审计员只读：非审计员角色查询审计日志 403（授权范围过滤角色门）")
     void queryRejectsNonAuditorRoles() {
-        assertThat(controller.queryLogs(null, null, null, null, null, 1, 20, 7L, RoleCode.USER.getCode())
+        assertThat(controller.queryLogs(null, null, null, null, null, 1, 20, 7L, RoleCode.TEACHER.getCode())
             .getStatusCodeValue()).isEqualTo(403);
-        assertThat(controller.queryLogs(null, null, null, null, null, 1, 20, 7L, RoleCode.ADMIN.getCode())
+        assertThat(controller.queryLogs(null, null, null, null, null, 1, 20, 7L, RoleCode.SYSTEM_ADMIN.getCode())
             .getStatusCodeValue()).isEqualTo(403);
     }
 
     @Test
-    @DisplayName("REQ-29：查询参数非法显式 400")
+    @DisplayName("REQ-29：查询参数非法显式 400（T406-⑧ 错误体为 ApiError 契约体）")
     void queryRejectsInvalidParameters() {
         when(auditService.queryLogs(any(AuditService.Query.class)))
             .thenThrow(new BusinessValidationException("page 必须 ≥ 1"));
         ResponseEntity<Map<String, Object>> response =
             controller.queryLogs(null, null, null, null, null, 0, 20, 7L, RoleCode.AUDITOR.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(400);
+        AuthControllerTest.assertApiErrorBody(response.getBody(), "INVALID_ARGUMENT");
+        assertThat(String.valueOf(response.getBody().get("message"))).contains("page");
     }
 
     @Test
@@ -88,7 +91,8 @@ class AuditControllerTest {
             controller.queryLogs(null, null, null, null, null, 1, 20, 7L, RoleCode.AUDITOR.getCode());
         assertThat(response.getStatusCodeValue()).isEqualTo(503);
         assertThat(response.getBody()).doesNotContainKey("items");
-        assertThat(String.valueOf(response.getBody().get("error"))).contains("审计分片");
+        AuthControllerTest.assertApiErrorBody(response.getBody(), "SERVICE_UNAVAILABLE"); // T406-⑧
+        assertThat(String.valueOf(response.getBody().get("message"))).contains("审计分片");
     }
 
     @Test

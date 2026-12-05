@@ -16,16 +16,20 @@ CREATE TABLE sys_user (
     department    VARCHAR(100) NULL COMMENT '所属部门',
     city          VARCHAR(50)  NULL COMMENT '所在城市',
     status        TINYINT      NOT NULL DEFAULT 1 COMMENT '1 启用 / 0 停用',
+    version       INT          NOT NULL DEFAULT 1 COMMENT '乐观锁（修改用户版本防并发覆盖，plan.md#3.3 用户资料、角色、版本）',
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_username (username)
 ) ENGINE = InnoDB COMMENT = '用户（ENTITY-01）';
 
+-- 已建库补列（T406-⑦，plan.md#3.3 修改用户版本防并发覆盖）：
+-- ALTER TABLE sys_user ADD COLUMN version INT NOT NULL DEFAULT 1 COMMENT '乐观锁（修改用户版本防并发覆盖）' AFTER status;
+
 -- sys_role 角色（ENTITY-02，REQ-01 五类固定角色）
 CREATE TABLE sys_role (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    role_code       VARCHAR(30) NOT NULL COMMENT 'SYSTEM_ADMIN/AUDITOR/TEACHER/DATA_ANALYST/MAJOR_OWNER',
+    role_code       VARCHAR(30) NOT NULL COMMENT 'SYSTEM_ADMIN/AUDITOR/TEACHER/DATA_ANALYST/PROGRAM_DIRECTOR',
     role_name       VARCHAR(30) NOT NULL COMMENT '五类固定角色名',
     data_scope_code VARCHAR(30) NOT NULL COMMENT 'SYSTEM_ONLY/LOCAL_PUBLIC/LOCAL_REGION_READONLY/AUTHORIZED/GLOBAL',
     created_at      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -33,6 +37,15 @@ CREATE TABLE sys_role (
     PRIMARY KEY (id),
     UNIQUE KEY uk_role_code (role_code)
 ) ENGINE = InnoDB COMMENT = '角色（ENTITY-02）';
+
+-- 五类固定角色种子（REQ-01 五类固定角色，spec.md#用户与角色；T406-① 词表=plan.md#3.5 Role 逐字）
+-- data_scope_code 词表：SYSTEM_ONLY/LOCAL_PUBLIC/LOCAL_REGION_READONLY/AUTHORIZED/GLOBAL（spec.md#REQ-02 数据范围）
+INSERT INTO sys_role (role_code, role_name, data_scope_code) VALUES
+    ('SYSTEM_ADMIN',      '系统管理员', 'SYSTEM_ONLY'),
+    ('TEACHER',           '教师',     'LOCAL_PUBLIC'),
+    ('DATA_ANALYST',      '数据分析员', 'AUTHORIZED'),
+    ('PROGRAM_DIRECTOR',  '专业负责人', 'GLOBAL'),
+    ('AUDITOR',           '审计员',    'LOCAL_REGION_READONLY');
 
 -- sys_user_role 用户角色关联（REL-01，UNIQUE(user_id, role_id)）
 CREATE TABLE sys_user_role (

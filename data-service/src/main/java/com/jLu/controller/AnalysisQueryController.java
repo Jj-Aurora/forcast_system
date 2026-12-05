@@ -1,10 +1,18 @@
 package com.jLu.controller;
 
-// Implements: [REQ-09][AC-11] tasks.md T115/T116 — 多维查询聚合 API
+import com.jLu.exception.ApiErrors;
+import com.jLu.exception.ForbiddenOperationException;
+import com.jLu.exception.RemoteServiceUnavailableException;
+import com.jLu.exception.StateConflictException;
+
+// Implements: [REQ-09][AC-11][REQ-02][AC-03] tasks.md T115/T116/T402 — 多维查询聚合 API
 // POST /api/v1/analysis/query（响应形状自裁：{dimension, items:[{key,count}], totalCount}，
 // plan.md 未细化，见 AnalysisQueryService/contracts/analysis-query-view.sample.json）。
 // 路由对齐项目 /api/v1 约定；角色门与错误体同 DashboardController（业务查询四角色，
 // SYSTEM_ADMIN 403，未登录 401，INV-15/16）；非法参数 400 显式拒绝（plan.md#3.6）。
+// 数据范围（[REQ-02] [AC-03] plan.md#2.5）：角色数据范围由服务层执行过滤/拒绝——
+// 学校所在城市未配置 409（REQ-13 不猜测）、显式请求范围外城市 403（不降级为空列表，plan.md#错误处理）、
+// 用户服务配置不可用 503 显式失败（plan.md#1.5）。
 import com.jLu.dto.AnalysisQueryRequest;
 import com.jLu.service.AnalysisQueryService;
 import org.springframework.http.ResponseEntity;
@@ -36,9 +44,15 @@ public class AnalysisQueryController {
             return denied;
         }
         try {
-            return ResponseEntity.ok(analysisQueryService.buildQuery(request));
+            return ResponseEntity.ok(analysisQueryService.buildQuery(request, userRoles));
         } catch (IllegalArgumentException e) {
             return error(400, e.getMessage());
+        } catch (StateConflictException e) {
+            return error(409, e.getMessage());
+        } catch (ForbiddenOperationException e) {
+            return error(403, e.getMessage());
+        } catch (RemoteServiceUnavailableException e) {
+            return error(503, e.getMessage());
         }
     }
 
@@ -76,7 +90,7 @@ public class AnalysisQueryController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

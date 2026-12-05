@@ -11,7 +11,7 @@ package com.jLu.controller;
 //   （重提→PENDING/放弃→ABANDONED）；非法转移（EFFECTIVE 再审批、PENDING 放弃等）409 显式。
 // 版本防丢失更新（plan.md#2.7）：PUT/submission/abandonment/approval 均带 version，失配 409、缺失 400。
 // 角色门（spec.md 用户与角色、INV-15/16）：创建/修改/提交/放弃=TEACHER；审批=仅 PROGRAM_DIRECTOR；
-//   读=TEACHER/PROGRAM_DIRECTOR/AUDITOR；SYSTEM_ADMIN→403；未登录 401；错误体 {"error":msg}（plan.md#3.6）。
+//   读=TEACHER/PROGRAM_DIRECTOR/AUDITOR；SYSTEM_ADMIN→403；未登录 401；错误体 ApiError 契约体（T406-⑧）（plan.md#3.6）。
 // Controller 范式：POJO 直接 new Controller（不开 Spring）；AC 断言含实体零写入/is_new 标记，
 //   需真实落库（CurriculumControllerTest 真库范式）；Controller 不得直访 Mapper/Client（PackageDependencyTest）。
 import com.fasterxml.jackson.databind.JsonNode;
@@ -693,7 +693,7 @@ class CourseUpdateControllerTest extends MySqlIntegrationTestBase {
     @SuppressWarnings("unchecked")
     private static String errorOf(ResponseEntity<?> response) {
         Object body = response.getBody();
-        return String.valueOf(((Map<String, Object>) body).get("error"));
+        return String.valueOf(((Map<String, Object>) body).get("message")); // T406-⑧ ApiError 契约体
     }
 
     private static void assertSameShape(JsonNode expected, JsonNode actual) {

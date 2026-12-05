@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-07][REQ-08][AC-42][AC-50] tasks.md T093/T094 — 打标任务独立查询 API
 // plan.md#3.3 GET /imports/{id}/tagging-tasks（打标任务列表，401/403/404），返回裸数组（TaggingTaskView 集合）
 // 状态独立展示：与导入主任务状态分离（AC-42），不因长运行隐藏状态（AC-50）
@@ -71,7 +73,7 @@ public class TaggingTaskController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

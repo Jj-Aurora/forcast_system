@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-19][AC-46][INV-18] tasks.md T122 — 标签合并 API
 // plan.md#3.3：POST /skills/tags/merges（sourceIds、targetId → mergeId、进度状态；400/403/404/409/422）、
 //   GET /skills/tags/merges/{mergeId}（合并状态、诊断；403/404）、
@@ -121,7 +123,7 @@ public class TagMergeController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

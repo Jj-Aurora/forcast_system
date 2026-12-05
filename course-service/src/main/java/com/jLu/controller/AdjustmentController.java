@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-24][AC-30] tasks.md T138 — 专业调整建议生成端点
 // 端点：POST /api/v1/adjustments/suggestions/generation（plan.md#3.3 课程服务基于数据快照生成建议，
 //   202 AI 任务；对外路由套 /api/v1 既有约定）。
@@ -94,7 +96,7 @@ public class AdjustmentController {
     /** 错误体 {"error":msg}（plan.md#3.6）。 */
     private static ResponseEntity<Map<String, Object>> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message);
+        body.putAll(ApiErrors.of(status, message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-24][REQ-27][INV-11] tasks.md T126 — plan.md#3.4 内部 API 数据服务 /internal/analytics
 // POST /internal/analytics/adjustment-snapshot：课程服务调用（专业调整建议生成），返回建议所需的
 // 正式分析聚合快照（仅软数智云企业数据、仅聚合口径，不暴露数据库，INV-11 来源导入批次可溯源）。
@@ -16,8 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/internal/analytics")
@@ -40,9 +40,8 @@ public class InternalAnalyticsController {
             AdjustmentSnapshot snapshot = adjustmentSnapshotService.buildAdjustmentSnapshot(request);
             return ResponseEntity.ok(snapshot);
         } catch (IllegalArgumentException e) {
-            Map<String, Object> body = new HashMap<String, Object>();
-            body.put("error", e.getMessage());
-            return ResponseEntity.status(400).body(body);
+            // T406-⑧：错误体为 ApiError 契约体（plan.md#3.5/§3.6），禁止 {"error":msg}
+            return ResponseEntity.status(400).body(ApiErrors.of(400, e.getMessage()));
         }
     }
 }

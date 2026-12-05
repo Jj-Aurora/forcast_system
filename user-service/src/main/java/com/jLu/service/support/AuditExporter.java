@@ -19,10 +19,13 @@ import java.util.Map;
 @Component
 public class AuditExporter {
 
-    /** 报表数据列（与审计记录公共视图一致）。 */
+    /**
+     * 报表数据列（与审计记录公共视图一致）。
+     * T406-⑥：列键与 contracts/internal-audit-logs.sample.json 严格同形（snake_case）。
+     */
     private static final String[] COLUMNS = {
-        "id", "userId", "username", "auditType", "action",
-        "targetType", "targetId", "detail", "createdAt", "source"
+        "id", "user_id", "username", "action",
+        "target_type", "target_id", "detail", "created_at"
     };
 
     /**

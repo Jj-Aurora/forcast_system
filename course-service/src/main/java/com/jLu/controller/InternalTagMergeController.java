@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [AC-46][INV-18] tasks.md T128 — plan.md#3.4 内部 API 课程服务 /internal/tag-merges/{mergeId}
 // POST：数据服务调用（标签合并编排），幂等迁移课程关联并返回本步骤结果；/internal/** 不对外路由（plan.md#3.2），
 // 只做 HTTP 适配（plan.md#2.4）。错误口径（自裁）：400 参数非法、404 mergeId 缺失或格式非法、
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -45,8 +46,7 @@ public class InternalTagMergeController {
     }
 
     private static ResponseEntity<Map<String, Object>> error(int status, RuntimeException e) {
-        Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", e.getMessage());
-        return ResponseEntity.status(status).body(body);
+        // T406-⑧：错误体为 ApiError 契约体（plan.md#3.5/§3.6），禁止 {"error":msg}
+        return ResponseEntity.status(status).body(ApiErrors.of(status, e.getMessage()));
     }
 }

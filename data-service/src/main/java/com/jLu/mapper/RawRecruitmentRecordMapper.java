@@ -65,27 +65,6 @@ public interface RawRecruitmentRecordMapper {
                                               @Param("cleanedPositionName") String cleanedPositionName,
                                               @Param("publishTime") java.time.LocalDateTime publishTime);
 
-    // Implements: [REQ-07/AC-41] 人工确认：标记单条为正式记录
-    @Update("UPDATE raw_recruitment_record SET is_formal = 1, is_duplicate = 0, is_discarded = 0, " +
-            "updated_at = NOW() WHERE id = #{id} AND task_id = #{taskId}")
-    int markAsFormal(@Param("id") Long id, @Param("taskId") Long taskId);
-
-    // Implements: [REQ-07/AC-41] 人工确认：批量标记为重复
-    @Update("<script>" +
-            "UPDATE raw_recruitment_record SET is_formal = 0, is_duplicate = 1, is_discarded = 0, updated_at = NOW() " +
-            "WHERE task_id = #{taskId} AND id IN " +
-            "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
-            "</script>")
-    int markBatchAsDuplicate(@Param("taskId") Long taskId, @Param("ids") List<Long> ids);
-
-    // Implements: [REQ-07/AC-41] 人工确认：批量标记为废弃
-    @Update("<script>" +
-            "UPDATE raw_recruitment_record SET is_formal = 0, is_duplicate = 0, is_discarded = 1, updated_at = NOW() " +
-            "WHERE task_id = #{taskId} AND id IN " +
-            "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
-            "</script>")
-    int markBatchAsDiscarded(@Param("taskId") Long taskId, @Param("ids") List<Long> ids);
-
     // Implements: [AC-07] 查询指定任务的正式记录（人工确认后）
     @Select("SELECT id, task_id, row_no, company_name, position_name, publish_time, city, " +
             "salary_text, salary_min, salary_max, education, experience, jd_text, created_at " +

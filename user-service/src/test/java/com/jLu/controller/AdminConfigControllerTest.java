@@ -55,24 +55,27 @@ class AdminConfigControllerTest {
         view.put("version", 2L);
         when(mockService.getConfig("school-city")).thenReturn(view);
 
-        ResponseEntity<Map<String, Object>> resp = controller.getConfig("school-city", "ADMIN");
+        ResponseEntity<Map<String, Object>> resp = controller.getConfig("school-city", "SYSTEM_ADMIN");
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(200);
         assertThat(resp.getBody().get("value")).isEqualTo("上海");
     }
 
     @Test
-    @DisplayName("GET region-cities → 200 清单 + 版本")
+    @DisplayName("GET region-cities → 200 参数详情（key/configured/value/version，T406-⑦ 形状统一）")
     void getConfig_regionCities_returns200() {
         Map<String, Object> view = new HashMap<>();
         view.put("key", "region-cities");
-        view.put("cities", Arrays.asList("上海", "南京"));
+        view.put("configured", true);
+        view.put("value", Arrays.asList("上海", "南京"));
         view.put("version", 3L);
         when(mockService.getConfig("region-cities")).thenReturn(view);
 
-        ResponseEntity<Map<String, Object>> resp = controller.getConfig("region-cities", "ADMIN");
+        ResponseEntity<Map<String, Object>> resp = controller.getConfig("region-cities", "SYSTEM_ADMIN");
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(200);
+        assertThat(resp.getBody().get("value")).isEqualTo(Arrays.asList("上海", "南京"));
+        assertThat(resp.getBody().get("configured")).isEqualTo(true);
         assertThat(resp.getBody().get("version")).isEqualTo(3L);
     }
 
@@ -81,7 +84,7 @@ class AdminConfigControllerTest {
     void getConfig_unknownKey_returns404() {
         when(mockService.getConfig("no-such-key")).thenThrow(new ResourceNotFoundException("未知系统参数键：no-such-key"));
 
-        ResponseEntity<Map<String, Object>> resp = controller.getConfig("no-such-key", "ADMIN");
+        ResponseEntity<Map<String, Object>> resp = controller.getConfig("no-such-key", "SYSTEM_ADMIN");
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(404);
     }
@@ -116,7 +119,7 @@ class AdminConfigControllerTest {
         when(mockService.updateSchoolCity("南京", 7L, 2L)).thenReturn(view);
 
         ResponseEntity<Map<String, Object>> resp =
-                controller.updateConfig("school-city", body("value", "南京", "version", 2), "ADMIN", 7L);
+                controller.updateConfig("school-city", body("value", "南京", "version", 2), "SYSTEM_ADMIN", 7L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(200);
         assertThat(resp.getBody().get("version")).isEqualTo(3L);
@@ -127,7 +130,7 @@ class AdminConfigControllerTest {
     @DisplayName("PUT 缺少 version → 400 显式")
     void updateConfig_missingVersion_returns400() {
         ResponseEntity<Map<String, Object>> resp =
-                controller.updateConfig("school-city", body("value", "上海"), "ADMIN", 1L);
+                controller.updateConfig("school-city", body("value", "上海"), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(400);
         verify(mockService, never()).updateSchoolCity(org.mockito.ArgumentMatchers.anyString(),
@@ -141,7 +144,7 @@ class AdminConfigControllerTest {
                 .thenThrow(new StateConflictException("系统参数版本冲突"));
 
         ResponseEntity<Map<String, Object>> resp =
-                controller.updateConfig("school-city", body("value", "南京", "version", 1), "ADMIN", 1L);
+                controller.updateConfig("school-city", body("value", "南京", "version", 1), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(409);
     }
@@ -150,7 +153,7 @@ class AdminConfigControllerTest {
     @DisplayName("PUT 未知 key → 404 显式")
     void updateConfig_unknownKey_returns404() {
         ResponseEntity<Map<String, Object>> resp =
-                controller.updateConfig("no-such-key", body("value", "上海", "version", 1), "ADMIN", 1L);
+                controller.updateConfig("no-such-key", body("value", "上海", "version", 1), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(404);
     }
@@ -162,44 +165,46 @@ class AdminConfigControllerTest {
                 .thenThrow(new BusinessValidationException("value 不可为空"));
 
         ResponseEntity<Map<String, Object>> resp =
-                controller.updateConfig("school-city", body("value", "  ", "version", 1), "ADMIN", 1L);
+                controller.updateConfig("school-city", body("value", "  ", "version", 1), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(400);
     }
 
     @Test
-    @DisplayName("PUT region-cities 替换清单 → 200 并返回新版本")
+    @DisplayName("PUT region-cities 替换清单 → 200 参数详情（value 参数值、T406-⑦ 请求字段统一为 value）")
     void updateConfig_regionCities_success_returns200() {
         Map<String, Object> view = new HashMap<>();
         view.put("key", "region-cities");
-        view.put("cities", Arrays.asList("上海", "南京"));
+        view.put("configured", true);
+        view.put("value", Arrays.asList("上海", "南京"));
         view.put("version", 4L);
         when(mockService.updateRegionCities(Arrays.asList("上海", "南京"), 7L, 3L)).thenReturn(view);
 
         ResponseEntity<Map<String, Object>> resp = controller.updateConfig("region-cities",
-                body("cities", Arrays.asList("上海", "南京"), "version", 3), "ADMIN", 7L);
+                body("value", Arrays.asList("上海", "南京"), "version", 3), "SYSTEM_ADMIN", 7L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(200);
+        assertThat(resp.getBody().get("value")).isEqualTo(Arrays.asList("上海", "南京"));
         assertThat(resp.getBody().get("version")).isEqualTo(4L);
         verify(mockService).updateRegionCities(Arrays.asList("上海", "南京"), 7L, 3L);
     }
 
     @Test
-    @DisplayName("PUT region-cities cities 非字符串数组 → 400 显式")
+    @DisplayName("PUT region-cities value 非字符串数组 → 400 显式")
     void updateConfig_regionCities_badElementType_returns400() {
         List<Object> bad = Arrays.<Object>asList("上海", 5);
 
         ResponseEntity<Map<String, Object>> resp = controller.updateConfig("region-cities",
-                body("cities", bad, "version", 1), "ADMIN", 1L);
+                body("value", bad, "version", 1), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(400);
     }
 
     @Test
-    @DisplayName("PUT region-cities 缺少 cities → 400 显式")
-    void updateConfig_regionCities_missingCities_returns400() {
+    @DisplayName("PUT region-cities 缺少 value → 400 显式")
+    void updateConfig_regionCities_missingValue_returns400() {
         ResponseEntity<Map<String, Object>> resp = controller.updateConfig("region-cities",
-                body("version", 1), "ADMIN", 1L);
+                body("version", 1), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(400);
     }
@@ -221,7 +226,7 @@ class AdminConfigControllerTest {
         when(mockService.updateSchoolCity("上海", 1L, 1L)).thenThrow(new RuntimeException("DB down"));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                () -> controller.updateConfig("school-city", body("value", "上海", "version", 1), "ADMIN", 1L))
+                () -> controller.updateConfig("school-city", body("value", "上海", "version", 1), "SYSTEM_ADMIN", 1L))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("DB down");
     }
@@ -230,7 +235,7 @@ class AdminConfigControllerTest {
     @DisplayName("PUT school-city version 非数字 → 400 显式")
     void updateConfig_nonNumericVersion_returns400() {
         ResponseEntity<Map<String, Object>> resp = controller.updateConfig("school-city",
-                body("value", "上海", "version", "abc"), "ADMIN", 1L);
+                body("value", "上海", "version", "abc"), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(400);
     }
@@ -239,7 +244,7 @@ class AdminConfigControllerTest {
     @DisplayName("空 body → 400 显式")
     void updateConfig_emptyBody_returns400() {
         ResponseEntity<Map<String, Object>> resp = controller.updateConfig("school-city",
-                Collections.<String, Object>emptyMap(), "ADMIN", 1L);
+                Collections.<String, Object>emptyMap(), "SYSTEM_ADMIN", 1L);
 
         assertThat(resp.getStatusCodeValue()).isEqualTo(400);
     }

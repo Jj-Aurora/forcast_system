@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-09][AC-11] tasks.md T118 — 报告生成 API（plan.md#3.3 POST /reports）
 // 请求：filter（AnalysisFilter 组合收窄条件）、format=docx/pdf；响应：文档字节流（文件流）。
 // 路由对齐 plan.md#3.3 路由骨架 + 项目 /api/v1 约定（同 DashboardController/AnalysisQueryController）。
@@ -93,7 +95,7 @@ public class ReportController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

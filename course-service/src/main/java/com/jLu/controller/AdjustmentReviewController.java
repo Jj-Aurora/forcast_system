@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-25][AC-31][AC-32] tasks.md T139/T140 — 专业调整建议查询与评审 API（plan.md#3.3）
 // 端点（对外路由套 /api/v1 既有约定）：
 //   GET  /adjustments/suggestions（批次/状态/类型筛选、评审进度）401、403
@@ -151,7 +153,7 @@ public class AdjustmentReviewController {
     /** 错误体 {"error":msg}（plan.md#3.6）。 */
     private static ResponseEntity<Map<String, Object>> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message);
+        body.putAll(ApiErrors.of(status, message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

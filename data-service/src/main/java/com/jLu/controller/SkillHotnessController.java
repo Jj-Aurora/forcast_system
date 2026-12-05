@@ -1,9 +1,17 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+import com.jLu.exception.ForbiddenOperationException;
+import com.jLu.exception.RemoteServiceUnavailableException;
+import com.jLu.exception.StateConflictException;
+
 // Implements: [REQ-12][AC-17] tasks.md T108 — 技能热度 API
 // GET /api/v1/dashboard/skill-hotness（plan.md#3.3 路由骨架：filter、分页 → SkillHotnessItem 页；
 // 异常状态码 400/403）。角色门与错误体同 DashboardController（业务查询四角色，SYSTEM_ADMIN 403，
 // 未登录 401，INV-15/16）；评分由计算器/Service 出数，前端不重算（INV-13）。
+// 数据范围（[REQ-02] [AC-03] plan.md#2.5）：角色数据范围由服务端执行过滤/拒绝——
+// 学校所在城市未配置 409（REQ-13 不猜测）、显式请求范围外城市 403（不降级空列表，plan.md#错误处理）、
+// 用户服务配置不可用 503 显式失败（plan.md#1.5）。
 import com.jLu.dto.AnalysisFilter;
 import com.jLu.service.DashboardService;
 import org.springframework.http.ResponseEntity;
@@ -50,9 +58,15 @@ public class SkillHotnessController {
         filter.setJobNames(jobNames);
         filter.setStandardTagIds(standardTagIds);
         try {
-            return ResponseEntity.ok(dashboardService.buildSkillHotness(filter, page, size));
+            return ResponseEntity.ok(dashboardService.buildSkillHotness(filter, page, size, userRoles));
         } catch (IllegalArgumentException e) {
             return error(400, e.getMessage());
+        } catch (StateConflictException e) {
+            return error(409, e.getMessage());
+        } catch (ForbiddenOperationException e) {
+            return error(403, e.getMessage());
+        } catch (RemoteServiceUnavailableException e) {
+            return error(503, e.getMessage());
         }
     }
 
@@ -90,7 +104,7 @@ public class SkillHotnessController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

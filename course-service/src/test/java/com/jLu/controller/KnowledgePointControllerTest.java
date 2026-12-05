@@ -11,7 +11,7 @@ package com.jLu.controller;
 // 关联标签不存在显式提示（用户裁决 2026-12-04 选项 B，REQ-22/AC-27）：tagIds 经数据服务
 //   POST /internal/skills/tags/existence 校验——不存在或已停用 → 422 点名无效 ID；
 //   标签服务不可用 → 503 显式报错，不静默保存（plan.md#1.5）。
-// 版本=行内容指纹令牌（自裁，ENTITY-22 无 version 列，沿用 T119 先例）；错误体 {"error":msg}。
+// 版本=行内容指纹令牌（自裁，ENTITY-22 无 version 列，沿用 T119 先例）；错误体 ApiError 契约体（T406-⑧）。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.client.StandardTagExistenceClient;
@@ -238,7 +238,7 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         for (KnowledgePointSaveRequest request : invalid) {
             ResponseEntity<?> response = controller.create(courseId, request, 7L, "TEACHER");
             assertThat(response.getStatusCodeValue()).isEqualTo(422);
-            assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("error").asText()).isNotEmpty();
+            assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("message").asText()).isNotEmpty();
         }
         // 所属模块不属于该课程 → 422 显式
         assertThat(controller.create(courseId,
@@ -267,7 +267,7 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(422);
-        assertThat(body.path("error").asText()).contains("9003").contains("9999");
+        assertThat(body.path("message").asText()).contains("9003").contains("9999");
         assertNoWrites(baseline);
     }
 
@@ -285,7 +285,7 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
                 kpRequest("SKP-TDD-001", moduleId, "单元测试用例设计", null, "9001"), 7L, "TEACHER");
 
         assertThat(response.getStatusCodeValue()).isEqualTo(503);
-        assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("error").asText()).isNotEmpty();
+        assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("message").asText()).isNotEmpty();
         assertNoWrites(baseline);
     }
 

@@ -3,7 +3,7 @@ package com.jLu.controller;
 // Implements: [REQ-19][AC-46][AC-03] tasks.md T121/T122 — 标签合并 API 控制器契约测试（Mockito mock Service，不开 Spring）
 // plan.md#3.3：POST /skills/tags/merges（sourceIds、targetId → mergeId、进度状态）；
 //   GET /skills/tags/merges/{mergeId}（合并状态、诊断）；POST /skills/tags/merges/{mergeId}/retry
-//   （版本 → 202 合并状态；409 版本冲突）；路由 /api/v1 约定；错误体 {"error":msg}。
+//   （版本 → 202 合并状态；409 版本冲突）；路由 /api/v1 约定；错误体 ApiError 契约体（T406-⑧）。
 // 权限（AC-03/INV-15/16）：标签治理=数据分析员职责，合并发起/查询/重试仅限 DATA_ANALYST，
 //   SYSTEM_ADMIN→403、未登录 401，服务端校验且不触达 Service。
 import com.fasterxml.jackson.databind.JsonNode;
@@ -129,7 +129,7 @@ class TagMergeControllerTest {
 
     private static String errorBodyOf(ResponseEntity<?> response) {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
-        assertThat(body.has("error")).as("错误体必须为 {\"error\":msg}").isTrue();
-        return body.path("error").asText();
+        assertThat(body.has("message")).as("错误体必须为 ApiError 契约体（T406-⑧）").isTrue();
+        return body.path("message").asText();
     }
 }

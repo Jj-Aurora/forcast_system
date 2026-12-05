@@ -6,9 +6,22 @@
      本 XML 与 Mapper 接口同包路径（com/jLu/mapper/），MyBatis 注册接口时自动加载（注解/XML 混合模式，plan.md#1.2）。 -->
 <mapper namespace="com.jLu.mapper.FormalRecordQueryMapper">
 
-    <!-- 非时间维筛选：正式、有效、非重复 + 企业/城市/岗位/标准标签条件 -->
+    <!-- 非时间维筛选：正式、有效、非重复 + 数据范围 + 企业/城市/岗位/标准标签条件 -->
     <sql id="formalScope">
         r.is_formal = 1 AND r.is_duplicate = 0 AND r.is_discarded = 0
+        <!-- 数据范围（[REQ-02] [AC-03] 按记录城市归属判定）：scopeCities 由服务层按角色数据范围注入，
+             null=不限城市；空集合=范围内无城市，显式 1=0（不得放行全部、不得空条件冒充） -->
+        <if test="f != null and f.scopeCities != null">
+            <choose>
+                <when test="f.scopeCities.size() > 0">
+                    AND r.city IN
+                    <foreach collection="f.scopeCities" item="it" open="(" separator="," close=")">#{it}</foreach>
+                </when>
+                <otherwise>
+                    AND 1 = 0
+                </otherwise>
+            </choose>
+        </if>
         <if test="f != null and f.enterpriseNames != null and f.enterpriseNames.size() > 0">
             AND r.cleaned_company_name IN
             <foreach collection="f.enterpriseNames" item="it" open="(" separator="," close=")">#{it}</foreach>

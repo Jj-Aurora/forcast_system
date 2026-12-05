@@ -289,8 +289,8 @@ class InternalAnalyticsControllerTest extends MySqlIntegrationTestBase {
 
     private static int errorOf(ResponseEntity<?> response) {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
-        assertThat(body.has("error")).as("错误体必须为 {\"error\":msg}").isTrue();
-        assertThat(body.path("error").asText()).isNotEmpty();
+        assertThat(body.has("message")).as("错误体必须为 ApiError 契约体（T406-⑧）").isTrue();
+        assertThat(body.path("message").asText()).isNotEmpty();
         return response.getStatusCodeValue();
     }
 

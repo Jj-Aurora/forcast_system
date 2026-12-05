@@ -87,10 +87,35 @@ class AuditServiceTest {
         assertThat(items.get(0).get("action")).isEqualTo("IMPORT");
         assertThat(items.get(1).get("action")).isEqualTo("SUGGESTION");
         assertThat(items.get(2).get("action")).isEqualTo("LOGIN");
-        // source 显式标注分片来源
-        assertThat(items.get(0).get("source")).isEqualTo("data");
-        assertThat(items.get(1).get("source")).isEqualTo("course");
-        assertThat(items.get(2).get("source")).isEqualTo("user");
+    }
+
+    /**
+     * T406-⑥ 契约缺口：审计记录公共视图必须与 contracts/internal-audit-logs.sample.json 严格同形
+     * （snake_case 键，用户服务消费同形；前端 auditClient.ts 以该样例为唯一事实来源）。
+     */
+    @Test
+    @DisplayName("T406-⑥：审计记录公共视图与 contracts/internal-audit-logs.sample.json 严格同形")
+    void auditView_shouldMatchContractSampleShape() throws Exception {
+        when(localMapper.selectFiltered(isNull(), isNull(), isNull(), isNull(), isNull()))
+            .thenReturn(new ArrayList<Map<String, Object>>(Collections.singletonList(
+                shardRow(1, "张三", "LOGIN", "2026-12-01T10:00:00"))));
+        when(dataShard.queryLogs(null, null, null, null, null))
+            .thenReturn(Collections.<Map<String, Object>>emptyList());
+        when(courseShard.queryLogs(null, null, null, null, null))
+            .thenReturn(Collections.<Map<String, Object>>emptyList());
+
+        Map<String, Object> page = service.queryLogs(anyQuery());
+        List<Map<String, Object>> items = castItems(page.get("items"));
+
+        com.fasterxml.jackson.databind.JsonNode sample = new com.fasterxml.jackson.databind.ObjectMapper()
+            .readTree(java.nio.file.Paths.get("..", "contracts", "internal-audit-logs.sample.json").toFile());
+        List<String> expectedKeys = new ArrayList<String>();
+        sample.get(0).fieldNames().forEachRemaining(expectedKeys::add);
+
+        assertThat(new ArrayList<String>(items.get(0).keySet()))
+            .as("公共视图键集必须与契约样例一致（禁止 camelCase/audit_type/source 等样例外字段）")
+            .containsExactlyElementsOf(expectedKeys);
+        assertThat(items.get(0).get("created_at")).isEqualTo("2026-12-01T10:00:00");
     }
 
     @Test

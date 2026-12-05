@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-26][AC-32][AC-33][AC-34][INV-12] tasks.md T141/T142 — 课程更新建议提交/审批 API
 // 端点（plan.md#3.3，对外路由套 /api/v1 既有约定）：
 //   GET  /course-updates（查询）401、403
@@ -254,7 +256,7 @@ public class CourseUpdateController {
     /** 错误体 {"error":msg}（plan.md#3.6）。 */
     private static ResponseEntity<Map<String, Object>> error(int status, String message) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

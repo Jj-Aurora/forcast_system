@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-05][AC-07] tasks.md T069/T070 — plan.md#3.3 导入任务查询 API
 // GET /imports（六态筛选分页）、GET /imports/{id}（ImportTaskView+ImportConfirmationData）
 // 路由对齐 plan.md#3.3 路由骨架 + 项目 /api/v1 约定；状态码矩阵 plan.md#3.3/§3.6（400/401/403/404）
@@ -93,7 +95,7 @@ public class ImportQueryController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }

@@ -8,7 +8,7 @@ package com.jLu.controller;
 // spec.md#AC-03/INV-15/16（越权操作被拒绝：新增/修改仅限数据分析员，服务端校验
 //   SYSTEM_ADMIN→403、未登录 401）。
 // plan.md#3.3：GET/POST /skills/tags（查询/新增标准技能标签）、PUT /skills/tags/{id}
-//   （修改可用标准标签基础信息：标签资料、版本；版本不匹配→409 防覆盖）；错误体 {"error":msg}；
+//   （修改可用标准标签基础信息：标签资料、版本；版本不匹配→409 防覆盖）；错误体 ApiError 契约体（T406-⑧）；
 //   路由 /api/v1 约定（与 DashboardController 同口径）。
 // Controller 范式：POJO 直接 new Controller，不开 Spring（严格模仿 DashboardMetricsControllerTest）；
 //   权限段用 Mockito mock Service 断言服务端校验与不触达 Service；
@@ -342,8 +342,8 @@ class SkillTagControllerTest extends MySqlIntegrationTestBase {
 
     private static String errorBodyOf(ResponseEntity<?> response) {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
-        assertThat(body.has("error")).as("错误体必须为 {\"error\":msg}").isTrue();
-        return body.path("error").asText();
+        assertThat(body.has("message")).as("错误体必须为 ApiError 契约体（T406-⑧）").isTrue();
+        return body.path("message").asText();
     }
 
     private static Object bodyOf(ResponseEntity<?> response) {

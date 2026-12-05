@@ -2,6 +2,8 @@ package com.jLu;
 
 // Implements: [REQ-02] tasks.md T013 — plan.md#3.2 网关路由与服务归属（路由矩阵逐条）、
 // plan.md#3.3 REST 资源名（转发路径）、/internal/** 不对外路由（plan.md#3.4）
+// Implements: [REQ-02] tasks.md T406-③ — 外部 /api/<资源名>（路由矩阵原文）必须转发到服务
+// Controller 实际映射 /api/v1/<资源名>（model-usage 路由原文无 v1），消除经网关 404 的前缀缺口
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -52,13 +54,84 @@ class GatewayRouteTest {
         });
     }
 
+    /**
+     * T406-③ 联调缺口：外部路径（plan.md#3.2 路由矩阵原文，无 v1，与前端 baseURL=/api 一致）
+     * 必须经网关转发到服务 Controller 实际映射（user/data/course 服务为 /api/v1/<资源名>；
+     * ai-service /model-usage 路由原文无 v1，映射即 /api/model-usage）。
+     * 任何仅 StripPrefix=1 的旧口径都会把 /api/auth/login 转发成 /auth/login，与服务映射对不上而 404。
+     */
+    private static final Map<String, String> FORWARD_SAMPLES = new LinkedHashMap<>();
+
+    static {
+        FORWARD_SAMPLES.put("/api/auth/login", "/api/v1/auth/login");
+        FORWARD_SAMPLES.put("/api/auth/logout", "/api/v1/auth/logout");
+        FORWARD_SAMPLES.put("/api/auth/me", "/api/v1/auth/me");
+        FORWARD_SAMPLES.put("/api/admin/users", "/api/v1/admin/users");
+        FORWARD_SAMPLES.put("/api/admin/configs/school-city", "/api/v1/admin/configs/school-city");
+        FORWARD_SAMPLES.put("/api/audit/logs", "/api/v1/audit/logs");
+        FORWARD_SAMPLES.put("/api/imports/upload-sessions", "/api/v1/imports/upload-sessions");
+        FORWARD_SAMPLES.put("/api/dashboard/metrics", "/api/v1/dashboard/metrics");
+        FORWARD_SAMPLES.put("/api/analysis/jobs", "/api/v1/analysis/jobs");
+        FORWARD_SAMPLES.put("/api/reports", "/api/v1/reports");
+        FORWARD_SAMPLES.put("/api/skills/tags", "/api/v1/skills/tags");
+        FORWARD_SAMPLES.put("/api/enterprises/targets", "/api/v1/enterprises/targets");
+        FORWARD_SAMPLES.put("/api/curricula", "/api/v1/curricula");
+        FORWARD_SAMPLES.put("/api/courses/1", "/api/v1/courses/1");
+        FORWARD_SAMPLES.put("/api/knowledge-points/1", "/api/v1/knowledge-points/1");
+        FORWARD_SAMPLES.put("/api/adjustments/suggestions", "/api/v1/adjustments/suggestions");
+        FORWARD_SAMPLES.put("/api/course-updates", "/api/v1/course-updates");
+        FORWARD_SAMPLES.put("/api/model-usage", "/api/model-usage");
+    }
+
     @Test
-    void routes_shouldStripApiPrefix_soForwardPathMatchesRestResourceNames() throws IOException {
-        for (Map<String, Object> route : loadRoutes()) {
-            assertThat(filters(route))
-                    .as("路由 %s 必须仅剥离 /api 前缀，转发路径对齐 plan.md#3.3 REST 资源名", route.get("id"))
-                    .contains("StripPrefix=1");
+    void routes_shouldForwardExternalApiPathToServiceControllerMapping() throws IOException {
+        List<Map<String, Object>> routes = loadRoutes();
+        FORWARD_SAMPLES.forEach((externalPath, servicePath) -> {
+            Map<String, Object> route = routeMatching(routes, externalPath);
+            assertThat(route)
+                    .as("外部路径 %s 必须命中 plan.md#3.2 路由矩阵中的路由", externalPath)
+                    .isNotNull();
+            assertThat(forwardPath(route, externalPath))
+                    .as("路由 %s：%s 必须转发到服务 Controller 映射 %s（T406-③）",
+                            route.get("id"), externalPath, servicePath)
+                    .isEqualTo(servicePath);
+        });
+    }
+
+    /** 按 Path 谓词（支持 /xxx/** 前缀式）匹配外部路径所属路由。 */
+    private static Map<String, Object> routeMatching(List<Map<String, Object>> routes, String path) {
+        for (Map<String, Object> route : routes) {
+            for (String pattern : patterns(route)) {
+                if (pattern.endsWith("/**")) {
+                    String prefix = pattern.substring(0, pattern.length() - 3);
+                    if (path.equals(prefix) || path.startsWith(prefix + "/")) {
+                        return route;
+                    }
+                } else if (pattern.equals(path)) {
+                    return route;
+                }
+            }
         }
+        return null;
+    }
+
+    /** 按路由 filters 逐条重放路径变换（StripPrefix=N 剥离 N 段，PrefixPath=p 前缀补全）。 */
+    private static String forwardPath(Map<String, Object> route, String externalPath) {
+        String path = externalPath;
+        for (String filter : filters(route)) {
+            if (filter.startsWith("StripPrefix=")) {
+                int strip = Integer.parseInt(filter.substring("StripPrefix=".length()));
+                for (int i = 0; i < strip; i++) {
+                    int cut = path.indexOf('/', 1);
+                    path = cut < 0 ? "/" : path.substring(cut);
+                }
+            } else if (filter.startsWith("PrefixPath=")) {
+                path = filter.substring("PrefixPath=".length()) + path;
+            } else {
+                throw new IllegalStateException("路由 " + route.get("id") + " 含未识别路径变换：" + filter);
+            }
+        }
+        return path;
     }
 
     @Test

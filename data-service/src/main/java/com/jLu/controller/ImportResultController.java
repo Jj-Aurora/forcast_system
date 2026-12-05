@@ -1,5 +1,7 @@
 package com.jLu.controller;
 
+import com.jLu.exception.ApiErrors;
+
 // Implements: [REQ-07][REQ-16][AC-43] tasks.md T099/T100 — 导入结果面板 API
 // plan.md#3.3 GET /imports/{id}/results（ImportResultView，403/404/409）：
 // 导入结果仅任务已完成（自动正式导入）后可查（AC-43 Given），非已完成 409 显式冲突。
@@ -75,7 +77,7 @@ public class ImportResultController {
 
     private static ResponseEntity<?> error(int status, String message) {
         Map<String, Object> body = new HashMap<>();
-        body.put("error", message == null ? "" : message);
+        body.putAll(ApiErrors.of(status, message == null ? "" : message)); // T406-⑧ ApiError 契约体
         return ResponseEntity.status(status).body(body);
     }
 }
