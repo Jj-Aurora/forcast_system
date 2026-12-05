@@ -70,6 +70,26 @@ export function getImportResult(
   return request<ImportResultView>({ path: `imports/${taskId}/results`, query: toQuery(query) });
 }
 
+// Implements: [REQ-08] [AC-10] 失败重试：仅重试失败/未完成 AI 环节（plan.md#3.3 POST /imports/{id}/analysis：版本 → 202 打标任务集合）
+export function retryImportAnalysis(taskId: string, version: number): Promise<TaggingTaskView[]> {
+  return request<TaggingTaskView[]>({ path: `imports/${taskId}/analysis`, method: 'POST', body: { version } });
+}
+
+// —— 导入任务对外状态词表（spec.md 术语表“导入任务”：排队中/待处理/已处理/分析中/已完成/失败）——
+// Implements: [REQ-04] [AC-05] 任务状态六态可见（全程状态可见，tasks.md T304 完成判据）
+export const IMPORT_STATUS_LABELS: Record<ImportTaskStatus, string> = {
+  QUEUED: '排队中',
+  PENDING: '待处理',
+  PROCESSED: '已处理',
+  ANALYZING: '分析中',
+  COMPLETED: '已完成',
+  FAILED: '失败',
+};
+
+export function importTaskStatusLabel(status: ImportTaskStatus): string {
+  return IMPORT_STATUS_LABELS[status];
+}
+
 // —— 导入字段映射枚举转换（spec.md 术语表“导入字段映射”词表 ↔ 后端枚举，plan.md#3.5）——
 
 /** 五匹配方式词表：缓存匹配/完全匹配/字典匹配/AI 语义匹配/人工匹配（AC-07 仅使用该词表） */

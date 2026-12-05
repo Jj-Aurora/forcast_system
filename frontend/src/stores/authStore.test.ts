@@ -9,7 +9,7 @@ import type { CurrentUserView, LoginResult } from '../services/authClient';
 import { LOGIN_PATH, registerAuthGuards } from '../router/guards';
 import router from '../router';
 import LoginView from '../views/LoginView.vue';
-import ImportsView from '../views/ImportsView.vue';
+import ImportsView from '../views/imports/ImportUploadView.vue';
 import { useAuthStore } from './authStore';
 
 const ROLES_KEY = 'authRoles';

@@ -36,6 +36,8 @@ export interface UploadFileOptions {
   /** 单分片自动重试上限（缺省 2，AC-47 自动重试失败分片） */
   maxChunkRetries?: number;
   onProgress?: (progress: UploadProgress) => void;
+  /** 断点续传：上传会话解析后回调（含 uploadId 与已接收分片），供页面在上传中断后续传（AC-47） */
+  onSession?: (session: ImportUploadSessionView) => void;
 }
 
 export function createUploadSession(input: CreateUploadSessionRequest): Promise<ImportUploadSessionView> {
@@ -78,6 +80,8 @@ export async function uploadFile(input: UploadFileInput, options: UploadFileOpti
 
   const uploaded = new Set(session.uploadedChunkIndexes);
   const maxRetries = options.maxChunkRetries ?? DEFAULT_MAX_CHUNK_RETRIES;
+  // Implements: [REQ-04] [AC-47] 暴露上传会话（uploadId/已接收分片），页面中断后据此断点续传
+  options.onSession?.(session);
   options.onProgress?.({ uploadedChunks: uploaded.size, totalChunks: session.totalChunks });
 
   for (let chunkIndex = 0; chunkIndex < session.totalChunks; chunkIndex += 1) {

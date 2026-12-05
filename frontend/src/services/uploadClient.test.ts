@@ -274,4 +274,27 @@ describe('分片上传断点续传 [REQ-04] [AC-47]（spec.md#AC-47、plan.md#5.
     expect(progressEvents[0]).toEqual({ uploadedChunks: 3, totalChunks: 5 });
     expect(progressEvents[progressEvents.length - 1]).toEqual({ uploadedChunks: 5, totalChunks: 5 });
   });
+
+  it('AC-47 断点续传：onSession 回调暴露上传会话（uploadId 与已接收分片），供页面中断后续传', async () => {
+    fetchMock
+      .mockResolvedValueOnce(fakeResponse({ status: 200, jsonBody: sessionView({ uploadedChunkIndexes: [0, 1] }) })) // 断点续传查询
+      .mockResolvedValueOnce(fakeResponse({ status: 200, jsonBody: sessionView({ uploadedChunkIndexes: [0, 1, 2] }) })) // 补传分片 2
+      .mockResolvedValueOnce(fakeResponse({ status: 200, jsonBody: sessionView({ uploadedChunkIndexes: [0, 1, 2, 3] }) }))
+      .mockResolvedValueOnce(fakeResponse({ status: 200, jsonBody: sessionView({ uploadedChunkIndexes: [0, 1, 2, 3, 4] }) }))
+      .mockResolvedValueOnce(fakeResponse({ status: 200, jsonBody: queuedTaskView() })); // completion
+
+    const sessions: ImportUploadSessionView[] = [];
+    const task = await uploadFile(
+      { file: testFile(), fileName: 'data.csv', contentType: 'text/csv' },
+      { uploadId: 'UP000000000000000001', chunkSize: 2, onSession: (session) => sessions.push(session) },
+    );
+
+    expect(task.importStatus).toBe('QUEUED');
+    // 会话回调一次性暴露 uploadId 与已接收分片（断点续传交互反馈数据来源）
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].uploadId).toBe('UP000000000000000001');
+    expect(sessions[0].uploadedChunkIndexes).toEqual([0, 1]);
+    // 仅补传缺失分片 2、3、4
+    expect(putChunkIndexes()).toEqual([2, 3, 4]);
+  });
 });

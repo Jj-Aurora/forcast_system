@@ -20,6 +20,7 @@ import {
   getImportTask,
   listImportTasks,
   listTaggingTasks,
+  retryImportAnalysis,
   MATCH_METHOD_LABELS,
   MAPPING_STATUS_LABELS,
   matchMethodFromLabel,
@@ -150,6 +151,18 @@ describe('导入任务 Client Mock 交互 [REQ-05] [REQ-07]（plan.md#3.3 导入
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/imports/10086/tagging-tasks');
     expect(init.method).toBe('GET');
+    expect(tasks).toHaveLength(5);
+  });
+
+  it('AC-10 失败重试：POST /api/imports/{id}/analysis（版本 → 202 打标任务集合），仅重试失败/未完成 AI 环节（REQ-08）', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 202, jsonBody: taggingSample }));
+
+    const tasks = await retryImportAnalysis('10086', 1);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/imports/10086/analysis');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ version: 1 });
     expect(tasks).toHaveLength(5);
   });
 

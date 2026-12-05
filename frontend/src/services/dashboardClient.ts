@@ -37,12 +37,13 @@ export interface SkillHotnessItem {
   comparabilityWeak: boolean;
 }
 
-/** 区域岗位需求对比（REQ-13：区域极差 = 最大值 - 最小值，不展示倍数；契约样例 contracts/region-comparison.sample.json） */
+/** 区域岗位需求对比（REQ-13：区域极差 = 最大值 - 最小值，不展示倍数；契约样例 contracts/region-comparison.sample.json；
+ *  regionExtremum 空城市空态为 null，与 data-service RegionComparisonView(Long) 一致） */
 export interface RegionComparison {
   schoolCityConfigured: boolean;
   regions: Array<{ name: string; count: number }>;
   cities: Array<{ city: string; count: number; local: boolean; yangtzeDelta: boolean }>;
-  regionExtremum: number;
+  regionExtremum: number | null;
 }
 
 /** 软件岗位 AI 协同环形图（REQ-14/AC-19：分母仅为全部软件相关岗位需求；契约样例 contracts/ai-collaboration-ring.sample.json） */
