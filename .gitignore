@@ -1,0 +1,8 @@
+# 构建产物（可再生，不入库）
+target/
+dist/
+node_modules/
+
+# 测试/运行日志（可再生，不入库）
+*.log
+nohup.out
