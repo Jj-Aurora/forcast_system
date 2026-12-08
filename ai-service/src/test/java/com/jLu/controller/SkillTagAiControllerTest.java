@@ -20,6 +20,7 @@ import com.jLu.dto.TagMappingRequest;
 import com.jLu.exception.DownstreamServiceException;
 import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.support.SyntheticAiPrompts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -132,7 +133,7 @@ class SkillTagAiControllerTest {
     @BeforeEach
     void setup() {
         adapter = mock(ModelProviderAdapter.class);
-        controller = new SkillTagAiController(adapter);
+        controller = new SkillTagAiController(adapter, SyntheticAiPrompts.properties());
     }
 
     // ================= 技能抽取 Happy Path（AC-23 原文保留、每岗一条保序、允许空数组） =================

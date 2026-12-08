@@ -17,6 +17,7 @@ import {
 } from '../services/authClient';
 import router from '../router';
 import { homeForRoles, LOGIN_PATH, ROLE_HOME } from '../router/guards';
+import { useToast } from '../composables/useToast';
 import LoginView from './LoginView.vue';
 
 vi.mock('../services/authClient', async (importOriginal) => {
@@ -68,6 +69,7 @@ describe('登录页 [REQ-01] [AC-01] [AC-02]（tasks.md T301/T302，spec.md#REQ-
     loginMock.mockReset();
     getCurrentUserMock.mockReset();
     window.localStorage.clear();
+    window.sessionStorage.clear();
     pinia = createPinia();
     setActivePinia(pinia);
     await router.push(LOGIN_PATH);
@@ -194,5 +196,75 @@ describe('登录页 [REQ-01] [AC-01] [AC-02]（tasks.md T301/T302，spec.md#REQ-
       expect(wrapper.text()).not.toContain(leak);
     }
     expect(router.currentRoute.value.path).toBe(LOGIN_PATH);
+  });
+});
+
+// 原型操作复刻（差异裁决⑨：登录保留真实校验，其余按原型 login.html；来源墨刀原型 login.html）
+describe('登录页原型操作（原型 login.html：记住我 / togglePassword / showToast / autoLogin）', () => {
+  beforeEach(async () => {
+    loginMock.mockReset();
+    getCurrentUserMock.mockReset();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    pinia = createPinia();
+    setActivePinia(pinia);
+    await router.push(LOGIN_PATH);
+  });
+
+  it('原型“记住我”默认勾选：登录令牌/角色持久化 localStorage', async () => {
+    loginMock.mockResolvedValue(loginResult('DATA_ANALYST'));
+    const wrapper = mountLoginView();
+
+    expect((wrapper.get('input[name="remember"]').element as HTMLInputElement).checked).toBe(true);
+    await fillAndSubmit(wrapper, 'analyst', 'p@ss');
+
+    expect(window.localStorage.getItem(AUTH_TOKEN_KEY)).toBe('opaque-token-1');
+    expect(window.sessionStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
+  });
+
+  it('原型“记住我”取消勾选：登录令牌/角色持久化 sessionStorage', async () => {
+    loginMock.mockResolvedValue(loginResult('DATA_ANALYST'));
+    const wrapper = mountLoginView();
+
+    await wrapper.get('input[name="remember"]').setValue(false);
+    await fillAndSubmit(wrapper, 'analyst', 'p@ss');
+
+    expect(window.sessionStorage.getItem(AUTH_TOKEN_KEY)).toBe('opaque-token-1');
+    expect(window.localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
+  });
+
+  it('原型 togglePassword：显示/隐藏密码切换输入类型与图标', async () => {
+    const wrapper = mountLoginView();
+    const toggleSelector = 'button[aria-label="显示/隐藏密码"]';
+
+    expect(wrapper.get('input[name="password"]').attributes('type')).toBe('password');
+    expect(wrapper.get(`${toggleSelector} iconify-icon`).attributes('icon')).toBe('solar:eye-linear');
+
+    await wrapper.get(toggleSelector).trigger('click');
+    expect(wrapper.get('input[name="password"]').attributes('type')).toBe('text');
+    expect(wrapper.get(`${toggleSelector} iconify-icon`).attributes('icon')).toBe('solar:eye-closed-linear');
+
+    await wrapper.get(toggleSelector).trigger('click');
+    expect(wrapper.get('input[name="password"]').attributes('type')).toBe('password');
+  });
+
+  it('原型 showToast：忘记密码提示请联系系统管理员重置密码', async () => {
+    const wrapper = mountLoginView();
+    const toast = useToast();
+
+    await wrapper.get('[data-test="forgot-password"]').trigger('click');
+
+    expect(toast.message.value).toBe('请联系系统管理员重置密码');
+    expect(toast.visible.value).toBe(true);
+  });
+
+  it('原型 autoLogin：已登录访问登录页自动跳转角色首页', async () => {
+    window.localStorage.setItem(AUTH_TOKEN_KEY, 'opaque-token-1');
+    window.localStorage.setItem(ROLES_KEY, JSON.stringify(['AUDITOR']));
+    mountLoginView();
+
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe('/audit/logs');
   });
 });

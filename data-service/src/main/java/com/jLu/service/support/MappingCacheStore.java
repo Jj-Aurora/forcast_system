@@ -11,7 +11,9 @@ import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -29,6 +31,7 @@ import java.util.Map;
  *   expectedVersion=N → 仅当当前版本=N 时写入；
  *   版本冲突 → 抛 VersionConflictException，让上层决定重试或放弃。
  */
+@Component
 public final class MappingCacheStore {
 
     static final String KEY_PREFIX = "data:mapping:";
@@ -39,6 +42,7 @@ public final class MappingCacheStore {
     private final StringRedisTemplate template;
     private final Duration ttl;
 
+    @Autowired
     public MappingCacheStore(StringRedisTemplate template) {
         this(template, DEFAULT_TTL);
     }

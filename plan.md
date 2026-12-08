@@ -22,9 +22,9 @@
 - **系统定位**：单一学校内部使用的人才智库系统，以手工招聘数据导入为起点，形成“分片上传与串行解析 → 导入人工确认/校验判重 → AI 异步分析与自动发布 → 课程匹配 → 建议采纳 → 课程更新审批”的闭环。（spec：背景与目标）
 - **核心路径**：导入任务与 AI 打标任务分离；只有有效、非重复、已正式发布的数据进入正式统计；AI 不替代导入人工确认和专业负责人采纳或审批。（spec：SCN-02、SCN-06、SCN-07）
 - **容量目标**：10 万条原始记录、20 并发用户、普通查询不超过 3 秒；单文件默认上限 3GB、大文件默认阈值 500MB，均可配置；工作时间可用。（spec：非功能需求）
-- **后端技术栈（用户裁决）**：Java 8、Spring Boot 2.7.18、Spring MVC、Spring Security 5.7.x、Spring Cloud 2021.0.x、Spring Cloud Gateway 3.1.x、Spring Cloud Alibaba 2021.0.x（Nacos Discovery 2.x）、Spring Cloud OpenFeign 3.1.x、Spring Data Redis（Lettuce）、MyBatis、MapStruct、Jackson、SLF4J/Logback。
+- **后端技术栈（用户裁决）**：Java 8、Spring Boot 2.7.18、Spring MVC、Spring Security 5.7.x、Spring Cloud 2021.0.x、Spring Cloud Gateway 3.1.x、Spring Cloud Alibaba 2021.0.x（Nacos Discovery 2.x + Nacos Config 2.x）、Spring Cloud OpenFeign 3.1.x、Spring Data Redis（Lettuce）、MyBatis、MapStruct、Jackson、SLF4J/Logback。
 - **前端技术栈**：Vue 3、TypeScript、Vite、Vue Router、Pinia、统一 API Client；ECharts / AntV G2 仅用于图表展示。
-- **假设**：使用 Maven、MySQL 8.0；Nacos 作为服务注册中心（仅服务发现，不做配置中心，用户裁决 2026-11-26），服务地址 `http://127.0.0.1:8848/nacos`（用户裁决 2026-11-26，开发默认，可用环境变量覆盖），服务实例保留固定端口：开发环境网关 `:8080`，用户/数据/AI/课程服务分别为 `:8081/:8082/:8083/:8084`，服务间调用经 Nacos 服务名发现，不直连固定地址。
+- **假设**：使用 Maven、MySQL 8.0；Nacos 作为服务注册中心与配置中心（服务发现沿用用户裁决 2026-11-26；配置中心为用户裁决 2026-12-07 变更：AI 提示词迁入 Nacos 配置中心并以 Nacos 为唯一来源，此前「不做配置中心」裁决仅对本次 AI 提示词范围被推翻，其余配置仍用 `application.yml`），服务地址 `http://127.0.0.1:8848/nacos`（用户裁决 2026-11-26，开发默认，可用环境变量覆盖），服务实例保留固定端口：开发环境网关 `:8080`，用户/数据/AI/课程服务分别为 `:8081/:8082/:8083/:8084`，服务间调用经 Nacos 服务名发现，不直连固定地址。
 - **假设**：业务时区为 `Asia/Shanghai`；前端开发环境经 Vite 代理、生产环境经同源反向代理访问网关 `/api`。
 - **假设（用户裁决 2026-11-26）**：Redis 6.x 单实例部署，承载登录令牌、字段映射缓存、看板/查询结果缓存与导入任务分布式锁，键前缀按服务隔离；Redis 数据可重建（令牌丢失=重新登录、映射缓存丢失=回退 AI、查询缓存丢失=回源重算），不作为业务事实存储。
 
@@ -33,7 +33,7 @@
 | 项目 | Java 8 适配决策 | 风险/验证 |
 |---|---|---|
 | Spring Boot | 使用 2.7.18，是支持 Java 8 的 2.7 最后版本；不得使用 Spring Boot 3.x | Boot 2.7 已停止常规开源维护，依赖漏洞须专项审查并评估补丁来源 |
-| Spring Cloud | 使用 2021.0.x、Gateway 3.1.x、Spring Cloud OpenFeign 3.1.x 与 Spring Cloud Alibaba 2021.0.x（Nacos Discovery 2.x，仅服务发现） | 启动测试验证与 Boot 2.7.18 的兼容组合及 Feign 注册/发现/调用链路 |
+| Spring Cloud | 使用 2021.0.x、Gateway 3.1.x、Spring Cloud OpenFeign 3.1.x 与 Spring Cloud Alibaba 2021.0.x（Nacos Discovery 2.x + Nacos Config 2.x，用户裁决 2026-12-07） | 启动测试验证与 Boot 2.7.18 的兼容组合及 Feign 注册/发现/调用链路 |
 | Redis 客户端 | 使用 Spring Data Redis（Lettuce），锁定 Boot 2.7.18 兼容版本；不引入 Redisson 等额外客户端栈 | 启动与集成测试验证连接、序列化、TTL 与锁语义 |
 | Jakarta 命名空间 | 使用 `javax.servlet.*`、`javax.validation.*`，禁止混入 `jakarta.*` | 编译与 API 集成测试阻断错误依赖 |
 | Java 语言 | 不使用 record、sealed class、文本块、`List.of` 等 Java 9+ 语法/API | Maven `source/target=1.8` 与 CI 编译检查 |
@@ -47,7 +47,7 @@
 
 | 类别 | 已明确内容 | 来源 |
 |---|---|---|
-| 用户与权限 | 五类固定角色；未登录不可用；管理员不审批；审计员只读；专业负责人全校范围 | REQ-01～03、INV-05/15/16 |
+| 用户与权限 | 六类固定角色（含超级管理员：不受角色功能划分限制，全部功能与全校数据）；未登录不可用；管理员不审批；审计员只读；专业负责人全校范围 | REQ-01～03、INV-05/15/16 |
 | 导入与发布 | 分片上传/断点续传、默认3GB上限与500MB大文件阈值、单任务串行解析、六态任务、缓存优先映射、人工确认、全部AI成功后自动发布 | REQ-04～08、REQ-28 |
 | 数据保留 | 原始记录与原始标签保留；废弃数据暂存 90 天；任务进入待处理后 2 小时未确认则删除，排队/上传/解析时间不计入 | INV-02/03/08、AC-40/41 |
 | AI 边界 | 模型 API 不指定供应商；失败显式暴露、保留成果、允许重试 | REQ-08、外部依赖 |
@@ -145,7 +145,7 @@
 | 服务 | 业务职责 | 独有数据 | 明确不负责 |
 |---|---|---|---|
 | 网关层 | 路由、令牌校验（直读 Redis 令牌存储）、统一请求 ID、CORS/安全头、限流基础配置 | 不保存业务数据 | 不实现导入、统计、课程或 AI 业务规则 |
-| 用户服务 | 账号、五类角色、固定权限、数据范围、登录令牌（签发/注销，存 Redis）；承接系统参数、调度协调、审计汇总 | 用户、角色分配、权限矩阵、令牌（Redis 键空间）、系统参数、登录/系统审计 | 不直接修改招聘或课程业务数据，不参与业务审批 |
+| 用户服务 | 账号、六类角色（含超级管理员）、固定权限、数据范围、登录令牌（签发/注销，存 Redis）；承接系统参数、调度协调、审计汇总 | 用户、角色分配、权限矩阵、令牌（Redis 键空间）、系统参数、登录/系统审计 | 不直接修改招聘或课程业务数据，不参与业务审批 |
 | AI 服务 | 模型供应商接入、超时/响应转换、结构化结果校验、字段映射/标签/分类/建议等模型能力封装、模型用量（ModelUsage）套餐余量查询（实时透传不落库） | 技术调用日志；不持有业务主数据 | 不决定发布/审批，不保存原始招聘或课程成果，不提供默认业务标签；模型用量不落库不缓存 |
 | 数据服务 | 手工采集、原始保存、映射、校验、判重、异步打标任务、标签治理、目标企业、正式分析、报告、数据质量 | 导入任务/记录、字段映射（映射缓存存 Redis）、打标任务、标签与岗位映射、企业清单、分析口径、数据操作审计 | 不直接修改课程表，不承载账号认证 |
 | 课程服务 | 课程体系、课程、模块、技能知识点、专业调整建议、课程更新与最终审批 | 课程及其关联、建议/审批、课程操作审计 | 不拥有标准技能标签主数据，不直接修改招聘数据 |
@@ -443,6 +443,15 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
 | job-classifications.jobFamily | 软件研发 / 数据与 AI / 测试运维 / 其他岗位 | `raw_recruitment_record.software_category` = SOFTWARE\_DEV / DATA\_AI / TEST\_OPS / OTHER（db-design.md 数据字典；越界取值视为结构校验失败） |
 | job-classifications.aiCollaborativeFlag | 1 / 0（数字） | `raw_recruitment_record.is_ai_collaborative` = 1 / 0；AI 未执行或失败保持 NULL=未判定，不以 0 冒充 |
 | job-classifications.aiFlag / enterprise-markings.aiFlag | 1 / 0（数字） | `raw_recruitment_record.enterprise_track` / `target_enterprise.is_soft_data_intel_cloud` = 1 / 0；未判定保持 NULL（INV-04，无修正入口） |
+
+#### 提示词存储（用户裁决 2026-12-07）
+
+本节 7 个提示词（字段预映射、软数智云企业判定、专业调整建议生成、技能抽取、标签映射、AI 协同岗位判定、岗位分类）全部迁入 **Nacos 配置中心**，以 Nacos 为**唯一来源**：AI 服务不保留提示词全文本地默认值，配置键缺失或 Nacos 不可用时 **AI 服务启动失败并显式报错**，不留静默降级（失败显式原则）。此前「Nacos 仅服务发现、不做配置中心」裁决（2026-11-26）就本范围被推翻。
+
+- **配置定位**：dataId `ai-service.yaml`，group `DEFAULT_GROUP`，type `yaml`；键为 `ai.prompts.*`（camelCase：`fieldMapping` / `skillExtraction` / `tagMapping` / `jobClassification` / `aiCollaboration` / `enterpriseMarking` / `adjustmentSuggestion`）。
+- **一致性要求**：Nacos 中的提示词值必须与本节契约原文逐字一致（含 `{dynamicJson}` / `{JSON}` 占位符、`databseFieldKey`/`databseFieldValue` 原文拼写），契约修订须先改本节再同步 Nacos。
+- **校验**：AI 服务启动期校验 7 个键非空且含各自占位符，任一不满足即启动失败显式报错。
+- **运行约束**：AI 服务启动 JVM 必须带 `-Dfile.encoding=UTF-8`（JDK 18+ 默认即 UTF-8，可省略）。原因：SCA 配置解析层以平台默认字符集序列化 Nacos 配置内容再交 YAML 解析器按 UTF-8 解码，非 UTF-8 平台（如中文 Windows + JDK 17）下中文提示词解析失败（`MalformedInputException`），启动显式失败。同理 `spring.cloud.nacos.config.server-addr` 不得含 `/nacos` 上下文路径（SCA configdata 解析器以 `server-addr + "/" + dataId` 构造 URI 且 dataId 不允许含 `/`），上下文路径由 nacos-client 默认 `nacos` 自行拼接，配置地址与服务发现地址可取值不同。
 
 #### 字段映射提示词契约（用户裁决 2026-11-27）
 
@@ -910,7 +919,7 @@ interface CourseUpdateChange {
 
 | 配置类别 | 方案 |
 |---|---|
-| 服务发现 | 各服务注册至 Nacos（server-addr `http://127.0.0.1:8848/nacos`，可用环境变量覆盖），网关路由与内部 Feign 客户端按服务名（lb://）调用，连接/读取超时显式配置；Nacos 仅作注册中心，配置仍用 `application.yml` + 环境变量；Nacos 不可用时启动与调用显式失败，不回退固定地址直连 |
+| 服务发现 | 各服务注册至 Nacos（server-addr `http://127.0.0.1:8848/nacos`，可用环境变量覆盖），网关路由与内部 Feign 客户端按服务名（lb://）调用，连接/读取超时显式配置；Nacos 同时作为 AI 提示词配置中心（dataId `ai-service.yaml`、group `DEFAULT_GROUP`，用户裁决 2026-12-07，仅此范围），其余配置仍用 `application.yml` + 环境变量；Nacos 不可用时启动与调用显式失败，不回退固定地址直连 |
 | 数据库 | 用户/数据/课程服务分别配置独立 schema 和最小权限账号；禁止交叉连接；连接驱动 `com.mysql.cj.jdbc.Driver`；开发环境默认用户名 `root`（用户裁决 2026-11-26），密码只经环境变量 `MYSQL_PASSWORD` 注入，不写入文档与版本库 |
 | AI | 仅 AI 服务持有供应商 URL、API Key、模型名和超时，以及大模型套餐余量接口的 Base URL 与 Token Plan API Key；其他服务不得保存模型密钥；模型用量不落库不缓存，每次查询实时透传 |
 | 文件存储 | 数据服务配置受保护目录；启动期校验可写，上传目录不暴露为静态 Web 根目录；分片与合并文件均流式读写 |
@@ -1139,7 +1148,7 @@ interface CourseUpdateChange {
 | 项 | 限制或失效影响 |
 |---|---|
 | Java 8 / Boot 2.7 | 已停止常规开源维护，安全补丁和旧依赖是持续风险；不得无评审升级到 Boot 3，因为那会要求 Java 17 |
-| Nacos 注册中心 | 引入注册中心可用性依赖；Nacos 不可用时服务启动/调用显式失败，不得回退隐式直连；服务发现与网关路由配置变更须重新评审网关和 Client |
+| Nacos 注册中心与配置中心 | 引入注册中心与 AI 提示词配置可用性依赖；Nacos 不可用时服务启动/调用显式失败，不得回退隐式直连；AI 提示词键缺失同样启动失败（用户裁决 2026-12-07）；服务发现、网关路由与提示词配置变更须重新评审网关、Client 与提示词契约 |
 | Redis 依赖 | 令牌、缓存与分布式锁依赖 Redis：不可用时登录/令牌校验显式拒绝、映射缓存回退 AI、查询缓存回源数据库、锁不可得任务显式保持排队；不得匿名放行或静默降级 |
 | 独立 schema | 禁止跨库Join，报表与课程匹配须通过API组合；不得为图方便重新共享数据库账号和表 |
 | 本地事务 | 标签合并存在显式中间态；若业务要求全程强一致，须先修订方案并评估分布式锁/事务代价 |
@@ -1150,7 +1159,7 @@ interface CourseUpdateChange {
 ### 6.4 明确不引入的复杂设计
 
 - 在指定五部分之外，不再拆分审计、报表、标签、调度等微服务。
-- 不引入 Kubernetes、服务网格、Eureka、RabbitMQ/Kafka、2PC/XA、Seata、CQRS、Event Sourcing、BFF、微前端（服务注册发现仅用 Nacos 不做配置中心；缓存/令牌/锁仅用 Redis，用户裁决 2026-11-26）。
+- 不引入 Kubernetes、服务网格、Eureka、RabbitMQ/Kafka、2PC/XA、Seata、CQRS、Event Sourcing、BFF、微前端（服务注册发现用 Nacos，配置中心仅承载 AI 提示词、不作其他配置外置，用户裁决 2026-12-07；缓存/令牌/锁仅用 Redis，用户裁决 2026-11-26）。
 - 不引入可配置 RBAC 编辑器、多租户平台、通用工作流/规则引擎、企业/岗位别名库、标签人工审核流、新兴技能预警。
 - 不使用 DDD 专用分层替代用户指定的传统 MVC；仅用纯业务组件保证规则可测试。
 - 不落库、不缓存模型用量（ModelUsage）：实时透传大模型平台套餐余量，仅供系统管理员查看（用户裁决 2026-11-26）。

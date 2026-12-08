@@ -10,8 +10,11 @@
 // 组件测试 mock Client 层（courseUpdateClient），不发真实请求（tasks.md §1.4 测试与被测文件同名）。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import suggestionSampleJson from '../../../../contracts/course-update-suggestion-view.sample.json';
 import { ApiError } from '../../types/api';
+import type { Role } from '../../services/authClient';
+import { useAuthStore } from '../../stores/authStore';
 import type {
   CourseUpdateItemView,
   CourseUpdateSuggestionView,
@@ -25,6 +28,9 @@ import {
   updateCourseUpdate,
 } from '../../services/courseUpdateClient';
 import CourseUpdateView from './CourseUpdateView.vue';
+
+// Mock 数据层装配入口（含其他并行域 handler 依赖）：路由链路经 DemoFailureToggle 引用，组件测试不装配 Mock 层
+vi.mock('../../mocks', () => ({ demoFailures: {} }));
 
 vi.mock('../../services/courseUpdateClient', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/courseUpdateClient')>();
@@ -62,8 +68,23 @@ function suggestion(overrides: Partial<CourseUpdateSuggestionView> & Pick<Course
   return { ...suggestionSample, ...overrides };
 }
 
+let pinia: Pinia;
+
+/** SCR-15/16 同页按角色呈现：教师=提交/修改/重提/放弃，专业负责人=通过/驳回 */
+function setRoles(...roles: Role[]): void {
+  useAuthStore().roles = roles;
+}
+
 function mountView(): VueWrapper {
-  return mount(CourseUpdateView);
+  return mount(CourseUpdateView, { global: { plugins: [pinia] } });
+}
+
+/** 审批经 PD-07 二次确认：点「最终审批」→ 确认面板 → 确认（可键盘完成） */
+async function approveWithConfirm(wrapper: VueWrapper): Promise<void> {
+  await wrapper.get('[data-test="approve-button"]').trigger('click');
+  await flushPromises();
+  await wrapper.get('[data-test="approve-confirm-yes"]').trigger('click');
+  await flushPromises();
 }
 
 describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317/T318）', () => {
@@ -74,6 +95,9 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
     resubmitMock.mockReset();
     abandonMock.mockReset();
     approveMock.mockReset();
+    pinia = createPinia();
+    setActivePinia(pinia);
+    setRoles('TEACHER');
     listMock.mockResolvedValue([suggestion({ id: '12' })]);
   });
 
@@ -122,6 +146,7 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
   });
 
   it('AC-32 专业负责人审批通过→已生效：审批请求含决定/意见/版本令牌，终态无操作入口（spec.md#REQ-26、plan.md#2.3）', async () => {
+    setRoles('PROGRAM_DIRECTOR');
     listMock.mockResolvedValue([suggestion({ id: '12', version: 3 })]);
     approveMock.mockResolvedValue(
       suggestion({ id: '12', status: 'EFFECTIVE', version: 4, reviewedBy: 'u-owner-1', reviewedAt: '2026-12-05T10:00:00', reviewComment: '同意更新' }),
@@ -131,8 +156,7 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
 
     await wrapper.get('[data-test="decision-select"]').setValue('通过');
     await wrapper.get('[data-test="approve-comment"]').setValue('同意更新');
-    await wrapper.get('[data-test="approve-button"]').trigger('click');
-    await flushPromises();
+    await approveWithConfirm(wrapper);
 
     expect(approveMock).toHaveBeenCalledWith('12', { decision: '通过', comment: '同意更新', version: 3 });
     const card = wrapper.get('[data-test="suggestion-card"]');
@@ -145,6 +169,7 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
   });
 
   it('AC-33 审批驳回→已驳回留痕：退回教师可修改后重新提交或放弃（spec.md#AC-33）', async () => {
+    setRoles('PROGRAM_DIRECTOR');
     listMock.mockResolvedValue([suggestion({ id: '12', version: 3 })]);
     approveMock.mockResolvedValue(
       suggestion({
@@ -161,8 +186,7 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
 
     await wrapper.get('[data-test="decision-select"]').setValue('驳回');
     await wrapper.get('[data-test="approve-comment"]').setValue('目标对象定位不明确');
-    await wrapper.get('[data-test="approve-button"]').trigger('click');
-    await flushPromises();
+    await approveWithConfirm(wrapper);
 
     expect(approveMock).toHaveBeenCalledWith('12', { decision: '驳回', comment: '目标对象定位不明确', version: 3 });
     const card = wrapper.get('[data-test="suggestion-card"]');
@@ -171,7 +195,9 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
     const trace = card.get('[data-test="review-trace"]').text();
     expect(trace).toContain('目标对象定位不明确');
     expect(trace).toContain('u-owner-1');
-    // 驳回稿可编辑、可重提或放弃
+    // 驳回稿对教师可编辑、可重提或放弃（SCR-15/16 同页按角色呈现）
+    setRoles('TEACHER');
+    await flushPromises();
     expect(card.find('[data-test="edit-button"]').exists()).toBe(true);
     expect(card.find('[data-test="resubmit-button"]').exists()).toBe(true);
     expect(card.find('[data-test="abandon-button"]').exists()).toBe(true);
@@ -244,6 +270,7 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
   });
 
   it('AC-34 生效后新增内容显示新增标记、既有内容不显示“已更新”（spec.md#AC-34）', async () => {
+    setRoles('PROGRAM_DIRECTOR');
     const items = [suggestionSample.items[0], updateItem];
     listMock.mockResolvedValue([suggestion({ id: '12', version: 1, items })]);
     approveMock.mockResolvedValue(
@@ -258,8 +285,7 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
     expect(before[0].text()).toContain('待更新');
 
     await wrapper.get('[data-test="decision-select"]').setValue('通过');
-    await wrapper.get('[data-test="approve-button"]').trigger('click');
-    await flushPromises();
+    await approveWithConfirm(wrapper);
 
     // 审批生效后：新增内容显示新增标记
     const after = wrapper.findAll('[data-test="item-marker"]');
@@ -269,7 +295,7 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
     expect(wrapper.text()).not.toContain('已更新');
   });
 
-  it('AC-32/AC-33 四态操作可用性与后端状态机一致：PENDING 仅审批/修改、REJECTED 仅修改/重提/放弃、终态无入口（tasks.md T318 完成判据）', async () => {
+  it('AC-32/AC-33 四态操作可用性（教师视角）与后端状态机一致：PENDING/REJECTED 仅教师动作、终态无入口（tasks.md T318 完成判据）', async () => {
     listMock.mockResolvedValue([
       suggestion({ id: '1', suggestionCode: 'CUS-1', status: 'PENDING' }),
       suggestion({ id: '2', suggestionCode: 'CUS-2', status: 'EFFECTIVE' }),
@@ -287,29 +313,98 @@ describe('课程更新审批页 [REQ-26] [AC-32] [AC-33] [AC-34]（tasks.md T317
       expect.stringContaining('已放弃'),
     ]);
 
-    // 待审批：仅审批（专业负责人）与修改入口，无重提/放弃
-    expect(cards[0].find('[data-test="approve-form"]').exists()).toBe(true);
+    // 教师可见提交表单（FLOW-12），无审批入口（审批仅专业负责人）
+    expect(wrapper.find('[data-test="submit-form"]').exists()).toBe(true);
+    // 待审批：教师可修改未生效稿
     expect(cards[0].find('[data-test="edit-button"]').exists()).toBe(true);
     expect(cards[0].find('[data-test="resubmit-button"]').exists()).toBe(false);
     expect(cards[0].find('[data-test="abandon-button"]').exists()).toBe(false);
 
     // 已生效：终态无操作入口（AC-32 审批完成后才生效，生效后不可再动）
-    expect(cards[1].find('[data-test="approve-form"]').exists()).toBe(false);
     expect(cards[1].find('[data-test="edit-button"]').exists()).toBe(false);
     expect(cards[1].find('[data-test="resubmit-button"]').exists()).toBe(false);
     expect(cards[1].find('[data-test="abandon-button"]').exists()).toBe(false);
 
-    // 已驳回：仅修改/重提/放弃，无审批入口
-    expect(cards[2].find('[data-test="approve-form"]').exists()).toBe(false);
+    // 已驳回：教师可修改/重提/放弃（AC-33）
     expect(cards[2].find('[data-test="edit-button"]').exists()).toBe(true);
     expect(cards[2].find('[data-test="resubmit-button"]').exists()).toBe(true);
     expect(cards[2].find('[data-test="abandon-button"]').exists()).toBe(true);
 
     // 已放弃：终态无操作入口
-    expect(cards[3].find('[data-test="approve-form"]').exists()).toBe(false);
     expect(cards[3].find('[data-test="edit-button"]').exists()).toBe(false);
     expect(cards[3].find('[data-test="resubmit-button"]').exists()).toBe(false);
     expect(cards[3].find('[data-test="abandon-button"]').exists()).toBe(false);
+  });
+
+  it('AC-32/AC-33 四态操作可用性（专业负责人视角）：仅待审批可审批、无教师提交/重提/放弃入口（spec.md#AC-32、STATE-03）', async () => {
+    setRoles('PROGRAM_DIRECTOR');
+    listMock.mockResolvedValue([
+      suggestion({ id: '1', suggestionCode: 'CUS-1', status: 'PENDING' }),
+      suggestion({ id: '2', suggestionCode: 'CUS-2', status: 'EFFECTIVE' }),
+      suggestion({ id: '3', suggestionCode: 'CUS-3', status: 'REJECTED' }),
+      suggestion({ id: '4', suggestionCode: 'CUS-4', status: 'ABANDONED' }),
+    ]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    // 专业负责人无教师提交表单与教师动作
+    expect(wrapper.find('[data-test="submit-form"]').exists()).toBe(false);
+    const cards = wrapper.findAll('[data-test="suggestion-card"]');
+    // 仅待审批可审批（AC-32 审批闸门）
+    expect(cards[0].find('[data-test="approve-form"]').exists()).toBe(true);
+    expect(cards[1].find('[data-test="approve-form"]').exists()).toBe(false);
+    expect(cards[2].find('[data-test="approve-form"]').exists()).toBe(false);
+    expect(cards[3].find('[data-test="approve-form"]').exists()).toBe(false);
+    for (const card of cards) {
+      expect(card.find('[data-test="edit-button"]').exists()).toBe(false);
+      expect(card.find('[data-test="resubmit-button"]').exists()).toBe(false);
+      expect(card.find('[data-test="abandon-button"]').exists()).toBe(false);
+    }
+  });
+
+  it('AC-32 PD-07 二次确认：审批为生效/破坏性操作，确认前不发起审批、Escape 可取消（spec.md#AC-32、PD-07）', async () => {
+    setRoles('PROGRAM_DIRECTOR');
+    listMock.mockResolvedValue([suggestion({ id: '12', version: 3 })]);
+    approveMock.mockResolvedValue(suggestion({ id: '12', status: 'EFFECTIVE', version: 4 }));
+    const wrapper = mountView();
+    await flushPromises();
+
+    await wrapper.get('[data-test="decision-select"]').setValue('通过');
+    await wrapper.get('[data-test="approve-button"]').trigger('click');
+    await flushPromises();
+
+    // 确认面板出现且未发起审批
+    expect(wrapper.get('[data-test="approve-confirm"]').attributes('role')).toBe('alertdialog');
+    expect(approveMock).not.toHaveBeenCalled();
+
+    // Escape 取消（键盘可完成），仍不发起审批
+    await wrapper.get('[data-test="approve-confirm"]').trigger('keydown.escape');
+    await flushPromises();
+    expect(wrapper.find('[data-test="approve-confirm"]').exists()).toBe(false);
+    expect(approveMock).not.toHaveBeenCalled();
+
+    // 重新发起并确认后才执行审批
+    await wrapper.get('[data-test="approve-button"]').trigger('click');
+    await flushPromises();
+    await wrapper.get('[data-test="approve-confirm-yes"]').trigger('click');
+    await flushPromises();
+    expect(approveMock).toHaveBeenCalledWith('12', { decision: '通过', comment: null, version: 3 });
+  });
+
+  it('AC-33 驳回二次确认文案：显式说明原正式课程保持不变与恢复方式（spec.md#AC-33、PD-04）', async () => {
+    setRoles('PROGRAM_DIRECTOR');
+    listMock.mockResolvedValue([suggestion({ id: '12', version: 3 })]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    await wrapper.get('[data-test="decision-select"]').setValue('驳回');
+    await wrapper.get('[data-test="approve-button"]').trigger('click');
+    await flushPromises();
+
+    const text = wrapper.get('[data-test="approve-confirm-text"]').text();
+    expect(text).toContain('原正式课程保持不变');
+    expect(text).toContain('重新提交或放弃');
+    expect(approveMock).not.toHaveBeenCalled();
   });
 
   it('AC-33 修改 409 版本冲突显式分类：失败不覆盖并发变更、驳回稿保持可编辑（plan.md#2.7、plan.md#3.7）', async () => {

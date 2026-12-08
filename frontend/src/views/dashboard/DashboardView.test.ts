@@ -3,10 +3,10 @@
 // spec.md#REQ-17/INV-13/INV-14（零基期“暂无对比”、PP 为后端格式化字符串透传、两 AI 协同指标分母隔离，前端不重算）、
 // spec.md#REQ-27/AC-35（课程覆盖与缺口、数据不足明确提示）、plan.md#3.1（统一筛选、每个异步区块独立 loading/error/empty）、
 // plan.md#3.5 附注（无数据/不可计算/远程失败三态显式可区分，禁伪 0%）。
-// 组件测试 mock Client 层（dashboardClient/analysisClient）与图表库（echarts，避免 jsdom canvas 问题），
+// 组件测试 mock Client 层（dashboardClient/analysisClient），
 // 空态/不可计算分支真实断言（tasks.md T308 完成判据）。契约唯一事实来源：contracts/*.sample.json。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import metricsSampleJson from '../../../../contracts/dashboard-metrics.sample.json';
 import trendSampleJson from '../../../../contracts/software-trend-view.sample.json';
 import hotnessSampleJson from '../../../../contracts/skill-hotness-item.sample.json';
@@ -55,11 +55,6 @@ vi.mock('../../services/analysisClient', async (importOriginal) => {
     getCourseMatching: vi.fn(),
   };
 });
-
-// 图表渲染在测试中 mock（tasks.md T308），空态分支在组件中真实断言
-vi.mock('echarts', () => ({
-  init: vi.fn(() => ({ setOption: vi.fn(), dispose: vi.fn() })),
-}));
 
 const getDashboardMetricsMock = vi.mocked(getDashboardMetrics);
 const getSoftwareTrendMock = vi.mocked(getSoftwareTrend);
@@ -135,7 +130,7 @@ function mockDefaultData(): void {
 }
 
 function mountView(): VueWrapper {
-  return mount(DashboardView);
+  return mount(DashboardView, { global: { stubs: { 'router-link': RouterLinkStub } } });
 }
 
 describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-15] [AC-12] [AC-17] [AC-19] [AC-22]（tasks.md T307/T308）', () => {
@@ -574,5 +569,43 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
     expect(regionSection).toContain('无匹配数据');
     expect(regionSection).not.toContain('区域极差');
     expect(regionSection).not.toContain('0');
+  });
+
+  it('课程覆盖与缺口钻取入口 [REQ-27] [NAV-06]：提供「查看完整课程匹配分析」进入课程匹配分析（SCR-12）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    const drill = wrapper.get('[data-test="course-drill"]').findComponent(RouterLinkStub);
+    expect(drill.text()).toBe('查看完整课程匹配分析');
+    expect(drill.props('to')).toBe('/analysis/course-matching');
+  });
+
+  it('AC-16/STATE-22 发布时间缺失标记：缺失发布时间记录显式标记，不进入趋势（spec.md#AC-16）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    const marker = wrapper.get('[data-test="trend-missing-publish"]');
+    expect(marker.text()).toContain('发布时间缺失');
+    expect(marker.text()).toContain('2');
+    expect(marker.text()).toContain('不计入趋势');
+
+    getSoftwareTrendMock.mockResolvedValue(trendFixture((view) => { view.missingPublishTimeCount = 0; }));
+    const cleanWrapper = mountView();
+    await flushPromises();
+    expect(cleanWrapper.find('[data-test="trend-missing-publish"]').exists()).toBe(false);
+  });
+
+  it('状态消息通告 [PD-04]：加载态 role="status"、错误 role="alert"（辅助技术可感知）', async () => {
+    let resolveTrend!: (value: SoftwareTrendView) => void;
+    getSoftwareTrendMock.mockReturnValue(new Promise<SoftwareTrendView>((resolve) => { resolveTrend = resolve; }));
+    getJobDemandMock.mockRejectedValue(serviceUnavailable('岗位明细服务暂不可用'));
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.get('[data-test="trend-section"] [role="status"]').text()).toBe('加载中');
+    expect(wrapper.get('[data-test="jobs-error"]').attributes('role')).toBe('alert');
+
+    resolveTrend(trendFixture());
+    await flushPromises();
   });
 });

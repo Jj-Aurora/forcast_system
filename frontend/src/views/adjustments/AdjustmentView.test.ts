@@ -9,8 +9,12 @@
 // plan.md#2.3（状态三态：待更新 PENDING_UPDATE/已生效 EFFECTIVE/不采纳 NOT_ADOPTED，终态不可再评审）、
 // plan.md#3.7（409/503 显式分类，禁吞错）。
 // 组件测试 mock Client 层（adjustmentClient/curriculumClient），不发真实请求（tasks.md §1.4 测试与被测文件同名）。
+// 视觉/交互按墨刀原型 adjustments.html <main> 内容区复刻：filterRecommendations/toggleEvidence/acceptRecommendation/
+// openGenerateModal/closeGenerateModal/generatePlan 映射为 Vue 方法；router-link 以 stub 渲染（同 CurriculumView.test.ts）；
+// 原型演示按钮以 useToast 原型文案反馈。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { useToast } from '../../composables/useToast';
 import suggestionSampleJson from '../../../../contracts/major-suggestion-view.sample.json';
 import { ApiError } from '../../types/api';
 import type {
@@ -83,7 +87,9 @@ function curriculum(overrides: Partial<CurriculumView> & Pick<CurriculumView, 'i
 }
 
 function mountView(): VueWrapper {
-  return mount(AdjustmentView);
+  return mount(AdjustmentView, {
+    global: { stubs: { 'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
+  });
 }
 
 describe('专业调整页 [REQ-24] [REQ-25] [AC-30] [AC-31] [AC-34]（tasks.md T315/T316）', () => {
@@ -246,6 +252,8 @@ describe('专业调整页 [REQ-24] [REQ-25] [AC-30] [AC-31] [AC-34]（tasks.md T
     expect(wrapper.get('[data-test="suggestion-status"]').text()).toContain('待更新');
 
     await wrapper.get('[data-test="adopt-button"]').trigger('click');
+    // 采纳为生效操作：PD-07 二次确认后才提交
+    await wrapper.get('[data-test="confirm-review-button"]').trigger('click');
     await flushPromises();
 
     // 采纳生效后新增内容显示新增标记
@@ -253,6 +261,36 @@ describe('专业调整页 [REQ-24] [REQ-25] [AC-30] [AC-31] [AC-34]（tasks.md T
     expect(wrapper.get('[data-test="suggestion-status"]').text()).toContain('已生效');
     // 既有课程内容不显示“已更新”（AC-34）
     expect(wrapper.text()).not.toContain('已更新');
+  });
+
+  it('PD-07 采纳/不采纳生效操作二次确认：说明后果、可取消不生效、原生按钮可键盘完成（AC-31）', async () => {
+    listSuggestionsMock.mockResolvedValue(listView([suggestion({ id: '11' })]));
+    const wrapper = mountView();
+    await flushPromises();
+
+    // 点击采纳进入二次确认，确认前不提交
+    await wrapper.get('[data-test="adopt-button"]').trigger('click');
+    const confirmText = wrapper.get('[data-test="review-confirm-text"]').text();
+    expect(confirmText).toContain('采纳');
+    expect(confirmText).toContain('直接生效');
+    expect(confirmText).toContain('新增');
+    expect(reviewMock).not.toHaveBeenCalled();
+    // 二次确认可键盘完成：确认/取消均为原生按钮（Tab+Enter 可达）
+    expect(wrapper.get('[data-test="confirm-review-button"]').element.tagName).toBe('BUTTON');
+    expect(wrapper.get('[data-test="cancel-review-button"]').element.tagName).toBe('BUTTON');
+
+    // 取消不生效，建议保持待更新可评审
+    await wrapper.get('[data-test="cancel-review-button"]').trigger('click');
+    await flushPromises();
+    expect(reviewMock).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test="review-confirm-text"]').exists()).toBe(false);
+    expect(wrapper.get('[data-test="suggestion-status"]').text()).toContain('待更新');
+
+    // 不采纳的确认文案说明关闭与留痕后果
+    await wrapper.get('[data-test="reject-button"]').trigger('click');
+    const rejectText = wrapper.get('[data-test="review-confirm-text"]').text();
+    expect(rejectText).toContain('不采纳');
+    expect(rejectText).toContain('关闭');
   });
 
   it('AC-31 采纳/不采纳操作：采纳后生效结果可见、不采纳留痕（spec.md#AC-31、tasks.md T316 完成判据）', async () => {
@@ -276,9 +314,10 @@ describe('专业调整页 [REQ-24] [REQ-25] [AC-30] [AC-31] [AC-34]（tasks.md T
     await flushPromises();
 
     const cards = wrapper.findAll('[data-test="suggestion-card"]');
-    // 采纳（decision/comment/version，版本令牌回传）
+    // 采纳（decision/comment/version，版本令牌回传）：PD-07 二次确认后提交
     await cards[0].get('[data-test="review-comment"]').setValue('同意增设');
     await cards[0].get('[data-test="adopt-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-review-button"]').trigger('click');
     await flushPromises();
 
     expect(reviewMock).toHaveBeenCalledWith('11', { decision: '采纳', comment: '同意增设', version: 1 });
@@ -287,10 +326,11 @@ describe('专业调整页 [REQ-24] [REQ-25] [AC-30] [AC-31] [AC-34]（tasks.md T
     // 终态不可再评审（plan.md#2.3）
     expect(adopted.find('[data-test="adopt-button"]').exists()).toBe(false);
 
-    // 不采纳留痕：状态、评审意见与评审人显式
+    // 不采纳留痕：状态、评审意见与评审人显式（PD-07 二次确认后提交）
     const pending = wrapper.findAll('[data-test="suggestion-card"]')[1];
     await pending.get('[data-test="review-comment"]').setValue('依据不足，暂不调整');
     await pending.get('[data-test="reject-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-review-button"]').trigger('click');
     await flushPromises();
 
     expect(reviewMock).toHaveBeenCalledWith('12', { decision: '不采纳', comment: '依据不足，暂不调整', version: 4 });
@@ -317,6 +357,7 @@ describe('专业调整页 [REQ-24] [REQ-25] [AC-30] [AC-31] [AC-34]（tasks.md T
     await flushPromises();
 
     await wrapper.get('[data-test="adopt-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-review-button"]').trigger('click');
     await flushPromises();
 
     const error = wrapper.get('[data-test="review-error"]').text();
@@ -345,5 +386,79 @@ describe('专业调整页 [REQ-24] [REQ-25] [AC-30] [AC-31] [AC-34]（tasks.md T
     expect(error).toContain('服务暂不可用');
     expect(error).toContain('AI 服务暂不可用');
     expect(wrapper.find('[data-test="gen-result"]').exists()).toBe(false);
+  });
+
+  it('原型 filterRecommendations 建议筛选：按建议范围页签前端过滤建议清单（原型 rec-tab）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-test="suggestion-card"]')).toHaveLength(3);
+    const tabs = wrapper.findAll('[data-test="filter-tab"]');
+    await tabs[2].trigger('click');
+    const cards = wrapper.findAll('[data-test="suggestion-card"]');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].get('[data-test="suggestion-range"]').text()).toContain('课程内容');
+    expect(wrapper.get('[data-test="visible-count"]').text()).toContain('1 / 3');
+
+    await tabs[0].trigger('click');
+    expect(wrapper.findAll('[data-test="suggestion-card"]')).toHaveLength(3);
+    expect(wrapper.get('[data-test="visible-count"]').text()).toContain('3 / 3');
+  });
+
+  it('原型 toggleEvidence 展开/收起依据：切换建议数据依据与影响分析区块（原型 evidence-rec）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    const card = wrapper.get('[data-test="suggestion-card"]');
+    expect(card.find('[data-test="evidence-panel"]').exists()).toBe(false);
+    expect(card.get('[data-test="evidence-toggle"]').text()).toBe('查看依据');
+
+    await card.get('[data-test="evidence-toggle"]').trigger('click');
+    expect(card.get('[data-test="evidence-panel"]').text()).toContain('数据依据与影响分析');
+    expect(card.get('[data-test="evidence-toggle"]').text()).toBe('收起依据');
+
+    await card.get('[data-test="evidence-toggle"]').trigger('click');
+    expect(card.find('[data-test="evidence-panel"]').exists()).toBe(false);
+    expect(card.get('[data-test="evidence-toggle"]').text()).toBe('查看依据');
+  });
+
+  it('原型 acceptRecommendation 采纳建议：reviewMajorSuggestion 真实提交生效并以原型文案反馈（spec.md#REQ-25）', async () => {
+    listSuggestionsMock.mockResolvedValue(listView([suggestion({ id: '11' })]));
+    reviewMock.mockResolvedValue(
+      suggestion({ id: '11', status: 'EFFECTIVE', version: 2, reviewedBy: 'u-owner-1', reviewedAt: '2026-12-05T10:00:00' }),
+    );
+    const wrapper = mountView();
+    await flushPromises();
+
+    await wrapper.get('[data-test="adopt-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-review-button"]').trigger('click');
+    await flushPromises();
+
+    expect(reviewMock).toHaveBeenCalledWith('11', { decision: '采纳', comment: null, version: 1 });
+    expect(wrapper.get('[data-test="suggestion-status"]').text()).toContain('已生效');
+    expect(useToast().message.value).toBe('建议已采纳，已同步至培养方案修订任务');
+  });
+
+  it('原型 openGenerateModal/closeGenerateModal 生成弹窗：生成新建议打开、取消关闭（原型 generateModal）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.get('[data-test="generate-modal"]').attributes('aria-hidden')).toBe('true');
+    await wrapper.get('[data-test="open-generate-button"]').trigger('click');
+    expect(wrapper.get('[data-test="generate-modal"]').attributes('aria-hidden')).toBe('false');
+    await wrapper.get('[data-test="cancel-generate-button"]').trigger('click');
+    expect(wrapper.get('[data-test="generate-modal"]').attributes('aria-hidden')).toBe('true');
+  });
+
+  it('原型演示性操作（导出清单/加载全部）：useToast 原型文案反馈，不伪造导出（原型 showToast）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    const toast = useToast();
+
+    await wrapper.get('[data-test="export-list-button"]').trigger('click');
+    expect(toast.message.value).toBe('建议清单导出任务已创建');
+
+    await wrapper.get('[data-test="load-all-button"]').trigger('click');
+    expect(toast.message.value).toBe('已加载全部建议清单');
   });
 });

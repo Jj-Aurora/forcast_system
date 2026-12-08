@@ -1,26 +1,30 @@
-// Implements: [REQ-05] [REQ-08] [AC-05] [AC-07] [AC-44] [AC-40] 数据导入页（人工确认）组件测试（tasks.md T303，测试先行）
+// Implements: [REQ-05] [REQ-08] [AC-05] [AC-07] [AC-08] [AC-40] [AC-41] [AC-44]
+// SCR-05 字段映射与人工确认（PD-07 向导步骤条）组件测试（tasks.md T303，测试先行）
 // 来源：spec.md#AC-07（缓存优先展示、人工选择系统字段并保存、五匹配方式/三处理状态词表、未匹配字段不被静默忽略）、
 // spec.md#AC-44（无可用映射缓存且 AI 预映射失败→显式暴露诊断、允许转人工全量映射）、
 // spec.md#AC-40（待处理 2 小时未确认超时删除→提示重新导入）、spec.md#AC-05（解析完成后任务进入待处理并返回人工确认所需数据）、
-// spec.md#REQ-05（人工确认后转为已处理）、plan.md#3.1（每个异步区块独立 loading/error/empty）。
+// spec.md#AC-08/AC-41（提交确认后同步校验+判重：废弃/缺失/重复标记，STATE-11/12）、
+// spec.md#REQ-05（人工确认后转为已处理）、prototype-plan.md PD-07（向导步骤条 表头映射→记录确认→校验结果、提交前二次确认）、
+// plan.md#3.1（每个异步区块独立 loading/error/empty）。
 // 组件测试 mock Client 层（importClient），不发真实请求（tasks.md §1.4 测试与被测文件同名）。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import taskSampleJson from '../../../../contracts/import-task-view.sample.json';
-import { ApiError } from '../../types/api';
-import type { ImportMappingItem, ImportTaskView } from '../../types/import';
-import { confirmImportTask, getImportTask } from '../../services/importClient';
+import { ApiError, type RatioValue } from '../../types/api';
+import type { ImportMappingItem, ImportResultView, ImportTaskView } from '../../types/import';
+import { confirmImportTask, getImportResult, getImportTask } from '../../services/importClient';
 import { useImportStore } from '../../stores/importStore';
 import ImportConfirmView from './ImportConfirmView.vue';
 
 vi.mock('../../services/importClient', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/importClient')>();
-  return { ...actual, getImportTask: vi.fn(), confirmImportTask: vi.fn() };
+  return { ...actual, getImportTask: vi.fn(), confirmImportTask: vi.fn(), getImportResult: vi.fn() };
 });
 
 const getImportTaskMock = vi.mocked(getImportTask);
 const confirmImportTaskMock = vi.mocked(confirmImportTask);
+const getImportResultMock = vi.mocked(getImportResult);
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -45,6 +49,43 @@ function mappingItem(overrides: Partial<ImportMappingItem> & Pick<ImportMappingI
   };
 }
 
+function ratio(numerator: number, denominator: number): RatioValue {
+  return { numerator, denominator, value: `${((numerator / denominator) * 100).toFixed(2)}%`, available: true };
+}
+
+/** 校验结果（STATE-11/12）：废弃（公司缺失/薪资为负）、缺失标记（薪资）、判重重复标记 */
+function validationResult(): ImportResultView {
+  return {
+    task: taskFixture(),
+    counts: { raw: 5, valid: 2, duplicate: 1, discarded: 2, softwareRelated: 1 },
+    rates: {
+      valid: ratio(2, 5),
+      duplicate: ratio(1, 5),
+      discarded: ratio(2, 5),
+      softwareImport: ratio(1, 2),
+      aiTaggingSuccess: { numerator: 0, denominator: 0, value: null, available: false },
+    },
+    jobs: {
+      items: [
+        { rawRecordId: '9001', enterpriseName: '星桥科技有限公司', jobName: 'Java开发工程师', status: 'VALID', diagnostic: null },
+        { rawRecordId: '9003', enterpriseName: '云帆数据有限公司', jobName: '数据分析工程师', status: 'VALID', diagnostic: '薪资' },
+        {
+          rawRecordId: '9006',
+          enterpriseName: '星桥科技有限公司',
+          jobName: 'Java开发工程师',
+          status: 'DUPLICATE',
+          diagnostic: '判重命中：与记录 9001 公司名称与岗位名称清洗后一致、发布时间相同；后出现者标记重复，原始记录保留，不进入统计与 AI 分析',
+        },
+        { rawRecordId: '9008', enterpriseName: '', jobName: '数据分析师', status: 'DISCARDED', diagnostic: '公司名称缺失' },
+        { rawRecordId: '9010', enterpriseName: '恒晟物流有限公司', jobName: '运维工程师', status: 'DISCARDED', diagnostic: '薪资为负' },
+      ],
+      page: 1,
+      size: 50,
+      total: 5,
+    },
+  };
+}
+
 let pinia: Pinia;
 
 function mountView(): VueWrapper {
@@ -54,15 +95,22 @@ function mountView(): VueWrapper {
   return mount(ImportConfirmView, { global: { plugins: [pinia] } });
 }
 
+/** 走完向导到步骤三（校验结果/提交） */
+async function gotoSubmitStep(wrapper: VueWrapper): Promise<void> {
+  await wrapper.get('[data-test="next-step"]').trigger('click');
+  await wrapper.get('[data-test="next-step"]').trigger('click');
+}
+
 describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.md T303/T304）', () => {
   beforeEach(() => {
     getImportTaskMock.mockReset();
     confirmImportTaskMock.mockReset();
+    getImportResultMock.mockReset();
     window.localStorage.clear();
     setActivePinia(createPinia());
   });
 
-  it('AC-07 [REQ-05] 人工确认数据展示：任务编码、表头、首行、待确认记录摘要与预匹配结果（spec.md#AC-07）', async () => {
+  it('AC-07 [REQ-05] 人工确认数据展示：任务编码、表头、预匹配结果与待确认记录摘要（spec.md#AC-07）', async () => {
     getImportTaskMock.mockResolvedValue(
       taskFixture((task) => {
         // 预匹配结果覆盖五匹配方式与三处理状态词表（spec.md 术语表“导入字段映射”）
@@ -79,10 +127,7 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
     expect(section).toContain('任务编码：IMP20261201000000001');
     expect(section).toContain('文件名：2026届软件工程岗位.csv');
     expect(section).toContain('导入状态：待处理');
-    expect(section).toContain('待确认记录摘要：共 3421 条原始招聘记录');
     expect(wrapper.findAll('[data-test="header-item"]')).toHaveLength(5);
-    expect(section).toContain('示例科技有限公司');
-    expect(section).toContain('Java开发工程师');
     expect(wrapper.findAll('[data-test="mapping-row"]')).toHaveLength(6);
     // 五匹配方式词表（缓存匹配/完全匹配/字典匹配/AI 语义匹配/人工匹配）与三处理状态词表（待确认/已确认/未映射）
     for (const label of ['缓存匹配', '完全匹配', '字典匹配', 'AI 语义匹配', '人工匹配']) {
@@ -90,6 +135,13 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
     }
     expect(section).toContain('待确认');
     expect(section).toContain('未映射');
+
+    // 步骤二：记录确认（首行、摘要可见）
+    await wrapper.get('[data-test="next-step"]').trigger('click');
+    const records = wrapper.get('[data-test="step-records"]').text();
+    expect(records).toContain('待确认记录摘要：共 3421 条原始招聘记录');
+    expect(records).toContain('示例科技有限公司');
+    expect(records).toContain('Java开发工程师');
   });
 
   it('AC-07 [REQ-05] 缓存优先展示：缓存匹配结果优先呈现并保留缓存匹配标注（spec.md#AC-07）', async () => {
@@ -121,7 +173,7 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
     expect((unmappedRow!.get('[data-test="mapping-select"]').element as HTMLSelectElement).value).toBe('');
   });
 
-  it('AC-07 [REQ-05] 人工选择系统字段并保存：修正与人工选择按人工匹配提交，未映射行保留提交（spec.md#AC-07）', async () => {
+  it('AC-07 [REQ-05] 人工选择系统字段并保存：逐项确认/修正按人工匹配提交，未映射行保留提交（spec.md#AC-07）', async () => {
     getImportTaskMock.mockResolvedValue(
       taskFixture((task) => {
         task.confirmation = {
@@ -139,16 +191,21 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
       }),
     );
     confirmImportTaskMock.mockResolvedValue({ importStatus: 'PROCESSED' });
+    getImportResultMock.mockResolvedValue(validationResult());
     const wrapper = mountView();
     await flushPromises();
 
     const rows = wrapper.findAll('[data-test="mapping-row"]');
-    // 修正既有映射（人工选择系统字段）
+    // 修正既有映射（人工选择系统字段）→ 人工匹配/已确认实时可见
     await rows[0].get('[data-test="mapping-select"]').setValue('industry');
+    expect(rows[0].get('[data-test="mapping-method"]').text()).toContain('人工匹配');
+    expect(rows[0].get('[data-test="mapping-status"]').text()).toContain('已确认');
     // 为未映射字段人工选择系统字段并保存
     await rows[2].get('[data-test="mapping-select"]').setValue('city');
 
+    await gotoSubmitStep(wrapper);
     await wrapper.get('[data-test="confirm-submit"]').trigger('click');
+    await wrapper.get('[data-test="submit-confirm-yes"]').trigger('click');
     await flushPromises();
 
     expect(confirmImportTaskMock).toHaveBeenCalledWith('10086', {
@@ -184,6 +241,7 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
       }),
     );
     confirmImportTaskMock.mockResolvedValue({ importStatus: 'PROCESSED' });
+    getImportResultMock.mockResolvedValue(validationResult());
     const wrapper = mountView();
     await flushPromises();
 
@@ -203,7 +261,9 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
     await rows[0].get('[data-test="mapping-select"]').setValue('company_name');
     await rows[1].get('[data-test="mapping-select"]').setValue('position_name');
 
+    await gotoSubmitStep(wrapper);
     await wrapper.get('[data-test="confirm-submit"]').trigger('click');
+    await wrapper.get('[data-test="submit-confirm-yes"]').trigger('click');
     await flushPromises();
 
     // 人工全量映射结果以人工匹配保存（spec.md 术语表“导入字段映射”）
@@ -247,17 +307,20 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
   it('AC-05 [REQ-05] 提交人工确认成功：任务转为已处理并提示自动进入分析（spec.md#REQ-05）', async () => {
     getImportTaskMock.mockResolvedValue(taskFixture());
     confirmImportTaskMock.mockResolvedValue({ importStatus: 'PROCESSED' });
+    getImportResultMock.mockResolvedValue(validationResult());
     const wrapper = mountView();
     await flushPromises();
 
+    await gotoSubmitStep(wrapper);
     await wrapper.get('[data-test="confirm-submit"]').trigger('click');
+    await wrapper.get('[data-test="submit-confirm-yes"]').trigger('click');
     await flushPromises();
 
     expect(confirmImportTaskMock).toHaveBeenCalledWith('10086', expect.objectContaining({ version: 1 }));
     expect(wrapper.get('[data-test="confirm-success"]').text()).toContain('已处理');
   });
 
-  it('AC-05 [REQ-05] 提交失败显式暴露（禁吞错）：版本冲突 409 不伪装成功', async () => {
+  it('AC-05 [REQ-05] 提交失败显式暴露原因与恢复方式（禁吞错）：版本冲突 409 不伪装成功', async () => {
     getImportTaskMock.mockResolvedValue(taskFixture());
     confirmImportTaskMock.mockRejectedValue(
       new ApiError({ code: 'CONFLICT', message: '导入任务已被其他操作更新，请刷新后重试', requestId: 'req-409', service: 'data-service' }, 409, 'CONFLICT'),
@@ -265,10 +328,13 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
     const wrapper = mountView();
     await flushPromises();
 
+    await gotoSubmitStep(wrapper);
     await wrapper.get('[data-test="confirm-submit"]').trigger('click');
+    await wrapper.get('[data-test="submit-confirm-yes"]').trigger('click');
     await flushPromises();
 
     expect(wrapper.get('[data-test="confirm-error"]').text()).toContain('导入任务已被其他操作更新');
+    expect(wrapper.get('[data-test="confirm-error"]').text()).toContain('恢复方式');
     expect(wrapper.find('[data-test="confirm-success"]').exists()).toBe(false);
   });
 
@@ -290,5 +356,98 @@ describe('数据导入页-人工确认 [REQ-05] [AC-07] [AC-44] [AC-40]（tasks.
     await flushPromises();
     expect(wrapper.get('[data-test="confirm-empty"]').text()).toContain('暂无待确认数据');
     expect(wrapper.findAll('[data-test="mapping-row"]')).toHaveLength(0);
+  });
+});
+
+describe('人工确认向导 [PD-07]（表头映射→记录确认→校验结果）', () => {
+  beforeEach(() => {
+    getImportTaskMock.mockReset();
+    confirmImportTaskMock.mockReset();
+    getImportResultMock.mockReset();
+    window.localStorage.clear();
+    setActivePinia(createPinia());
+  });
+
+  it('PD-07 向导步骤条可键盘完成：三步可前后切换，当前步骤 aria-current 标注', async () => {
+    getImportTaskMock.mockResolvedValue(taskFixture());
+    const wrapper = mountView();
+    await flushPromises();
+
+    // 三个步骤按钮（原生 button，可键盘触发）
+    expect(wrapper.findAll('[data-test^="step-button-"]')).toHaveLength(3);
+    expect(wrapper.get('[data-test="step-button-1"]').attributes('aria-current')).toBe('step');
+    expect(wrapper.find('[data-test="step-mapping"]').exists()).toBe(true);
+    expect(wrapper.get('[data-test="prev-step"]').attributes('disabled')).toBeDefined();
+
+    await wrapper.get('[data-test="next-step"]').trigger('click');
+    expect(wrapper.get('[data-test="step-button-2"]').attributes('aria-current')).toBe('step');
+    expect(wrapper.find('[data-test="step-records"]').exists()).toBe(true);
+
+    await wrapper.get('[data-test="next-step"]').trigger('click');
+    expect(wrapper.get('[data-test="step-button-3"]').attributes('aria-current')).toBe('step');
+    expect(wrapper.find('[data-test="step-validation"]').exists()).toBe(true);
+    expect(wrapper.get('[data-test="next-step"]').attributes('disabled')).toBeDefined();
+
+    await wrapper.get('[data-test="prev-step"]').trigger('click');
+    expect(wrapper.find('[data-test="step-records"]').exists()).toBe(true);
+
+    // 步骤按钮直达
+    await wrapper.get('[data-test="step-button-1"]').trigger('click');
+    expect(wrapper.find('[data-test="step-mapping"]').exists()).toBe(true);
+  });
+
+  it('PD-07 提交前二次确认：可取消不生效，确认后才提交', async () => {
+    getImportTaskMock.mockResolvedValue(taskFixture());
+    confirmImportTaskMock.mockResolvedValue({ importStatus: 'PROCESSED' });
+    getImportResultMock.mockResolvedValue(validationResult());
+    const wrapper = mountView();
+    await flushPromises();
+    await gotoSubmitStep(wrapper);
+
+    // 二次确认（PD-07：生效类操作二次确认，可取消）
+    await wrapper.get('[data-test="confirm-submit"]').trigger('click');
+    expect(wrapper.get('[data-test="submit-confirm-text"]').text()).toContain('确认提交人工确认');
+    await wrapper.get('[data-test="submit-confirm-no"]').trigger('click');
+    expect(confirmImportTaskMock).not.toHaveBeenCalled();
+
+    await wrapper.get('[data-test="confirm-submit"]').trigger('click');
+    await wrapper.get('[data-test="submit-confirm-yes"]').trigger('click');
+    await flushPromises();
+    expect(confirmImportTaskMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC-08/AC-41 [REQ-05] 校验结果：废弃/缺失/重复标记与保留说明可见（STATE-11/12）', async () => {
+    getImportTaskMock.mockResolvedValue(taskFixture());
+    confirmImportTaskMock.mockResolvedValue({ importStatus: 'PROCESSED' });
+    getImportResultMock.mockResolvedValue(validationResult());
+    const wrapper = mountView();
+    await flushPromises();
+    await gotoSubmitStep(wrapper);
+    await wrapper.get('[data-test="confirm-submit"]').trigger('click');
+    await wrapper.get('[data-test="submit-confirm-yes"]').trigger('click');
+    await flushPromises();
+
+    // 提交后按页读取校验结果（同步校验+判重）
+    expect(getImportResultMock).toHaveBeenCalledWith('10086', { page: 1, size: 50 });
+
+    const counts = wrapper.get('[data-test="validation-counts"]').text();
+    expect(counts).toContain('原始记录数：5');
+    expect(counts).toContain('重复记录数：1');
+    expect(counts).toContain('废弃记录数：2');
+
+    // STATE-11 / AC-41：废弃标记（公司/岗位缺失、格式错误、薪资异常）+ 保留 90 天
+    const discarded = wrapper.get('[data-test="discarded-detail"]').text();
+    expect(discarded).toContain('保留 90 天');
+    expect(discarded).toContain('公司名称缺失');
+    expect(discarded).toContain('薪资为负');
+
+    // STATE-11：缺失标记（薪资/发布时间缺失）等待异步分析
+    const missing = wrapper.get('[data-test="missing-detail"]').text();
+    expect(missing).toContain('缺失标记：薪资');
+
+    // STATE-12 / AC-08：后出现者标重复、原始保留、不入统计与分析
+    const duplicate = wrapper.get('[data-test="duplicate-detail"]').text();
+    expect(duplicate).toContain('后出现者标记重复');
+    expect(duplicate).toContain('不进入统计和 AI 分析');
   });
 });

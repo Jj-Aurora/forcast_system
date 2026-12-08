@@ -229,8 +229,8 @@ export async function getModelUsage(): Promise<ModelUsage> {
   return toModelUsage(raw);
 }
 
-// Implements: [REQ-31] [AC-51] 仅系统管理员可查看模型用量；其他角色按角色禁用入口/显式无权限
-// （plan.md#3.1 前端入口门仅改善体验，网关与业务服务为最终权限边界）
+// Implements: [REQ-31] [AC-51] 模型用量仅系统管理员/超级管理员可查看；其他角色按角色禁用入口/显式无权限
+// （spec.md#用户与角色：超级管理员不受角色功能划分限制；plan.md#3.1 前端入口门仅改善体验，网关与业务服务为最终权限边界）
 export function canViewModelUsage(roles: readonly Role[]): boolean {
-  return roles.includes('SYSTEM_ADMIN');
+  return roles.includes('SYSTEM_ADMIN') || roles.includes('SUPER_ADMIN');
 }

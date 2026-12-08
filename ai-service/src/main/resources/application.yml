@@ -1,10 +1,16 @@
 # Implements: [ARCH-ADR-02] tasks.md T008 — plan.md#4.2 公共非敏感默认值、Nacos Discovery 接入
+# Implements: [ARCH-ADR-01] tasks.md T150 — plan.md#3.4 提示词存储（用户裁决 2026-12-07）
 server:
   port: 8083
 
 spring:
   application:
     name: ai-service
+  config:
+    # plan.md#3.4 提示词存储：7 个 AI 提示词唯一来源 = Nacos 配置中心（dataId ai-service.yaml / DEFAULT_GROUP / ai.prompts.*）
+    # 非 optional 导入：配置缺失或 Nacos 不可用 → 启动失败显式，不保留本地全文默认值（plan.md#3.4、constitution.md#6）
+    import:
+      - nacos:ai-service.yaml
   cloud:
     nacos:
       discovery:
@@ -12,6 +18,11 @@ spring:
         server-addr: ${NACOS_SERVER_ADDR:http://127.0.0.1:8848/nacos}
         # 失败显式：Nacos 不可用时启动失败，不回退固定地址直连（plan.md#1.1）
         fail-fast: true
+      config:
+        # plan.md#4.2：Nacos Config 默认地址，可用环境变量覆盖（仅承载 AI 提示词）
+        # 注意：server-addr 不得含 /nacos 上下文路径——SCA configdata 解析器用 server-addr + "/" + dataId
+        # 构造 URI 且 dataId 不允许含 "/"；上下文路径由 nacos-client 默认 "nacos" 自行拼接
+        server-addr: ${NACOS_CONFIG_SERVER_ADDR:http://127.0.0.1:8848}
 
 # plan.md#4.2 AI：仅 AI 服务持有供应商 URL、API Key、模型名和超时；密钥经环境变量注入，不入版本库
 ai:

@@ -43,6 +43,7 @@ export interface AuthFailureActions {
 const defaultAuthFailureActions: AuthFailureActions = {
   clearAuthState: () => {
     window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
   },
   navigateToLogin: (path: string) => {
     window.location.assign(path);
@@ -83,7 +84,8 @@ function buildUrl(req: ApiRequest): string {
 function buildInit(req: ApiRequest): RequestInit {
   const headers: Record<string, string> = { Accept: req.accept ?? 'application/json' };
   // 登录令牌随请求携带（spec.md 术语表“登录令牌”）；头名以网关 TokenValidationFilter 读取的 Authorization: Bearer 为准 [REQ-01]
-  const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
+  // 「记住我」未勾选时令牌存 sessionStorage（原型 login.html），读取按 localStorage ?? sessionStorage 回退
+  const token = window.localStorage.getItem(AUTH_TOKEN_KEY) ?? window.sessionStorage.getItem(AUTH_TOKEN_KEY);
   if (token !== null) headers['Authorization'] = `Bearer ${token}`;
   let body: BodyInit | undefined;
   if (req.rawBody !== undefined) {

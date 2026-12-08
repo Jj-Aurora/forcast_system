@@ -14,6 +14,7 @@ import com.jLu.dto.MarkedCompany;
 import com.jLu.exception.DownstreamServiceException;
 import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.support.SyntheticAiPrompts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -73,7 +74,7 @@ class EnterpriseMarkingAiControllerTest {
     @BeforeEach
     void setup() {
         adapter = mock(ModelProviderAdapter.class);
-        controller = new EnterpriseMarkingAiController(adapter);
+        controller = new EnterpriseMarkingAiController(adapter, SyntheticAiPrompts.properties());
     }
 
     // ================= Happy Path：是/否判定 + 数字型 aiFlag（AC-24/INV-04） =================

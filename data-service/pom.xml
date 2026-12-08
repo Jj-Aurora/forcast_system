@@ -45,6 +45,11 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
+        <!-- Feign 按服务名路由必需（No Feign Client for loadBalancing defined） -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
         <!-- XLSX（Excel 2007+）流式解析（plan.md#4.4 导入性能） -->
         <dependency>
             <groupId>org.apache.poi</groupId>

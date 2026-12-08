@@ -33,6 +33,7 @@ import {
   updateSystemConfig,
 } from '../../services/adminClient';
 import { useAuthStore } from '../../stores/authStore';
+import { useRoute } from 'vue-router';
 import AdminView from './AdminView.vue';
 
 vi.mock('../../services/adminClient', async (importOriginal) => {
@@ -51,6 +52,25 @@ vi.mock('../../services/adminClient', async (importOriginal) => {
   };
 });
 
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRoute: vi.fn(),
+}));
+
+// DemoFailureToggle 依赖 Mock 数据层装配（../mocks 含其他域 handler），组件测试以替身断言失败态开关放置
+vi.mock('../../components/DemoFailureToggle.vue', async () => {
+  const { defineComponent, h } = await import('vue');
+  return {
+    default: defineComponent({
+      props: { feature: { type: String, required: true }, label: { type: String, default: '' } },
+      setup(props: { feature: string; label: string }) {
+        return () =>
+          h('p', { 'data-test': 'demo-failure-toggle', 'data-feature': props.feature, 'data-label': props.label });
+      },
+    }),
+  };
+});
+
 const listUsersMock = vi.mocked(listUsers);
 const createUserMock = vi.mocked(createUser);
 const updateUserMock = vi.mocked(updateUser);
@@ -60,6 +80,7 @@ const getBackupSummaryMock = vi.mocked(getBackupSummary);
 const runBackupMock = vi.mocked(runBackup);
 const restoreBackupMock = vi.mocked(restoreBackup);
 const getModelUsageMock = vi.mocked(getModelUsage);
+const useRouteMock = vi.mocked(useRoute);
 
 // 类型契约唯一事实来源：contracts/model-usage.sample.json（ModelUsage）
 const modelUsageSample = modelUsageSampleJson as unknown as ModelUsage;
@@ -83,16 +104,21 @@ function backupTask(type: BackupTask['type'], overallStatus: string): BackupTask
   return { type, backupId: '77', overallStatus, results: backupResults };
 }
 
-function mountView(roles: Role[]): VueWrapper {
+function mountView(roles: Role[], options: { attachToBody?: boolean } = {}): VueWrapper {
   const pinia = createPinia();
   setActivePinia(pinia);
   useAuthStore().roles = [...roles];
-  return mount(AdminView, { global: { plugins: [pinia] } });
+  return mount(AdminView, {
+    // RouterLink 仅在标签体系 Tab 用于跳转独立治理页，组件测试以桩替身避免依赖真实路由实例
+    global: { plugins: [pinia], stubs: { RouterLink: true } },
+    ...(options.attachToBody === true ? { attachTo: document.body } : {}),
+  });
 }
 
 describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320）', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    useRouteMock.mockReturnValue({ path: '/admin' } as ReturnType<typeof useRoute>);
     listUsersMock.mockReset();
     createUserMock.mockReset();
     updateUserMock.mockReset();
@@ -191,8 +217,9 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     expect(summaryRows[2].text()).toContain('FAILED');
     expect(summaryRows[2].text()).toContain('磁盘空间不足');
 
-    // 手工触发备份：恢复结果逐服务显式展示，任一服务失败整体失败
+    // 手工触发备份：PD-07 二次确认后执行；结果逐服务显式展示，任一服务失败整体失败
     await wrapper.get('[data-test="run-backup-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-backup-button"]').trigger('click');
     await flushPromises();
 
     expect(runBackupMock).toHaveBeenCalledTimes(1);
@@ -201,9 +228,10 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     expect(backupRows).toHaveLength(3);
     expect(backupRows[2].text()).toContain('磁盘空间不足');
 
-    // 按备份号恢复：结果逐服务显式
+    // 按备份号恢复：PD-07 二次确认后执行；结果逐服务显式
     await wrapper.get('[data-test="restore-backup-id"]').setValue('77');
     await wrapper.get('[data-test="restore-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-restore-button"]').trigger('click');
     await flushPromises();
 
     expect(restoreBackupMock).toHaveBeenCalledWith('77');
@@ -222,6 +250,7 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     await flushPromises();
 
     await wrapper.get('[data-test="run-backup-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-backup-button"]').trigger('click');
     await flushPromises();
 
     let error = wrapper.get('[data-test="task-error"]').text();
@@ -231,6 +260,7 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
 
     await wrapper.get('[data-test="restore-backup-id"]').setValue('77');
     await wrapper.get('[data-test="restore-button"]').trigger('click');
+    await wrapper.get('[data-test="confirm-restore-button"]').trigger('click');
     await flushPromises();
 
     error = wrapper.get('[data-test="task-error"]').text();
@@ -333,5 +363,106 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     expect(error).toContain('无权限');
     expect(error).toContain('403');
     expect(error).toContain('审计员只读，禁止写操作');
+  });
+
+  it('PD-07 备份/恢复生效操作二次确认：说明后果、可键盘完成、可取消不落变更（AC-04）', async () => {
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+
+    await wrapper.get('[data-test="run-backup-button"]').trigger('click');
+    expect(wrapper.get('[data-test="backup-confirm-text"]').text()).toContain('确认执行备份');
+    expect(runBackupMock).not.toHaveBeenCalled();
+    // 二次确认可键盘完成：确认/取消均为原生按钮
+    expect(wrapper.get('[data-test="confirm-backup-button"]').element.tagName).toBe('BUTTON');
+    expect(wrapper.get('[data-test="cancel-action-button"]').element.tagName).toBe('BUTTON');
+
+    await wrapper.get('[data-test="cancel-action-button"]').trigger('click');
+    expect(runBackupMock).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test="backup-confirm-text"]').exists()).toBe(false);
+
+    // 恢复：备份号必填显式校验后再二次确认
+    await wrapper.get('[data-test="restore-button"]').trigger('click');
+    expect(wrapper.get('[data-test="task-error"]').text()).toContain('备份号必填');
+    await wrapper.get('[data-test="restore-backup-id"]').setValue('77');
+    await wrapper.get('[data-test="restore-button"]').trigger('click');
+    expect(wrapper.get('[data-test="restore-confirm-text"]').text()).toContain('77');
+    await wrapper.get('[data-test="cancel-action-button"]').trigger('click');
+    expect(restoreBackupMock).not.toHaveBeenCalled();
+  });
+
+  it('AC-51 模型用量区块自动滚动/聚焦：路由含 model-usage 时定位到模型用量区（spec.md#AC-51、SCR-18）', async () => {
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+    useRouteMock.mockReturnValue({ path: '/admin/model-usage' } as ReturnType<typeof useRoute>);
+    const wrapper = mountView(['SYSTEM_ADMIN'], { attachToBody: true });
+    await flushPromises();
+
+    expect(scrollSpy).toHaveBeenCalled();
+    expect(document.activeElement).toBe(wrapper.get('[data-test="model-usage-section"]').element);
+    wrapper.unmount();
+  });
+
+  it('AC-51 非 model-usage 路由不抢占焦点：仅模型用量入口定位到模型用量区（SCR-17）', async () => {
+    const wrapper = mountView(['SYSTEM_ADMIN'], { attachToBody: true });
+    await flushPromises();
+
+    expect(document.activeElement).not.toBe(wrapper.get('[data-test="model-usage-section"]').element);
+    wrapper.unmount();
+  });
+
+  it('STATE-23 失败态演示开关放置：备份恢复区 backup/restore、模型用量区 model-usage（AC-04、AC-51）', async () => {
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+
+    const toggles = wrapper.findAll('[data-test="demo-failure-toggle"]');
+    expect(toggles.map((item) => item.attributes('data-feature'))).toEqual(['backup', 'restore', 'model-usage']);
+    expect(toggles.map((item) => item.attributes('data-label'))).toEqual([
+      '模拟备份失败',
+      '模拟恢复失败',
+      '模拟用量获取失败',
+    ]);
+  });
+
+  it('超级管理员不受角色功能划分限制：可访问系统管理写操作与模型用量（spec.md#用户与角色）', async () => {
+    getModelUsageMock.mockResolvedValue(modelUsageSample);
+    const wrapper = mountView(['SUPER_ADMIN']);
+    await flushPromises();
+
+    // 不再被前端隐藏为只读：写操作入口与 Tab 栏均可见，且发起了列表加载
+    expect(wrapper.find('[data-test="admin-readonly-note"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="users-section"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="admin-tab-bar"]').exists()).toBe(true);
+    expect(listUsersMock).toHaveBeenCalled();
+    // 模型用量入口可见且可查询（AC-51 对超级管理员同样放行）
+    expect(wrapper.find('[data-test="model-usage-refresh-button"]').exists()).toBe(true);
+    await wrapper.get('[data-test="model-usage-refresh-button"]').trigger('click');
+    await flushPromises();
+    expect(getModelUsageMock).toHaveBeenCalled();
+  });
+
+  it('原型 4 Tab 切换：点击 Tab 切换可见面板，非激活面板的功能锚点仍在 DOM 中（admin.html switchAdminTab）', async () => {
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+    // v-show 通过内联 style display:none 切换可见性；直接断言 style 属性比 isVisible() 更确定
+    const hiddenStyle = (el: ReturnType<VueWrapper['get']>): string => el.attributes('style') || '';
+
+    // 默认激活「账号与角色」
+    expect(hiddenStyle(wrapper.get('[data-test="panel-accounts"]'))).not.toContain('display: none');
+    expect(hiddenStyle(wrapper.get('[data-test="panel-sources"]'))).toContain('display: none');
+    // 非激活面板内的功能锚点仍在 DOM（v-show 仅切换可见性），可被测试/深链访问
+    expect(wrapper.find('[data-test="configs-section"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="backup-section"]').exists()).toBe(true);
+
+    // 切换到「数据源配置」
+    await wrapper.get('[data-test="admin-tab-sources"]').trigger('click');
+    await flushPromises();
+    expect(hiddenStyle(wrapper.get('[data-test="panel-sources"]'))).not.toContain('display: none');
+    expect(hiddenStyle(wrapper.get('[data-test="panel-accounts"]'))).toContain('display: none');
+
+    // 切换到「AI 大模型配置」：模型用量区块可见
+    await wrapper.get('[data-test="admin-tab-models"]').trigger('click');
+    await flushPromises();
+    expect(hiddenStyle(wrapper.get('[data-test="panel-models"]'))).not.toContain('display: none');
+    expect(hiddenStyle(wrapper.get('[data-test="model-usage-section"]'))).not.toContain('display: none');
   });
 });

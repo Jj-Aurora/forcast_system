@@ -21,7 +21,7 @@
 
 ### 1.2 技术栈确认
 
-- 后端：Java 8、Spring Boot 2.7.18、Spring MVC、Spring Security 5.7.x、Spring Cloud 2021.0.x、Spring Cloud Gateway 3.1.x、Spring Cloud Alibaba 2021.0.x（Nacos 仅服务发现）、OpenFeign 3.1.x、MyBatis、Spring Data Redis（Lettuce）、MapStruct、Jackson、SLF4J/Logback、Maven。
+- 后端：Java 8、Spring Boot 2.7.18、Spring MVC、Spring Security 5.7.x、Spring Cloud 2021.0.x、Spring Cloud Gateway 3.1.x、Spring Cloud Alibaba 2021.0.x（Nacos 服务发现 + AI 提示词配置中心，用户裁决 2026-12-07）、OpenFeign 3.1.x、MyBatis、Spring Data Redis（Lettuce）、MapStruct、Jackson、SLF4J/Logback、Maven。
 - 测试：JUnit 5、Mockito、Testcontainers MySQL/Redis、WireMock/MockWebServer、Apache POI（Java 8 兼容版本）。
 - 前端：Vue 3、TypeScript、Vite、Vue Router、Pinia、统一 API Client、ECharts / AntV G2（仅展示）、Vitest + Vue Test Utils、Playwright（E2E）。
 - 数据库与缓存：MySQL 8.0，独立 schema：`user_db` / `data_db` / `course_db`，连接驱动 `com.mysql.cj.jdbc.Driver`，开发用户名 `root`，密码经环境变量 `MYSQL_PASSWORD` 注入（值不入文档与版本库，plan.md §4.2）；Redis（单实例共用，键前缀按服务隔离：`user:token:` / `data:mapping:` / `dash:` / `lock:`，plan.md §4.2）。
@@ -255,6 +255,11 @@
 > ⑧ T145/T146：§3.4 调用方客户端逐一覆盖（含 cache/invalidate）；异常含服务名+requestId；Retryer 显式不重试；**遗留缺口待裁决**：field-mappings 请求形状（data-service 裸 headers 数组 vs ai-service FieldMappingRequest{databaseFields,headers}）不一致，待"标准系统字段词表"接入后裁决；tag-mappings 缺共享样例（建议补 internal-ai-tag-mappings.sample.json）；audit/logs 与 backups 行的调用方在 user-service，未在本批两模块覆盖。
 > ⑨ T148/T149：ModelUsage 8 字段实时透传不落库不缓存（WireMock 请求数断言）；仅 SYSTEM_ADMIN 可查，其他角色 403/未登录 401；超时/上游失败/结构非法→503 显式不伪造数值；Token Plan Base URL/Key 仅环境变量注入。
 > ⑩ 修复回归一处：T145/T146 批次改 course-service `application.yml` 时将 datasource/cloud.nacos 误吞入 feign 层级，NacosRegistrationTest 暴露（user-service 203→204），已修复并三模块复验全绿。
+
+- [x] T150 [ARCH-ADR-01] [ARCH-ADR-02] [Phase 3] [Size: M] 编写并实现 AI 提示词迁入 Nacos 配置中心（用户裁决 2026-12-07）：7 个提示词（字段预映射/技能抽取/标签映射/岗位分类/AI 协同判定/软数智云企业判定/调整建议）以 Nacos 为**唯一来源**（dataId `ai-service.yaml`、group `DEFAULT_GROUP`、type yaml、键 `ai.prompts.*`），ai-service 移除硬编码提示词常量（含 `ModelPrompts` 孤儿类，删除前 Grep 确认无引用）与本地全文默认值；缺键或 Nacos 不可用启动失败显式；启动期校验 7 键非空且含 `{dynamicJson}`/`{JSON}` 占位符；发布值与 plan.md §3.4 契约原文逐字一致并读回比对。 依赖：T149。 文件：`ai-service/pom.xml`、`ai-service/src/main/resources/application.yml`、`ai-service/src/main/java/com/jLu/config/AiPromptProperties.java`、5 个 AI Controller、对应测试。 验证：`mvn -pl ai-service test` 全绿（基线 158）；Nacos Open API 发布后 GET 读回比对一致；启动绑定验证（缺环境则如实报告验证边界）。 完成判据：plan.md §3.4「提示词存储（用户裁决 2026-12-07）」逐项对齐，提示词单一来源为 Nacos。 来源：`plan.md#3.4 提示词存储（用户裁决 2026-12-07）`、`AGENTS.md#5`、`constitution.md#6`
+
+> **完成备注（T150，2026-12-07）**：
+> ⑪ **用户裁决（2026-12-07）**：全部 7 个 AI 提示词迁入 Nacos 配置中心、Nacos 唯一来源（缺键/Nacos 不可用→启动失败显式，不留本地全文默认值）；推翻「Nacos 仅服务发现、不做配置中心」（2026-11-26）就本范围的裁决，已按 AGENTS.md 文档先行同步 plan.md §1.1/§1.2/§3.4/§4.2/§6.3/§6.4；发布方式=本地 Nacos（127.0.0.1:8848）Open API 写入。
 
 ### Phase 4：前端 API 接入层与 Mock（承接 M1/M2 前端联调准备）
 

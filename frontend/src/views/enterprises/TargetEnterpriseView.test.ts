@@ -2,7 +2,8 @@
 // 来源：spec.md#REQ-10/AC-15（目标企业清单手工或 Excel 维护，保存生效并保留审计记录；清单为空显式空态）、
 // spec.md#AC-24/INV-04（软数智云标记自动生效，系统不提供人工修正入口——负向断言：查询/展示之外无修改归属的交互入口）、
 // spec.md#REQ-20（软数智云标记是/否判定，未判定不置值）、plan.md#3.3（/enterprises/targets/imports 保存结果与逐行失败明细显式返回）、
-// plan.md#3.1（各区块独立 loading/error/empty）、plan.md#3.7（409 版本冲突显式提示不覆盖）。
+// plan.md#3.1（各区块独立 loading/error/empty）、plan.md#3.7（409 版本冲突显式提示不覆盖）、
+// prototype-plan.md §5 STATE-20（清单为空明示）、§8 PD-07（删除为破坏性操作二次确认）。
 // 组件测试 mock Client 层（targetEnterpriseClient），不发真实请求（tasks.md §1.4 测试与被测文件同名）。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -108,16 +109,60 @@ describe('目标企业清单页 [REQ-19] [AC-24] [AC-46]（tasks.md T311/T312）
     await flushPromises();
 
     expect(createTargetEnterpriseMock).toHaveBeenCalledWith({ enterpriseName: '丁公司' });
-    // 保存生效并保留审计记录（spec.md#REQ-10/AC-15）
+    // 保存生效并保留审计记录（spec.md#REQ-10/AC-15）；状态消息以 aria-live 通告（PD-04）
     expect(wrapper.get('[data-test="create-success"]').text()).toContain('审计');
+    expect(wrapper.get('[data-test="create-success"]').attributes('aria-live')).toBe('polite');
     expect(listTargetEnterprisesMock).toHaveBeenCalledTimes(2);
 
     await wrapper.findAll('[data-test="delete-button"]')[0].trigger('click');
     await flushPromises();
 
+    // 删除为破坏性操作 → PD-07 二次确认后才执行
+    expect(wrapper.get('[data-test="delete-confirm"]').text()).toContain('破坏性操作');
+    expect(deleteTargetEnterpriseMock).not.toHaveBeenCalled();
+    await wrapper.get('[data-test="delete-confirm-button"]').trigger('click');
+    await flushPromises();
+
     // 删除带版本防覆盖（plan.md#3.3 DELETE /enterprises/targets/{id}：版本），并留审计
     expect(deleteTargetEnterpriseMock).toHaveBeenCalledWith('1', 'v1');
     expect(wrapper.get('[data-test="delete-success"]').text()).toContain('审计');
+  });
+
+  it('AC-15 删除二次确认（PD-07）：确认前不删除、取消可键盘完成（spec.md#AC-15）', async () => {
+    deleteTargetEnterpriseMock.mockResolvedValue(undefined);
+    const wrapper = mountView();
+    await flushPromises();
+
+    await wrapper.findAll('[data-test="delete-button"]')[0].trigger('click');
+    await flushPromises();
+
+    // 二次确认可键盘完成：原生 button[type=button]（PD-04）
+    for (const name of ['delete-confirm-button', 'delete-cancel-button']) {
+      const button = wrapper.get(`[data-test="${name}"]`);
+      expect(button.element.tagName).toBe('BUTTON');
+      expect(button.attributes('type')).toBe('button');
+    }
+
+    // 取消不删除
+    await wrapper.get('[data-test="delete-cancel-button"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-test="delete-confirm"]').exists()).toBe(false);
+    expect(deleteTargetEnterpriseMock).not.toHaveBeenCalled();
+    expect(wrapper.findAll('[data-test="target-row"]')).toHaveLength(3);
+  });
+
+  it('AC-15 清单为空明示（STATE-20）：清单为空显示「暂无覆盖率」（spec.md#AC-15）', async () => {
+    listTargetEnterprisesMock.mockResolvedValue([]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    const empty = wrapper.get('[data-test="targets-empty"]');
+    expect(empty.text()).toContain('暂无目标企业');
+    // FLOW-09：清单为空 → 看板覆盖率「暂无覆盖率」明示
+    expect(empty.text()).toContain('暂无覆盖率');
+    expect(wrapper.findAll('[data-test="target-row"]')).toHaveLength(0);
+    // 唯一 h1（prototype-plan.md §7.2 PD-04）
+    expect(wrapper.findAll('h1')).toHaveLength(1);
   });
 
   it('AC-15 Excel 导入结果显式展示（tasks.md T312 完成判据）：保存结果与逐行失败明细', async () => {
@@ -197,6 +242,7 @@ describe('目标企业清单页 [REQ-19] [AC-24] [AC-46]（tasks.md T311/T312）
     await flushPromises();
 
     await wrapper.findAll('[data-test="delete-button"]')[0].trigger('click');
+    await wrapper.get('[data-test="delete-confirm-button"]').trigger('click');
     await flushPromises();
 
     const error = wrapper.get('[data-test="delete-error"]').text();

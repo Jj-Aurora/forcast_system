@@ -1,5 +1,6 @@
 // Implements: [REQ-01] [AC-01] [AC-02] authStore（tasks.md T205，来源 spec.md#REQ-01、plan.md#3.1 Store 边界、plan.md#3.7 异常拦截）
-// 登录令牌/角色持久化：localStorage（AUTH_TOKEN_KEY 与 httpClient 401 清理共用同一键）。
+// 登录令牌/角色持久化（原型 login.html「记住我」，差异裁决⑨）：勾选存 localStorage、未勾选存 sessionStorage，
+// 读取按 localStorage ?? sessionStorage 回退（AUTH_TOKEN_KEY 与 httpClient 401 清理共用同一键）。
 import { defineStore } from 'pinia';
 import {
   getCurrentUser,
@@ -14,8 +15,18 @@ import router from '../router';
 
 const ROLES_KEY = 'authRoles';
 
+/** 「记住我」勾选持久化 localStorage（长期），未勾选持久化 sessionStorage（会话级） */
+function storageFor(remember: boolean): Storage {
+  return remember ? window.localStorage : window.sessionStorage;
+}
+
+/** 读取回退：localStorage ?? sessionStorage */
+function storedItem(key: string): string | null {
+  return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key);
+}
+
 function loadRoles(): Role[] {
-  const raw = window.localStorage.getItem(ROLES_KEY);
+  const raw = storedItem(ROLES_KEY);
   return raw === null ? [] : (JSON.parse(raw) as Role[]);
 }
 
@@ -26,7 +37,7 @@ function toUserMessage(error: unknown): string {
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    token: window.localStorage.getItem(AUTH_TOKEN_KEY),
+    token: storedItem(AUTH_TOKEN_KEY),
     roles: loadRoles(),
     user: null as CurrentUserView | null,
     errorMessage: '',
@@ -35,15 +46,21 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state): boolean => state.token !== null,
   },
   actions: {
-    // Implements: [REQ-01] [AC-01] 登录成功存登录令牌/角色（spec.md#REQ-01 提交登录信息 → 验证 → 进入角色对应功能）
-    async login(username: string, password: string): Promise<void> {
+    // Implements: [REQ-01] [AC-01] 登录成功存登录令牌/角色（spec.md#REQ-01 提交登录信息 → 验证 → 进入角色对应功能）；
+    // remember 控制持久化位置（原型 login.html「记住我」，差异裁决⑨），默认勾选语义不变
+    async login(username: string, password: string, remember = true): Promise<void> {
       this.errorMessage = '';
       try {
         const result = await loginRequest({ username, password });
         this.token = result.token;
         this.roles = result.roles;
-        window.localStorage.setItem(AUTH_TOKEN_KEY, result.token);
-        window.localStorage.setItem(ROLES_KEY, JSON.stringify(result.roles));
+        // 另一存储不留旧令牌/角色，避免回退读取命中过期会话
+        const other = storageFor(!remember);
+        other.removeItem(AUTH_TOKEN_KEY);
+        other.removeItem(ROLES_KEY);
+        const storage = storageFor(remember);
+        storage.setItem(AUTH_TOKEN_KEY, result.token);
+        storage.setItem(ROLES_KEY, JSON.stringify(result.roles));
       } catch (error) {
         // AC-02 登录失败明确提示，不进入系统
         this.clearAuthState();
@@ -72,7 +89,8 @@ export const useAuthStore = defineStore('auth', {
         const user = await getCurrentUser();
         this.user = user;
         this.roles = user.roles;
-        window.localStorage.setItem(ROLES_KEY, JSON.stringify(user.roles));
+        // 角色与登录令牌同处持久化，保持回退读取一致（原型「记住我」）
+        storageFor(window.localStorage.getItem(AUTH_TOKEN_KEY) !== null).setItem(ROLES_KEY, JSON.stringify(user.roles));
       } catch (error) {
         // 令牌失效：httpClient 401 已清态并跳登录；此处显式保留用户级提示（禁吞错）
         this.errorMessage = toUserMessage(error);
@@ -85,6 +103,8 @@ export const useAuthStore = defineStore('auth', {
       this.user = null;
       window.localStorage.removeItem(AUTH_TOKEN_KEY);
       window.localStorage.removeItem(ROLES_KEY);
+      window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      window.sessionStorage.removeItem(ROLES_KEY);
     },
   },
 });

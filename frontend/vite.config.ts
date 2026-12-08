@@ -5,7 +5,8 @@ import { defineConfig } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
-  plugins: [vue()],
+  // iconify-icon 为原生自定义元素（墨刀原型同款图标组件），不按 Vue 组件解析
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === 'iconify-icon' } } })],
   server: {
     proxy: {
       '/api': {

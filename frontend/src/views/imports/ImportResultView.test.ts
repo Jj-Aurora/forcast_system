@@ -58,11 +58,14 @@ function taggingTask(
 
 let pinia: Pinia;
 
+/** 完成步跳转入口（原型 step5 查看产业看板/进入岗位分析/继续导入）：测试内以同名桩组件渲染为可断言的 <a> */
+const RouterLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' };
+
 function mountView(): VueWrapper {
   pinia = createPinia();
   setActivePinia(pinia);
   useImportStore().setCurrentTaskId('10086');
-  return mount(ImportResultView, { global: { plugins: [pinia] } });
+  return mount(ImportResultView, { global: { plugins: [pinia], components: { RouterLink: RouterLinkStub } } });
 }
 
 describe('打标状态与结果面板 [REQ-07] [REQ-08] [AC-42] [AC-43] [AC-50]（tasks.md T305/T306）', () => {
@@ -343,7 +346,9 @@ describe('打标状态与结果面板 [REQ-07] [REQ-08] [AC-42] [AC-43] [AC-50]�
     await wrapper.get('[data-test="retry-button"]').trigger('click');
     await flushPromises();
 
-    expect(wrapper.get('[data-test="tagging-error"]').text()).toBe('AI 服务暂不可用');
+    expect(wrapper.get('[data-test="tagging-error"]').text()).toContain('AI 服务暂不可用');
+    // 失败原因与恢复方式直接透出（prototype-plan.md §7 错误识别与帮助）
+    expect(wrapper.get('[data-test="tagging-error"]').text()).toContain('恢复方式');
     expect(wrapper.text()).toContain('失败');
   });
 
@@ -421,7 +426,9 @@ describe('打标状态与结果面板 [REQ-07] [REQ-08] [AC-42] [AC-43] [AC-50]�
     const wrapper = mountView();
     await flushPromises();
 
-    expect(wrapper.get('[data-test="tagging-error"]').text()).toBe('打标服务暂不可用');
+    expect(wrapper.get('[data-test="tagging-error"]').text()).toContain('打标服务暂不可用');
+    // 错误提示含原因与恢复方式（prototype-plan.md §7）
+    expect(wrapper.get('[data-test="tagging-error"]').text()).toContain('恢复方式');
     expect(wrapper.get('[data-test="result-section"]').text()).toContain('原始记录数：5');
 
     getImportResultMock.mockRejectedValue(
@@ -431,7 +438,8 @@ describe('打标状态与结果面板 [REQ-07] [REQ-08] [AC-42] [AC-43] [AC-50]�
     const wrapper2 = mountView();
     await flushPromises();
 
-    expect(wrapper2.get('[data-test="result-error"]').text()).toBe('数据服务暂不可用');
+    expect(wrapper2.get('[data-test="result-error"]').text()).toContain('数据服务暂不可用');
+    expect(wrapper2.get('[data-test="result-error"]').text()).toContain('恢复方式');
     expect(wrapper2.findAll('[data-test="tagging-task-row"]')).toHaveLength(5);
   });
 
@@ -448,5 +456,89 @@ describe('打标状态与结果面板 [REQ-07] [REQ-08] [AC-42] [AC-43] [AC-50]�
     expect(wrapper.get('[data-test="tagging-section"]').text()).toContain('暂无打标子任务');
     expect(wrapper.get('[data-test="result-section"]').text()).toContain('暂无岗位数据');
     expect(wrapper.findAll('[data-test="job-row"]')).toHaveLength(0);
+  });
+});
+
+describe('SCR-06 原始/重复/废弃明细与 AI 标记 [REQ-07] [AC-08] [AC-41]（STATE-11/12/26）', () => {
+  beforeEach(() => {
+    getImportResultMock.mockReset();
+    listTaggingTasksMock.mockReset();
+    window.localStorage.clear();
+    setActivePinia(createPinia());
+  });
+
+  it('AC-08/AC-41 [REQ-07] 原始/重复/废弃明细与标记说明可见：缺失标记/判重说明/废弃原因区分标注（STATE-11/12）', async () => {
+    const custom = clone(resultSample as unknown as ImportResultViewDto);
+    // 判重命中说明（STATE-12：后出现者标重复、原始保留、不入统计与分析）
+    custom.jobs.items[1].diagnostic =
+      '判重命中：与记录 9001 公司名称与岗位名称清洗后一致、发布时间相同；后出现者标记重复，原始记录保留，不进入统计与 AI 分析';
+    getImportResultMock.mockResolvedValue(custom);
+    listTaggingTasksMock.mockResolvedValue([]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    const section = wrapper.get('[data-test="result-section"]').text();
+    // 标记口径说明（STATE-11/12）
+    expect(section).toContain('重复标记：后出现者标记重复');
+    expect(section).toContain('保留 90 天');
+    expect(section).toContain('缺失标记：薪资或发布时间缺失');
+
+    // 明细行按标记类别区分标注：缺失标记/判重说明/废弃原因
+    const rows = wrapper.findAll('[data-test="job-row"]');
+    expect(rows[0].text()).toContain('缺失标记：薪资');
+    expect(rows[1].text()).toContain('判重说明：判重命中');
+    expect(rows[2].text()).toContain('废弃原因：发布日期');
+  });
+
+  it('AC-23/AC-24 [REQ-07] AI 标记自动生效无修改入口仅查看（STATE-26）', async () => {
+    getImportResultMock.mockResolvedValue(resultSample as unknown as ImportResultViewDto);
+    listTaggingTasksMock.mockResolvedValue([
+      { id: '6', type: 'AI_COLLABORATION', status: 'RUNNING', total: 5, succeeded: 1, failed: 0, diagnostic: null },
+      { id: '7', type: 'ENTERPRISE_MARKING', status: 'PENDING', total: 2, succeeded: 0, failed: 0, diagnostic: null },
+    ]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.get('[data-test="ai-mark-note"]').text()).toContain('无修改入口，仅查看');
+    // AI 标记行无修改控件（仅展示状态/进度/诊断）
+    expect(wrapper.find('[data-test="tagging-section"] select').exists()).toBe(false);
+    expect(wrapper.find('[data-test="tagging-section"] input').exists()).toBe(false);
+
+    // 无 AI 标记环节时不显示该说明
+    listTaggingTasksMock.mockResolvedValue([
+      { id: '8', type: 'TAG_MAPPING', status: 'SUCCEEDED', total: 5, succeeded: 5, failed: 0, diagnostic: null },
+    ]);
+    const wrapper2 = mountView();
+    await flushPromises();
+    expect(wrapper2.find('[data-test="ai-mark-note"]').exists()).toBe(false);
+  });
+
+  it('原型完成步：已完成任务展示完成面板与查看入口，未完成任务不展示完成态（import.html importStep5）', async () => {
+    getImportResultMock.mockResolvedValue(
+      resultFixture((view) => {
+        view.task.importStatus = 'COMPLETED';
+      }),
+    );
+    listTaggingTasksMock.mockResolvedValue([]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    const panel = wrapper.get('[data-test="complete-panel"]').text();
+    expect(panel).toContain('数据导入与分析已完成');
+    expect(panel).toContain('IMP20261201000000001');
+    // 完成步跳转入口（原型：查看产业看板 / 进入岗位分析 / 继续导入）
+    expect(wrapper.get('[data-test="complete-dashboard-link"]').attributes('href')).toBe('/dashboard');
+    expect(wrapper.get('[data-test="complete-analysis-link"]').attributes('href')).toBe('/analysis/jobs');
+    expect(wrapper.get('[data-test="complete-restart-link"]').attributes('href')).toBe('/imports');
+
+    // 未完成任务不得出现完成态（spec.md#AC-42）
+    getImportResultMock.mockResolvedValue(
+      resultFixture((view) => {
+        view.task.importStatus = 'ANALYZING';
+      }),
+    );
+    const running = mountView();
+    await flushPromises();
+    expect(running.find('[data-test="complete-panel"]').exists()).toBe(false);
   });
 });

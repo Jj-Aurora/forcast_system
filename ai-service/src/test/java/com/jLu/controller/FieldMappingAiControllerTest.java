@@ -13,6 +13,7 @@ import com.jLu.dto.FieldMappingRequest;
 import com.jLu.exception.DownstreamServiceException;
 import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.support.SyntheticAiPrompts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -91,7 +92,7 @@ class FieldMappingAiControllerTest {
     @BeforeEach
     void setup() {
         adapter = mock(ModelProviderAdapter.class);
-        controller = new FieldMappingAiController(adapter);
+        controller = new FieldMappingAiController(adapter, SyntheticAiPrompts.properties());
     }
 
     // ================= Happy Path：词表结构校验 + 每表头一条保序（AC-44） =================

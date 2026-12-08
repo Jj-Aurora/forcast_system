@@ -15,6 +15,8 @@ import type {
   ReportFormat,
 } from '../../services/analysisClient';
 import { exportReport, getJobDemand, queryAnalysis } from '../../services/analysisClient';
+import { demoFailures } from '../../mocks';
+import DemoFailureToggle from '../../components/DemoFailureToggle.vue';
 import AnalysisView from './AnalysisView.vue';
 
 vi.mock('../../services/analysisClient', async (importOriginal) => {
@@ -25,6 +27,21 @@ vi.mock('../../services/analysisClient', async (importOriginal) => {
     getJobDemand: vi.fn(),
     exportReport: vi.fn(),
   };
+});
+
+// Tab 初始激活按路由名推导（组件内读 route.name，不改 router）：以 vue-router 替身固定路由名，不发真实导航
+const routeState = vi.hoisted(() => ({ name: 'analysisReports' as string }));
+const pushMock = vi.hoisted(() => vi.fn());
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRoute: () => routeState,
+  useRouter: () => ({ push: pushMock }),
+}));
+
+// Mock 数据层装配入口（含其他并行域 handler 依赖），仅提供 DemoFailureToggle 所需演示失败开关状态
+vi.mock('../../mocks', async () => {
+  const { reactive } = await import('vue');
+  return { demoFailures: reactive({ 'report-export': false }) };
 });
 
 const queryAnalysisMock = vi.mocked(queryAnalysis);
@@ -56,6 +73,8 @@ function mountView(): VueWrapper {
 
 describe('多维查询与报告页 [REQ-09] [AC-11]（tasks.md T309/T310）', () => {
   beforeEach(() => {
+    routeState.name = 'analysisReports';
+    pushMock.mockReset();
     queryAnalysisMock.mockReset();
     getJobDemandMock.mockReset();
     exportReportMock.mockReset();
@@ -259,5 +278,61 @@ describe('多维查询与报告页 [REQ-09] [AC-11]（tasks.md T309/T310）', ()
     const options = wrapper.get('[data-test="report-format"]').findAll('option');
     expect(options.map((option) => option.text())).toEqual(['Word', 'PDF']);
     expect(options.map((option) => option.attributes('value'))).toEqual(['docx', 'pdf'] satisfies ReportFormat[]);
+  });
+
+  it('AC-11/STATE-23 报告导出演示失败开关（PD-06）：报告导出区提供「模拟导出失败」开关（feature=report-export）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    const toggle = wrapper.findComponent(DemoFailureToggle);
+    expect(toggle.props('feature')).toBe('report-export');
+    expect(toggle.props('label')).toBe('模拟导出失败');
+    expect(wrapper.get('[data-test="report-section"]').text()).toContain('模拟导出失败');
+
+    await wrapper.get('[data-test="demo-failure-toggle"] input').setValue(true);
+    expect(demoFailures['report-export']).toBe(true);
+    demoFailures['report-export'] = false;
+  });
+
+  it('AC-11 查询错误含原因与恢复方式 [PD-04]：查询结果区错误显式给出原因与恢复路径（spec.md#REQ-09 异常场景）', async () => {
+    queryAnalysisMock.mockRejectedValue(
+      new ApiError(
+        { code: 'SERVICE_UNAVAILABLE', message: '查询服务暂不可用', requestId: 'req-1', service: 'data-service' },
+        503,
+        'SERVICE_UNAVAILABLE',
+      ),
+    );
+    const wrapper = mountView();
+    await flushPromises();
+    await wrapper.get('[data-test="query-button"]').trigger('click');
+    await flushPromises();
+
+    const error = wrapper.get('[data-test="query-error"]').text();
+    expect(error).toContain('查询服务暂不可用');
+    expect(error).toContain('恢复方式');
+  });
+
+  it('差异裁决③ Tab 结构复刻原型 switchAnalysis（[REQ-27] [AC-35]）：课程匹配为第 4 个 Tab，按路由推导初始激活，手动切换不改变路由', async () => {
+    routeState.name = 'analysisJobs';
+    const wrapper = mountView();
+    await flushPromises();
+
+    // 差异裁决③：课程匹配并入本页为第 4 个 Tab（REQ-27/AC-35），报告编制为第 5 个 Tab
+    const tabs = wrapper.findAll('[role="tab"]');
+    expect(tabs.map((tab) => tab.text())).toEqual([
+      '岗位需求结构',
+      '技能热度趋势',
+      '技能—岗位关联',
+      '课程匹配分析',
+      '报告编制',
+    ]);
+    // /analysis/jobs（analysisJobs）→ 原型第 1 个 Tab
+    expect(tabs[0].attributes('aria-selected')).toBe('true');
+
+    await wrapper.get('[data-test="tab-skill"]').trigger('click');
+    expect(wrapper.get('[data-test="tab-skill"]').attributes('aria-selected')).toBe('true');
+    expect(tabs[0].attributes('aria-selected')).toBe('false');
+    // 用户手动切换 Tab 不改变路由
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });

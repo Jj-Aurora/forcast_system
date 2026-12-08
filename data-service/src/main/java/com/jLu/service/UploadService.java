@@ -14,6 +14,7 @@ import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
 import com.jLu.mapper.ImportTaskMapper;
 import com.jLu.mapper.UploadMapper;
+import org.springframework.stereotype.Service;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
@@ -32,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
+@Service
 public class UploadService {
 
     private static final String STATUS_UPLOADING = "UPLOADING";

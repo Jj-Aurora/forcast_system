@@ -19,6 +19,7 @@ import com.jLu.dto.MarkedCompany;
 import com.jLu.exception.DownstreamServiceException;
 import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.support.SyntheticAiPrompts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -120,7 +121,7 @@ class JobClassificationAiControllerTest {
     @BeforeEach
     void setup() {
         adapter = mock(ModelProviderAdapter.class);
-        controller = new JobClassificationAiController(adapter);
+        controller = new JobClassificationAiController(adapter, SyntheticAiPrompts.properties());
         when(adapter.complete(contains("你是岗位职责分类助手"))).thenReturn(validClassificationResponse());
         when(adapter.complete(contains("你是岗位语义识别助手"))).thenReturn(validCollaborationResponse());
         when(adapter.complete(contains("你是行业分类识别助手"))).thenReturn(validEnterpriseMarkingResponse());

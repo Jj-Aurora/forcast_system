@@ -22,6 +22,7 @@ import com.jLu.dto.AdjustmentSuggestionRequest;
 import com.jLu.exception.DownstreamServiceException;
 import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.support.SyntheticAiPrompts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -58,7 +59,7 @@ class AdjustmentSuggestionAiControllerTest {
     @BeforeEach
     void setup() {
         adapter = mock(ModelProviderAdapter.class);
-        controller = new AdjustmentSuggestionAiController(adapter);
+        controller = new AdjustmentSuggestionAiController(adapter, SyntheticAiPrompts.properties());
         when(adapter.complete(contains("你是职业教育课程体系分析师")))
                 .thenReturn(suggestions(12, "专业方向", "高优先级"));
     }

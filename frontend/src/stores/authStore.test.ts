@@ -51,6 +51,7 @@ describe('authStore [REQ-01] [AC-01]（spec.md#REQ-01 登录与角色授权）',
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     window.localStorage.clear();
+    window.sessionStorage.clear();
     setActivePinia(createPinia());
   });
 
@@ -71,6 +72,44 @@ describe('authStore [REQ-01] [AC-01]（spec.md#REQ-01 登录与角色授权）',
     // 持久化：登录令牌（AUTH_TOKEN_KEY 与 httpClient 401 清理共用）+ 角色
     expect(window.localStorage.getItem(AUTH_TOKEN_KEY)).toBe('opaque-token-1');
     expect(JSON.parse(window.localStorage.getItem(ROLES_KEY) ?? 'null')).toEqual(['DATA_ANALYST']);
+  });
+
+  // 「记住我」持久化语义（原型 login.html remember，差异裁决⑨：登录保留真实校验，其余按原型）
+  it('原型“记住我”未勾选：登录令牌/角色持久化 sessionStorage，不写 localStorage', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 200, jsonBody: loginResultSample }));
+    const authStore = useAuthStore();
+
+    await authStore.login('analyst', 'p@ss', false);
+
+    expect(authStore.isAuthenticated).toBe(true);
+    expect(window.sessionStorage.getItem(AUTH_TOKEN_KEY)).toBe('opaque-token-1');
+    expect(JSON.parse(window.sessionStorage.getItem(ROLES_KEY) ?? 'null')).toEqual(['DATA_ANALYST']);
+    expect(window.localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
+    expect(window.localStorage.getItem(ROLES_KEY)).toBeNull();
+  });
+
+  it('原型“记住我”未勾选会话：state 初始化与 loadRoles 按 localStorage ?? sessionStorage 回退读取', () => {
+    window.sessionStorage.setItem(AUTH_TOKEN_KEY, 'session-token');
+    window.sessionStorage.setItem(ROLES_KEY, JSON.stringify(['DATA_ANALYST']));
+    const authStore = useAuthStore();
+
+    expect(authStore.token).toBe('session-token');
+    expect(authStore.roles).toEqual(['DATA_ANALYST']);
+    expect(authStore.isAuthenticated).toBe(true);
+  });
+
+  it('原型“记住我”清除认证态：localStorage 与 sessionStorage 两处登录令牌/角色均清理', () => {
+    window.localStorage.setItem(AUTH_TOKEN_KEY, 'local-token');
+    window.sessionStorage.setItem(AUTH_TOKEN_KEY, 'session-token');
+    window.sessionStorage.setItem(ROLES_KEY, JSON.stringify(['DATA_ANALYST']));
+    const authStore = useAuthStore();
+
+    authStore.clearAuthState();
+
+    expect(window.localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
+    expect(window.localStorage.getItem(ROLES_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem(ROLES_KEY)).toBeNull();
   });
 
   it('AC-02 登录失败明确提示且不进入系统：无令牌/角色残留，不泄露业务数据', async () => {
@@ -139,6 +178,7 @@ describe('authStore 会话恢复 [REQ-01] [AC-01]（plan.md#3.3 /auth/me）', ()
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     window.localStorage.clear();
+    window.sessionStorage.clear();
     setActivePinia(createPinia());
   });
 
@@ -191,6 +231,7 @@ describe('authStore 接管 httpClient 401 处理 [REQ-01] [AC-02]（plan.md#3.6 
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     window.localStorage.clear();
+    window.sessionStorage.clear();
     setActivePinia(createPinia());
   });
 
@@ -229,6 +270,7 @@ describe('路由守卫 [REQ-01] [AC-01] [AC-02]（plan.md#3.1 未登录拦截）
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     window.localStorage.clear();
+    window.sessionStorage.clear();
     setActivePinia(createPinia());
   });
 

@@ -2,8 +2,8 @@
 // 令牌请求头：Authorization: Bearer <登录令牌>（网关 TokenValidationFilter 实际读取的头，由 httpClient 统一携带）。
 import { request } from './httpClient';
 
-/** 五类固定角色（plan.md#3.5 Role 词表） */
-export type Role = 'SYSTEM_ADMIN' | 'AUDITOR' | 'TEACHER' | 'DATA_ANALYST' | 'PROGRAM_DIRECTOR';
+/** 六类固定角色（spec.md#用户与角色；含超级管理员，不受角色功能划分限制） */
+export type Role = 'SYSTEM_ADMIN' | 'AUDITOR' | 'TEACHER' | 'DATA_ANALYST' | 'PROGRAM_DIRECTOR' | 'SUPER_ADMIN';
 
 export interface LoginRequest {
   username: string;

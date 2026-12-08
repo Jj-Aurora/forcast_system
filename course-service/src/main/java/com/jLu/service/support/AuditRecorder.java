@@ -8,10 +8,13 @@ package com.jLu.service.support;
 // 写法参考 data-service service/support/AuditRecorder.java（T080 已验收先例）。
 import com.jLu.mapper.CourseAuditRecordMapper;
 
+import org.springframework.stereotype.Component;
+
 import java.time.LocalDateTime;
 import java.util.Objects;
 
 /** 课程操作审计写入器（写 course_db.course_audit_record，ENTITY-28）。 */
+@Component
 public final class AuditRecorder {
 
     private final CourseAuditRecordMapper mapper;

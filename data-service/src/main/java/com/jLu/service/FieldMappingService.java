@@ -11,6 +11,8 @@ import com.jLu.mapper.ImportFieldMappingMapper;
 import com.jLu.mapper.ImportTaskMapper;
 import com.jLu.service.support.MappingCacheStore;
 
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -21,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+@Service
 public class FieldMappingService {
 
     // AI 响应词表（plan.md#3.4 原文取值，不得改写）
