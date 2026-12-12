@@ -1,0 +1,20 @@
+# 依赖与构建产物（builder 阶段重新安装/构建，不进上下文）
+node_modules
+dist
+.vite
+
+# 版本控制与 IDE
+.git
+.idea
+.vscode
+*.iml
+
+# 日志与本地临时文件
+*.log
+logs
+.DS_Store
+
+# 文档不参与构建
+*.md
+
+# 注意：.env 不排除 —— 它是构建时注入的配置输入（VITE_API_BASE_URL）
