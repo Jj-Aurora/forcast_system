@@ -13,19 +13,17 @@ import {
   createTagMerge,
   getTagMerge,
   listSkillTags,
+  listTagAuditRecords,
+  listTagMappings,
   retryTagMerge,
   TAG_CATEGORIES,
+  type RawSkillTagMappingView,
   type SkillTagView,
+  type TagAuditRecordView,
   type TagMergeResult,
   type TagMergeStatus,
   type TagMergeStepStatus,
 } from '../../services/tagAdminClient';
-import {
-  rawSkillTagMappings,
-  tagAuditRecords,
-  type RawSkillTagMappingView,
-  type TagAuditRecordView,
-} from '../../mocks/data/tagAdminState';
 
 /** 标准技能标签状态词表（INV-18：合并后停用） */
 const TAG_STATUS_LABELS: Record<SkillTagView['status'], string> = {
@@ -82,10 +80,22 @@ const mergeConfirming = ref(false);
 const mergeConfirmButton = ref<HTMLButtonElement | null>(null);
 const mergeLoading = ref(false);
 
-// —— 待映射处理与映射追溯（AC-25/STATE-24）、审计留痕（REQ-19/INV-18）：DD-06 内存演示态 ——
+// —— 待映射处理与映射追溯（AC-25/STATE-24）、审计留痕（REQ-19/INV-18）：plan.md#3.3 真实端点 ——
 const mappingRows = ref<RawSkillTagMappingView[]>([]);
+const mappingError = ref('');
 const auditRows = ref<TagAuditRecordView[]>([]);
+const auditError = ref('');
 const pendingRawTagId = ref('');
+
+/** 映射方式词表（plan.md#3.3 mappedBy=AI/MANUAL；待映射无方式） */
+const MAPPED_BY_LABELS: Record<'AI' | 'MANUAL', string> = {
+  AI: 'AI 自动映射',
+  MANUAL: '人工映射',
+};
+
+function mappedByLabel(mappedBy: RawSkillTagMappingView['mappedBy']): string {
+  return mappedBy === null ? '—' : MAPPED_BY_LABELS[mappedBy];
+}
 
 function tagStatusLabel(status: SkillTagView['status']): string {
   return TAG_STATUS_LABELS[status];
@@ -111,10 +121,20 @@ async function loadTags(): Promise<void> {
   }
 }
 
-/** 读取 DD-06 共享演示状态（映射追溯与审计留痕，内存态刷新即重置；PD-05） */
-function loadTracePanels(): void {
-  mappingRows.value = rawSkillTagMappings.map((row) => ({ ...row }));
-  auditRows.value = [...tagAuditRecords].reverse();
+/** 读取映射追溯与审计留痕（plan.md#3.3 GET /skills/tags/mappings、/skills/tags/audit；失败显式不吞错） */
+async function loadTracePanels(): Promise<void> {
+  mappingError.value = '';
+  try {
+    mappingRows.value = await listTagMappings();
+  } catch (error) {
+    mappingError.value = toUserMessage(error);
+  }
+  auditError.value = '';
+  try {
+    auditRows.value = await listTagAuditRecords();
+  } catch (error) {
+    auditError.value = toUserMessage(error);
+  }
 }
 
 // Implements: [REQ-19] [AC-25] 待映射处理（STATE-24）：待映射显式，恢复路径「新增标签再映射」，不以默认标签掩盖
@@ -140,7 +160,7 @@ async function onCreate(): Promise<void> {
   const pendingText = mappingRows.value.find((row) => row.rawTagId === pendingId)?.rawTagText ?? '';
   newTagName.value = '';
   pendingRawTagId.value = '';
-  loadTracePanels();
+  await loadTracePanels();
   await loadTags();
   if (pendingId === '') {
     createSuccess.value = '标准技能标签已新增并生效';
@@ -183,7 +203,7 @@ async function onMerge(): Promise<void> {
     mergeError.value = toUserMessage(error);
     return;
   }
-  loadTracePanels();
+  await loadTracePanels();
   await loadTags();
 }
 
@@ -198,7 +218,7 @@ async function onRetry(): Promise<void> {
     mergeError.value = toUserMessage(error);
     return;
   }
-  loadTracePanels();
+  await loadTracePanels();
   await loadTags();
 }
 
@@ -216,7 +236,7 @@ async function onViewMerge(mergeId: string): Promise<void> {
 }
 
 onMounted(() => {
-  loadTracePanels();
+  void loadTracePanels();
   void loadTags();
 });
 </script>
@@ -269,6 +289,7 @@ onMounted(() => {
             映射保存后自动生效；原始标签文本保留可追溯且不被覆盖（AC-25）。「待映射」表示暂无合适标准标签，
             不以默认标签掩盖，可通过「新增标签再映射」完成映射。
           </p>
+          <p v-if="mappingError !== ''" class="state-error" role="alert" data-test="mapping-error">{{ mappingError }}</p>
           <p v-if="mappingRows.length === 0" data-test="mapping-empty">暂无原始标签映射记录</p>
           <table v-else>
             <thead>
@@ -276,7 +297,7 @@ onMounted(() => {
                 <th scope="col">原始技能标签文本</th>
                 <th scope="col">映射状态</th>
                 <th scope="col">标准技能标签</th>
-                <th scope="col">映射方式与置信度</th>
+                <th scope="col">映射方式</th>
                 <th scope="col">操作</th>
               </tr>
             </thead>
@@ -285,7 +306,7 @@ onMounted(() => {
                 <td data-test="mapping-raw-text">{{ row.rawTagText }}</td>
                 <td data-test="mapping-status">{{ row.status }}</td>
                 <td data-test="mapping-target">{{ row.standardTagName ?? '—（待映射，未绑定默认标签）' }}</td>
-                <td>{{ row.matchType }} / {{ row.level }}</td>
+                <td>{{ mappedByLabel(row.mappedBy) }}</td>
                 <td>
                   <button
                     v-if="row.status === '待映射'"
@@ -306,6 +327,7 @@ onMounted(() => {
         <section class="card" data-test="audit-section">
           <h2 class="card-title">审计留痕</h2>
           <p>标签治理操作留审计记录（REQ-19）；合并保留原始技能标签文本与合并审计记录（INV-18）。</p>
+          <p v-if="auditError !== ''" class="state-error" role="alert" data-test="audit-error">{{ auditError }}</p>
           <p v-if="auditRows.length === 0" data-test="audit-empty">暂无审计记录</p>
           <table v-else>
             <thead>
@@ -441,7 +463,7 @@ onMounted(() => {
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #f8fafc;
+  background: #142230;
 }
 @media (max-width: 1023px) {
   .content-grid {

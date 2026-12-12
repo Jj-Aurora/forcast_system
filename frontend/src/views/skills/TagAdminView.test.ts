@@ -9,16 +9,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import mergeSampleJson from '../../../../contracts/tag-merge-result.sample.json';
 import { ApiError } from '../../types/api';
-import type { SkillTagView, TagMergeResult } from '../../services/tagAdminClient';
+import type {
+  RawSkillTagMappingView,
+  SkillTagView,
+  TagAuditRecordView,
+  TagMergeResult,
+} from '../../services/tagAdminClient';
 import {
   createSkillTag,
   createTagMerge,
   getTagMerge,
   listSkillTags,
+  listTagAuditRecords,
+  listTagMappings,
   retryTagMerge,
   TAG_CATEGORIES,
 } from '../../services/tagAdminClient';
-import { rawSkillTagMappings, skillTags, tagAuditRecords } from '../../mocks/data/tagAdminState';
 import TagAdminView from './TagAdminView.vue';
 
 vi.mock('../../services/tagAdminClient', async (importOriginal) => {
@@ -31,6 +37,8 @@ vi.mock('../../services/tagAdminClient', async (importOriginal) => {
     createTagMerge: vi.fn(),
     getTagMerge: vi.fn(),
     retryTagMerge: vi.fn(),
+    listTagMappings: vi.fn(),
+    listTagAuditRecords: vi.fn(),
   };
 });
 
@@ -39,6 +47,8 @@ const createSkillTagMock = vi.mocked(createSkillTag);
 const createTagMergeMock = vi.mocked(createTagMerge);
 const getTagMergeMock = vi.mocked(getTagMerge);
 const retryTagMergeMock = vi.mocked(retryTagMerge);
+const listTagMappingsMock = vi.mocked(listTagMappings);
+const listTagAuditRecordsMock = vi.mocked(listTagAuditRecords);
 
 const mergeSample = mergeSampleJson as unknown as TagMergeResult;
 
@@ -46,10 +56,52 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-// DD-06 共享演示状态快照（映射自动生效测试会改动内存态，逐例还原保证隔离）
-const seedMappings = clone(rawSkillTagMappings);
-const seedAudits = clone(tagAuditRecords);
-const seedTags = clone(skillTags);
+// 映射追溯 fixture（plan.md#3.3 行契约：rawTagId/rawTagText/status/standardTagName/mappedBy）
+function mappingFixture(): RawSkillTagMappingView[] {
+  return [
+    { rawTagId: 'RT-1001', rawTagText: '大模型应用开发', status: '已映射', standardTagName: '大模型应用开发', mappedBy: 'AI' },
+    { rawTagId: 'RT-1002', rawTagText: '大模型应用', status: '已映射', standardTagName: '大模型应用', mappedBy: 'AI' },
+    { rawTagId: 'RT-1003', rawTagText: 'rag工程实践', status: '已映射', standardTagName: 'RAG 工程', mappedBy: 'MANUAL' },
+    // STATE-25 合并迁移痕迹：原映射「数据治理工具」已迁移到保留标签「数据治理」，原始文本保留可追溯
+    { rawTagId: 'RT-1004', rawTagText: '数据治理工具', status: '已映射', standardTagName: '数据治理', mappedBy: 'AI' },
+    // STATE-24 待映射显式：无合适标准标签，不以默认标签掩盖
+    { rawTagId: 'RT-1006', rawTagText: 'AI Agent 工程化', status: '待映射', standardTagName: null, mappedBy: null },
+    { rawTagId: 'RT-1007', rawTagText: '多模态检索增强', status: '待映射', standardTagName: null, mappedBy: null },
+  ];
+}
+
+// 审计留痕 fixture（plan.md#3.3 行契约：auditId/createdAt/operator/action/target/detail/mergeId）
+function auditFixture(): TagAuditRecordView[] {
+  return [
+    {
+      auditId: '101',
+      createdAt: '2026-12-02T14:20:00',
+      operator: '66',
+      action: '标准标签新增',
+      target: '云原生架构（基础架构与云服务）',
+      detail: '{"tagName":"云原生架构","categoryName":"基础架构与云服务"}',
+      mergeId: null,
+    },
+    {
+      auditId: '102',
+      createdAt: '2026-12-03T18:00:05',
+      operator: '66',
+      action: '标签合并',
+      target: '数据治理工具 → 数据治理',
+      detail: '{"mergeId":"M202612030000000001","sourceTagIds":["25"],"targetTagId":"24"}',
+      mergeId: 'M202612030000000001',
+    },
+    {
+      auditId: '103',
+      createdAt: '2026-12-05T09:31:00',
+      operator: '66',
+      action: '标签合并',
+      target: '检索增强生成 → RAG 工程',
+      detail: '{"mergeId":"M202612050000000002","sourceTagIds":["27"],"targetTagId":"23"}',
+      mergeId: 'M202612050000000002',
+    },
+  ];
+}
 
 function tag(overrides: Partial<SkillTagView> & Pick<SkillTagView, 'id' | 'tagName'>): SkillTagView {
   return {
@@ -98,10 +150,11 @@ describe('标签治理页 [REQ-19] [AC-24] [AC-46]（tasks.md T311/T312）', () 
     createTagMergeMock.mockReset();
     getTagMergeMock.mockReset();
     retryTagMergeMock.mockReset();
+    listTagMappingsMock.mockReset();
+    listTagAuditRecordsMock.mockReset();
     listSkillTagsMock.mockResolvedValue(tagFixture());
-    rawSkillTagMappings.splice(0, rawSkillTagMappings.length, ...clone(seedMappings));
-    tagAuditRecords.splice(0, tagAuditRecords.length, ...clone(seedAudits));
-    skillTags.splice(0, skillTags.length, ...clone(seedTags));
+    listTagMappingsMock.mockResolvedValue(mappingFixture());
+    listTagAuditRecordsMock.mockResolvedValue(auditFixture());
   });
 
   it('AC-25 标准技能标签新增：标签分类限定五类词表，新增成功并刷新列表（spec.md#AC-25）', async () => {
@@ -174,15 +227,19 @@ describe('标签治理页 [REQ-19] [AC-24] [AC-46]（tasks.md T311/T312）', () 
   });
 
   it('AC-25 待映射处理—新增标签再映射：映射自动生效且原始标签仍可追溯（STATE-24，spec.md#AC-25）', async () => {
-    // 模拟后端行为：新增标准标签后，同名待映射原始标签映射自动生效（handlers/tagMock.ts 同语义）
+    // 模拟后端行为（2026-12-08 裁决）：新增标准标签后，说法一致（忽略大小写与首尾空格）的
+    // 待映射原始标签自动建立 MANUAL 映射（SkillTagAdminService.createTag 同语义）
+    const mappings = mappingFixture();
+    listTagMappingsMock.mockImplementation(async () => clone(mappings));
     createSkillTagMock.mockImplementation(async (input) => {
-      for (const row of rawSkillTagMappings) {
-        if (row.rawTagText === input.tagName && row.status === '待映射') {
+      for (const row of mappings) {
+        if (
+          row.rawTagText.trim().toLowerCase() === input.tagName.trim().toLowerCase() &&
+          row.status === '待映射'
+        ) {
           row.status = '已映射';
-          row.standardTagId = '99';
           row.standardTagName = input.tagName;
-          row.matchType = '完全匹配';
-          row.level = '100%';
+          row.mappedBy = 'MANUAL';
         }
       }
       return tag({ id: '99', tagName: input.tagName });
@@ -216,13 +273,15 @@ describe('标签治理页 [REQ-19] [AC-24] [AC-46]（tasks.md T311/T312）', () 
     const wrapper = mountView();
     await flushPromises();
 
-    // 审计留痕展示：合并审计记录保留（INV-18）
+    // 审计留痕展示：合并审计记录保留（INV-18），对象「源标签 → 保留标签」可追溯
     const auditRows = wrapper.findAll('[data-test="audit-row"]');
     expect(auditRows.length).toBeGreaterThan(0);
-    const mergeAudit = auditRows.find((row) => row.text().includes('合并迁移完成'));
+    const mergeAudit = auditRows.find((row) => row.text().includes('数据治理工具 → 数据治理'));
     expect(mergeAudit).toBeDefined();
-    expect(mergeAudit!.text()).toContain('原始技能标签文本和合并审计记录保留');
-    expect(mergeAudit!.text()).toContain('源标签');
+    expect(mergeAudit!.text()).toContain('标签合并');
+    // 合并单可回查：mergeId 非空行有「查看合并进度」入口（plan.md#3.3 审计行 mergeId）
+    expect(mergeAudit!.text()).toContain('M202612030000000001');
+    expect(mergeAudit!.find('[data-test="view-merge-button"]').exists()).toBe(true);
 
     // 合并迁移痕迹可追溯：源标签「数据治理工具」的岗位映射已迁移到保留标签「数据治理」
     const migratedRow = wrapper
@@ -255,10 +314,10 @@ describe('标签治理页 [REQ-19] [AC-24] [AC-46]（tasks.md T311/T312）', () 
     const wrapper = mountView();
     await flushPromises();
 
-    // 审计留痕中失败合并单可回查进度（合并失败显式、不报告完成）
+    // 审计留痕中失败合并单可回查进度（合并失败显式、不报告完成）：mergeId 关联合并单
     const failedAudit = wrapper
       .findAll('[data-test="audit-row"]')
-      .find((row) => row.text().includes('合并失败'));
+      .find((row) => row.text().includes('M202612050000000002'));
     expect(failedAudit).toBeDefined();
     await failedAudit!.get('[data-test="view-merge-button"]').trigger('click');
     await flushPromises();

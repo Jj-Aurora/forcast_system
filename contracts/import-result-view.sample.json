@@ -27,6 +27,8 @@
     "softwareImport": { "numerator": 2, "denominator": 3, "value": "66.67%", "available": true },
     "aiTaggingSuccess": { "numerator": 4, "denominator": 4, "value": "100.00%", "available": true }
   },
+  "publishRange": { "min": "2026-03-12", "max": "2026-11-05" },
+  "analysisCompanies": ["示例科技有限公司"],
   "jobs": {
     "items": [
       {
@@ -34,21 +36,24 @@
         "enterpriseName": "示例科技有限公司",
         "jobName": "Java开发工程师",
         "status": "VALID",
-        "diagnostic": "薪资"
+        "diagnostic": "薪资",
+        "skills": ["java", "springboot"]
       },
       {
         "rawRecordId": "9004",
         "enterpriseName": "示例科技有限公司",
         "jobName": "Java开发工程师",
         "status": "DUPLICATE",
-        "diagnostic": null
+        "diagnostic": null,
+        "skills": []
       },
       {
         "rawRecordId": "9005",
         "enterpriseName": "示例数据有限公司",
         "jobName": "数据分析工程师",
         "status": "DISCARDED",
-        "diagnostic": "发布日期"
+        "diagnostic": "发布日期",
+        "skills": []
       }
     ],
     "page": 1,

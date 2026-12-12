@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * AuthService — 登录/注册/登出编排服务
@@ -145,9 +144,15 @@ public class AuthService {
         String hash = passwordHasher.hash(plainPassword);
 
         // Step 3: 插入
-        AtomicLong holder = new AtomicLong();
-        userMapper.insert(username, hash, holder);
-        Long userId = holder.get();
+        Map<String, Object> insertParams = new HashMap<>();
+        insertParams.put("username", username);
+        insertParams.put("passwordHash", hash);
+        userMapper.insert(insertParams);
+        Object generatedId = insertParams.get("id");
+        if (!(generatedId instanceof Number)) {
+            throw new IllegalStateException("sys_user insert 未回填自增 id：" + username);
+        }
+        Long userId = ((Number) generatedId).longValue();
 
         // Step 4: 写审计
         auditRecorder.record(AuditRecord.builder()

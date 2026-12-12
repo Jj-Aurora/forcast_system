@@ -138,4 +138,18 @@ class DataScopeCacheKeyTest {
                     .isNotEqualTo(captured.get(i + 1));
         }
     }
+
+    @Test
+    @DisplayName("[spec.md#用户与角色 2026-12-08 裁决] SUPER_ADMIN 不受角色功能划分限制：数据范围不限城市（缓存键=FULL）")
+    void cacheKey_superAdmin_shouldResolveUnrestrictedScope() {
+        AnalysisQueryRequest request = new AnalysisQueryRequest();
+        request.setDimension("city");
+        request.setFilter(new AnalysisFilter());
+
+        analysisQueryService.buildQuery(request, "SUPER_ADMIN");
+
+        ArgumentCaptor<String> keys = ArgumentCaptor.forClass(String.class);
+        Mockito.verify(valueOperations).set(keys.capture(), Mockito.anyString(), Mockito.any(Duration.class));
+        assertThat(keys.getValue()).as("超级管理员数据范围不限城市（GLOBAL→FULL）").contains("FULL");
+    }
 }

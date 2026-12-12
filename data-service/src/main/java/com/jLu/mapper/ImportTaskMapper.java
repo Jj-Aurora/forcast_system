@@ -73,6 +73,11 @@ public interface ImportTaskMapper {
             + "WHERE status = 'QUEUED' ORDER BY created_at, id LIMIT 1")
     Map<String, Object> findNextQueued();
 
+    /** 按创建顺序领取下一个已处理任务（plan.md#2.7 自动启动：已处理→分析中，随后系统启动分析）。 */
+    @Select("SELECT id, task_code, upload_session_id, file_name, status FROM import_task "
+            + "WHERE status = 'PROCESSED' ORDER BY created_at, id LIMIT 1")
+    Map<String, Object> findNextProcessed();
+
     /** 原子状态迁移（INV-17，plan.md#2.3）：仅 QUEUED→PENDING，成功即记录 pendingAt（AC-40 清理起算点）。 */
     @Update("UPDATE import_task SET status = 'PENDING', pending_at = #{now} "
             + "WHERE id = #{id} AND status = 'QUEUED'")

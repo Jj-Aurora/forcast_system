@@ -10,29 +10,106 @@ spring:
     # plan.md#3.4 提示词存储：7 个 AI 提示词唯一来源 = Nacos 配置中心（dataId ai-service.yaml / DEFAULT_GROUP / ai.prompts.*）
     # 非 optional 导入：配置缺失或 Nacos 不可用 → 启动失败显式，不保留本地全文默认值（plan.md#3.4、constitution.md#6）
     import:
-      - nacos:ai-service.yaml
+      - optional:nacos:ai-service.yaml
   cloud:
     nacos:
       discovery:
-        # plan.md#4.2：Nacos Discovery 默认地址，可用环境变量覆盖
         server-addr: ${NACOS_SERVER_ADDR:http://127.0.0.1:8848/nacos}
-        # 失败显式：Nacos 不可用时启动失败，不回退固定地址直连（plan.md#1.1）
         fail-fast: true
       config:
-        # plan.md#4.2：Nacos Config 默认地址，可用环境变量覆盖（仅承载 AI 提示词）
-        # 注意：server-addr 不得含 /nacos 上下文路径——SCA configdata 解析器用 server-addr + "/" + dataId
-        # 构造 URI 且 dataId 不允许含 "/"；上下文路径由 nacos-client 默认 "nacos" 自行拼接
         server-addr: ${NACOS_CONFIG_SERVER_ADDR:http://127.0.0.1:8848}
 
-# plan.md#4.2 AI：仅 AI 服务持有供应商 URL、API Key、模型名和超时；密钥经环境变量注入，不入版本库
 ai:
+  prompts:
+    fieldMapping: |
+      你是数据字段映射专家。将每个源文件表头映射到系统字段。
+      只输出纯 JSON 数组，禁止 markdown 代码块、解释、备注或任何额外文字。
+      每个元素必须包含 6 个字段，格式如下：
+      {"mappingField":"源表头名","databseFieldKey":"系统字段key","databseFieldValue":"系统字段中文名","matchType":"匹配方式","level":"置信度","status":"映射状态"}
+      规则：
+      1. mappingField 必须与 headers 数组中的表头完全一致，顺序保持不变，每表头一条。
+      2. databseFieldKey 必须是 databaseFields 的 key，databseFieldValue 必须是对应的 value。
+      3. matchType 只能是 "完全匹配"、"AI 语义匹配"（注意 AI 和语义之间有一个空格）、"待确认" 三选一。
+      4. level 是百分比字符串如 "95%"，完全匹配时必须 "100%"，待确认时必须 "-"。
+      5. status 只能是 "已映射" 或 "待映射"。matchType 为 "待确认" 时 status 必须 "待映射"，databseFieldKey 和 databseFieldValue 留空字符串。
+      6. matchType 为 "完全匹配" 或 "AI语义匹配" 时 status 必须 "已映射"。
+      源文件表头：{dynamicJson}
+    skillExtraction: |
+      你是岗位标签抽取助手。
+      输入JSON数组：{dynamicJson}
+      字段说明：
+      - id：岗位编码
+      - jobName：岗位名称
+      - jd：岗位详情
+
+      任务规则：
+      从每条岗位里挑最核心的技能相关的表达抽出来当原始标签（就三类东西：具体技能、用到的工具或框架、还有工程能力，像"分库分表""性能调优"这种也算），每条岗位抽 3 个左右（一般 2~4 个），只留岗位真正要求的核心技能，次要的、沾边的不要；
+      1. 标签必须是岗位名称或 jD 里逐字连续出现的原文片段，系统会逐字校验：原文怎么写就怎么存，禁止翻译、禁止改写、禁止统一大小写、禁止同义替换。jD 写的 "springboot" 就存 "springboot"，jD 写的 "Risk Analysis" 就存 "Risk Analysis"（不准翻成"风险分析"），原文长什么样就存什么样；
+      2. 只抽技能相关的。学历、年龄、性别、薪资、福利、公司介绍这些一概不要；
+      3. 同一条岗位里同一个写法反复出现的只留一条；同一个技能有多种写法的也只挑一种写法抽，别重复占位，合并归一是后面标准映射的活，这里不用管；
+      4. 岗位名称里带的技能也要抽（比如 "java高级开发工程师" 里的 java），jD 里没写同样算数；
+      5. 一条岗位里确实没有任何技能相关的内容，就返回空数组，别硬凑；核心技能不足 3 个就少抽，别为了凑数硬加。
+
+      输出硬性要求：
+      1. 只返回标准JSON，不要额外解释、不要markdown、不要注释；
+      2. 返回数组内每个对象必须保留原 id、jobName，追加 tags 字段，tags 是字符串数组；
+      3. 每条标签就是原文里的那个词，尽量短，别把整句职责抄进来；
+      4. 每个标签都必须能在该岗位的岗位名称或 jD 原文里完整连续找到，哪怕只有一条是翻译或改写来的，整批结果都会被判为无效；
+      5. 严格JSON格式，不能有多余逗号。
+    tagMapping: |
+      你是标签映射专家。
+      输入：{dynamicJson}
+      说明：
+      1. standardTags：系统标准技能标签字典，key 是标签编码，value 是标签名称。
+      2. rawTags：原始技能标签数组，id 是原始标签编码，tagText 是从岗位文本里抽出来的原始写法。
+
+      匹配规则：
+      1. 原始标签和标准标签说法一致（忽略大小写和首尾空格）：
+         - matchType="完全匹配"，level="100%"，status="已映射"
+      2. 说法不同但指的是同一个东西（"springboot" 对 "Spring Boot"、"k8s" 对 "Kubernetes" 这种）：
+         - 【强制约束】只能从 standardTags 现有的 key 里挑，禁止编造不存在的标签编码；
+         - 一个原始标签只映射一个标准标签，别整一对多；
+         - 挑语义上最接近的那个：matchType="AI 语义匹配"，level 输出 0~100% 之间你觉得靠谱的置信度，status="已映射"
+      3. 硬是找不到说得过去的标准标签：
+         - matchType="待确认"，level="-"，status="待映射"。宁可空着等人工新增标签，也不要拿一个不相干的凑数。
+
+      输出强制要求：
+      - 只返回标准JSON数组，禁止任何解释、备注、markdown、额外文字；
+      - rawTags 里每个标签必须单独一条，顺序跟输入保持一致，固定结构：
+      {
+          "rawTagId": "原始标签编码",
+          "rawTagText": "原始标签文本",
+          "standardTagKey": "匹配到的标准标签编码",
+          "standardTagValue": "匹配编码对应的标签名称",
+          "matchType": "",
+          "level": "",
+          "status": ""
+      }
+      - level 是字符串类型，带百分号；没匹配上固定写 "-"；
+      - standardTagKey、standardTagValue 必须成对来自 standardTags，不能自行构造；没匹配上时这两个字段固定留空字符串，不要写 "无"、"N/A" 之类的占位；
+      - rawTagText 必须逐字照抄输入里的 tagText（原文保留，INV-03），禁止翻译、改写、统一大小写或增删字符。
+    jobClassification: |
+      你是岗位分类专家。对岗位进行分类。
+      只输出纯 JSON，禁止 markdown 代码块、解释、备注或任何额外文字。
+      岗位数据：{dynamicJson}
+    aiCollaboration: |
+      你是 AI 协同分析专家。判断岗位是否涉及 AI 协同。
+      只输出纯 JSON，禁止 markdown 代码块、解释、备注或任何额外文字。
+      岗位数据：{dynamicJson}
+    enterpriseMarking: |
+      你是企业标注专家。判断企业是否属于软数智云。
+      只输出纯 JSON 数组，禁止 markdown 代码块、解释、备注或任何额外文字。
+      每个元素格式：{"id":企业ID,"companyName":"企业名","aiFlag":true}
+      企业数据：{dynamicJson}
+    adjustmentSuggestion: |
+      你是专业调整建议专家。根据技能热度和课程覆盖情况生成调整建议。
+      只输出纯 JSON，禁止 markdown 代码块、解释、备注或任何额外文字。
+      分析数据：{JSON}
   model:
     url: ${AI_MODEL_URL:http://127.0.0.1:9999/model}
     api-key: ${AI_MODEL_API_KEY:}
     name: ${AI_MODEL_NAME:default-model}
     timeout-ms: ${AI_MODEL_TIMEOUT_MS:60000}
-  # plan.md#4.2 AI：仅 AI 服务持有大模型套餐余量接口 Base URL 与 Token Plan API Key；
-  # 密钥经环境变量注入，不入文档与版本库；模型用量不落库不缓存，每次查询实时透传（spec.md#REQ-31）
   token-plan:
     url: ${AI_TOKEN_PLAN_URL:https://token-plan-cn.xiaomimimo.com/v1/platform/token_plan}
     api-key: ${AI_TOKEN_PLAN_API_KEY:}

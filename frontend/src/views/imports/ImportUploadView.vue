@@ -1,7 +1,7 @@
 <!-- Implements: [REQ-04] [REQ-05] [REQ-08] [AC-05] [AC-06] [AC-40] [AC-45] [AC-47] [AC-48] [AC-49]
      SCR-04 数据导入与分析（prototype-plan.md §4.1 SCR-04、§4.3 FLOW-02/05、§5 STATE-04~08/16、§7 可访问性）
-     视觉/交互：墨刀原型 import.html <main> 内容区复刻（Tailwind 工具类 + solar:* 图标）：页头区、统计卡、
-     5 步步骤条（ImportWizardStepper）、步骤 1 上传面板、右侧导入规范/最近导入任务/字段识别说明；
+     布局/交互复刻墨刀原型 · 视觉：暗色玻璃拟态（用户裁决 2026-12-12） import.html <main> 内容区复刻（Tailwind 工具类 + solar:* 图标）：页头区、统计卡、
+     5 步步骤条（ImportWizardStepper）、步骤 1 上传面板、右侧导入规范/最近导入任务；
      原型脚本函数映射：handleFileSelect→onFileChange、拖拽上传→onDrop、showStep(2)「下一步」→进入人工确认（/imports/:id）、
      下载导入模板/查看字段映射说明/查看全部→useToast 演示反馈；裁决⑤ 目标企业清单入口并入本页（router-link → /enterprises/targets）。 -->
 <script setup lang="ts">
@@ -267,18 +267,18 @@ onMounted(() => {
     <!-- 页头区（原型 import.html 页头） -->
     <section class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2 text-[10px] text-[#687e92]">
-          <span class="rounded-sm bg-[#eaf3fc] px-2 py-1 font-medium text-[#195d91]">数据运营</span>
+        <div class="flex items-center gap-2 text-[10px] text-[#9daab7]">
+          <span class="rounded-sm bg-[#172a3d] px-2 py-1 font-medium text-[#a1c2db]">数据运营</span>
           <span>文件接入 → 字段映射 → 自动分析 → 进入看板</span>
         </div>
-        <h1 class="mt-2.5 text-[25px] font-semibold tracking-tight text-[#112a45]">数据导入与分析</h1>
-        <p class="mt-1.5 text-[12px] text-[#6a7d90]">
+        <h1 class="mt-2.5 text-[25px] font-semibold tracking-tight text-[#c1d3e7]">数据导入与分析</h1>
+        <p class="mt-1.5 text-[12px] text-[#9eaab5]">
           上传招聘或产业数据文件，系统自动识别字段并完成岗位标准化、技能抽取、热度计算与趋势分析。
         </p>
       </div>
       <div class="flex items-center gap-2">
         <button
-          class="flex h-8 items-center gap-1.5 rounded-md border border-[#cfdbe8] bg-white px-3 text-[11px] font-medium text-[#34516d] hover:bg-[#f7fafc]"
+          class="flex h-8 items-center gap-1.5 rounded-md border border-[#243649] bg-[#101c30e6] px-3 text-[11px] font-medium text-[#adc1d5] hover:bg-[#132532]"
           type="button"
           data-test="download-template"
           @click="onDownloadTemplate"
@@ -286,7 +286,7 @@ onMounted(() => {
           <iconify-icon class="text-[14px]" icon="solar:download-minimalistic-linear"></iconify-icon>下载导入模板
         </button>
         <button
-          class="flex h-8 items-center gap-1.5 rounded-md bg-[#0d5596] px-3 text-[11px] font-medium text-white hover:bg-[#0a467d]"
+          class="flex h-8 items-center gap-1.5 rounded-md bg-[#427cad] px-3 text-[11px] font-medium text-white hover:bg-[#528abc]"
           type="button"
           data-test="new-import-button"
           @click="focusUploader"
@@ -296,51 +296,23 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- 统计卡（原型 3 卡） -->
-    <section class="mt-4 grid grid-cols-2 gap-3.5 xl:grid-cols-3">
-      <div class="rounded-md border border-[#dce5ef] bg-white p-4">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] text-[#677b8f]">本周导入任务</span>
-          <iconify-icon class="text-[18px] text-[#2d78aa]" icon="solar:upload-square-bold-duotone"></iconify-icon>
-        </div>
-        <div class="num mt-2 text-[26px] font-semibold text-[#122d49]">6<span class="ml-1 text-[10px] font-normal text-[#8191a2]">个</span></div>
-        <div class="mt-1 text-[10px] text-[#8c9ba9]">成功 4 · 处理中 1 · 待校验 1</div>
-      </div>
-      <div class="rounded-md border border-[#dce5ef] bg-white p-4">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] text-[#677b8f]">今日处理记录</span>
-          <iconify-icon class="text-[18px] text-[#5b6db7]" icon="solar:database-bold-duotone"></iconify-icon>
-        </div>
-        <div class="num mt-2 text-[26px] font-semibold text-[#122d49]">328,640<span class="ml-1 text-[10px] font-normal text-[#8191a2]">条</span></div>
-        <div class="mt-1 text-[10px] text-[#8c9ba9]">去重后有效记录 321,376 条</div>
-      </div>
-      <div class="rounded-md border border-[#dce5ef] bg-white p-4">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] text-[#677b8f]">自动分析耗时</span>
-          <iconify-icon class="text-[18px] text-[#b17b2b]" icon="solar:clock-circle-bold-duotone"></iconify-icon>
-        </div>
-        <div class="num mt-2 text-[26px] font-semibold text-[#122d49]">2<span class="ml-1 text-[10px] font-normal text-[#8191a2]">分 18 秒</span></div>
-        <div class="mt-1 text-[10px] text-[#8c9ba9]">模型 v3.6.2 · 队列优先级 高</div>
-      </div>
-    </section>
-
     <section class="mt-4 grid grid-cols-12 gap-4">
       <div class="col-span-12 xl:col-span-8">
         <!-- 向导主卡（任务头 + 5 步步骤条 + 步骤 1 上传面板） -->
-        <article class="overflow-hidden rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)]">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2f7] px-4 py-3">
+        <article class="overflow-hidden rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)]">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#243749] px-4 py-3">
             <div class="flex items-center gap-2.5">
-              <div class="grid h-8 w-8 place-items-center rounded bg-[#eaf4fc]">
-                <iconify-icon class="text-[18px] text-[#1d6498]" icon="solar:cloud-upload-bold-duotone"></iconify-icon>
+              <div class="grid h-8 w-8 place-items-center rounded bg-[#172c3d]">
+                <iconify-icon class="text-[18px] text-[#9dc0da]" icon="solar:cloud-upload-bold-duotone"></iconify-icon>
               </div>
               <div>
                 <div class="flex items-center gap-2">
-                  <h2 class="text-[13px] font-semibold text-[#17344f]">招聘数据导入任务</h2>
-                  <span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[8px] text-[#3e6c8c]">
+                  <h2 class="text-[13px] font-semibold text-[#bbd1e5]">招聘数据导入任务</h2>
+                  <span class="rounded-sm bg-[#172b3d] px-1.5 py-0.5 text-[8px] text-[#9dbbcf]">
                     {{ createdTask !== null ? createdTask.taskCode : '待创建任务' }}
                   </span>
                 </div>
-                <p class="mt-0.5 text-[9px] text-[#8a99a7]">当前阶段：上传文件 · 等待选择数据文件</p>
+                <p class="mt-0.5 text-[9px] text-[#8f9ca8]">当前阶段：上传文件 · 等待选择数据文件</p>
               </div>
             </div>
           </div>
@@ -352,21 +324,21 @@ onMounted(() => {
           <section class="p-5" data-test="upload-section">
             <div
               ref="dropzone"
-              class="rounded-md border-2 border-dashed border-[#bcd3e4] bg-[#f8fbfe] px-6 py-10 text-center"
+              class="rounded-md border-2 border-dashed border-[#243a49] bg-[#0f2235] px-6 py-10 text-center"
               data-test="dropzone"
               @dragover.prevent
               @drop.prevent="onDrop"
             >
-              <div class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#e6f2fc]">
-                <iconify-icon class="text-[30px] text-[#1d6b9f]" icon="solar:cloud-upload-bold-duotone"></iconify-icon>
+              <div class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#172c3d]">
+                <iconify-icon class="text-[30px] text-[#9bc0d9]" icon="solar:cloud-upload-bold-duotone"></iconify-icon>
               </div>
-              <h3 class="mt-3 text-[14px] font-semibold text-[#25475f]">拖拽文件到此处，或选择本地文件</h3>
-              <p class="mt-1.5 text-[10px] text-[#7d8f9f]">
+              <h3 class="mt-3 text-[14px] font-semibold text-[#b3ccde]">拖拽文件到此处，或选择本地文件</h3>
+              <p class="mt-1.5 text-[10px] text-[#94a2ae]">
                 支持 .xlsx（Excel 2007+）与 .csv（UTF-8），单文件上限 3GB；上传采用分片上传，可中断后续传。
               </p>
               <div class="mt-4 flex items-center justify-center gap-2">
                 <label
-                  class="flex h-8 cursor-pointer items-center gap-1.5 rounded bg-[#0f5b96] px-4 text-[10px] font-medium text-white hover:bg-[#0b4a7a]"
+                  class="flex h-8 cursor-pointer items-center gap-1.5 rounded bg-[#427eae] px-4 text-[10px] font-medium text-white hover:bg-[#508ebe]"
                 >
                   <iconify-icon class="text-[14px]" icon="solar:folder-open-linear"></iconify-icon>选择文件
                   <input
@@ -379,7 +351,7 @@ onMounted(() => {
                   />
                 </label>
                 <button
-                  class="flex h-8 items-center gap-1.5 rounded bg-[#0f5b96] px-4 text-[10px] font-medium text-white hover:bg-[#0b4a7a]"
+                  class="flex h-8 items-center gap-1.5 rounded bg-[#427eae] px-4 text-[10px] font-medium text-white hover:bg-[#508ebe]"
                   type="button"
                   data-test="upload-button"
                   :disabled="uploading || uploadInput === null"
@@ -390,14 +362,14 @@ onMounted(() => {
               </div>
 
               <!-- 原型演示样例（模拟文件）：快捷触发 STATE-04/05/16 演示路径，明确标注模拟 -->
-              <fieldset class="mx-auto mt-4 max-w-[560px] rounded border border-[#cfe2ef] bg-white px-3 py-2" data-test="demo-samples">
-                <legend class="px-1 text-[9px] text-[#8d9ba9]">原型演示样例（模拟文件，数据为演示模拟，刷新即重置）</legend>
+              <fieldset class="mx-auto mt-4 max-w-[560px] rounded border border-[#243a49] bg-[#101c30e6] px-3 py-2" data-test="demo-samples">
+                <legend class="px-1 text-[9px] text-[#8d9aa7]">原型演示样例（模拟文件，数据为演示模拟，刷新即重置）</legend>
                 <div class="flex flex-wrap items-center justify-center gap-2">
                   <button
                     v-for="sample in DEMO_SAMPLES"
                     :key="sample.key"
                     type="button"
-                    class="h-7 rounded border border-[#cfdce7] bg-white px-2.5 text-[8.5px] text-[#3d617b] hover:bg-[#f7fafc]"
+                    class="h-7 rounded border border-[#243849] bg-[#101c30e6] px-2.5 text-[8.5px] text-[#a6becf] hover:bg-[#132532]"
                     :data-test="`demo-${sample.key}`"
                     :disabled="uploading"
                     @click="runDemoSample(sample)"
@@ -410,23 +382,23 @@ onMounted(() => {
               <!-- 选中文件芯片（原型 selectedFile） -->
               <div
                 v-if="uploadInput !== null"
-                class="mx-auto mt-4 flex max-w-[460px] items-center justify-between rounded border border-[#cfe2ef] bg-white px-3 py-2"
+                class="mx-auto mt-4 flex max-w-[460px] items-center justify-between rounded border border-[#243a49] bg-[#101c30e6] px-3 py-2"
               >
                 <div class="flex items-center gap-2">
-                  <iconify-icon class="text-[18px] text-[#218467]" icon="solar:file-check-bold-duotone"></iconify-icon>
+                  <iconify-icon class="text-[18px] text-[#a3dccb]" icon="solar:file-check-bold-duotone"></iconify-icon>
                   <div class="text-left">
-                    <div class="text-[10px] font-medium text-[#36566e]">{{ uploadInput.fileName }}</div>
-                    <div class="text-[8px] text-[#8d9ba9]">{{ selectedFileMeta }}</div>
+                    <div class="text-[10px] font-medium text-[#adc3d3]">{{ uploadInput.fileName }}</div>
+                    <div class="text-[8px] text-[#8d9aa7]">{{ selectedFileMeta }}</div>
                   </div>
                 </div>
                 <span
                   class="rounded-sm px-2 py-0.5 text-[8px]"
-                  :class="createdTask !== null ? 'bg-[#eaf7f1] text-[#177f59]' : 'bg-[#fff8e8] text-[#96661e]'"
+                  :class="createdTask !== null ? 'bg-[#193b2b] text-[#a9decb]' : 'bg-[#372b10] text-[#dac29e]'"
                 >{{ createdTask !== null ? '已就绪' : '待上传' }}</span>
               </div>
             </div>
 
-            <p v-if="totalChunks > 0" role="status" aria-live="polite" data-test="upload-progress" class="mt-3 text-[10px] font-semibold text-[#1d6697]">
+            <p v-if="totalChunks > 0" role="status" aria-live="polite" data-test="upload-progress" class="mt-3 text-[10px] font-semibold text-[#9ec2da]">
               分片上传进度：{{ uploadedChunks }}/{{ totalChunks }}
             </p>
             <!-- Implements: [REQ-04] [AC-48] 大文件切割分批解析入库，状态可见（STATE-16） -->
@@ -434,9 +406,9 @@ onMounted(() => {
               v-if="largeFileBatches > 0"
               role="status"
               data-test="large-file-notice"
-              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#cfe0ec] bg-[#f4f9fd] px-3 py-2 text-[9px] leading-4 text-[#3f6b8a]"
+              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#243a49] bg-[#102535] px-3 py-2 text-[9px] leading-4 text-[#9ebbcf]"
             >
-              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#2d78a6]" icon="solar:database-bold-duotone"></iconify-icon>
+              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#92bcd6]" icon="solar:database-bold-duotone"></iconify-icon>
               <span>大文件（超过 500MB 阈值）：已切割为 {{ largeFileBatches }} 批分批读取、解析、处理、入库，全程状态可见</span>
             </p>
             <!-- 失败显式（禁吞错）：中断/超限/格式错误显式暴露并给出恢复方式 -->
@@ -444,9 +416,9 @@ onMounted(() => {
               v-if="uploadError !== ''"
               role="alert"
               data-test="upload-error"
-              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#f3c1c1] bg-[#fdf3f3] px-3 py-2 text-[9px] leading-4 text-[#a44444]"
+              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#c05959] bg-[#361010] px-3 py-2 text-[9px] leading-4 text-[#cc9090]"
             >
-              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c05656]" icon="solar:danger-triangle-linear"></iconify-icon>
+              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c87c7c]" icon="solar:danger-triangle-linear"></iconify-icon>
               <span>{{ uploadError }}</span>
             </p>
             <!-- Implements: [REQ-04] [AC-05] 上传成功：生成具有任务编码和可见状态的导入任务 -->
@@ -454,37 +426,37 @@ onMounted(() => {
               v-if="createdTask !== null"
               role="status"
               data-test="upload-task"
-              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#bfe3d4] bg-[#f2fbf7] px-3 py-2 text-[9px] leading-4 text-[#1a7d5b]"
+              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#24493a] bg-[#103525] px-3 py-2 text-[9px] leading-4 text-[#a8decc]"
             >
-              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#218467]" icon="solar:check-circle-bold"></iconify-icon>
+              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#a3dccb]" icon="solar:check-circle-bold"></iconify-icon>
               <span>导入任务已创建：任务编码 {{ createdTask.taskCode }}，状态 {{ importTaskStatusLabel(createdTask.importStatus) }}</span>
             </p>
 
             <!-- 提示卡（原型 3 卡） -->
             <div class="mt-3 grid grid-cols-3 gap-2.5">
-              <div class="rounded-sm border border-[#e3ecf3] bg-white p-3">
-                <div class="flex items-center gap-1.5 text-[9px] font-medium text-[#415c72]">
-                  <iconify-icon class="text-[13px] text-[#2d78a6]" icon="solar:file-text-linear"></iconify-icon>推荐格式
+              <div class="rounded-sm border border-[#243949] bg-[#101c30e6] p-3">
+                <div class="flex items-center gap-1.5 text-[9px] font-medium text-[#acbecd]">
+                  <iconify-icon class="text-[13px] text-[#92bcd6]" icon="solar:file-text-linear"></iconify-icon>推荐格式
                 </div>
-                <p class="mt-1 text-[8.5px] leading-4 text-[#8192a1]">优先使用系统标准模板，字段识别准确率可达 98%。</p>
+                <p class="mt-1 text-[8.5px] leading-4 text-[#93a0ac]">优先使用系统标准模板，便于识别来源字段。</p>
               </div>
-              <div class="rounded-sm border border-[#e3ecf3] bg-white p-3">
-                <div class="flex items-center gap-1.5 text-[9px] font-medium text-[#415c72]">
-                  <iconify-icon class="text-[13px] text-[#2d78a6]" icon="solar:shield-check-linear"></iconify-icon>隐私处理
+              <div class="rounded-sm border border-[#243949] bg-[#101c30e6] p-3">
+                <div class="flex items-center gap-1.5 text-[9px] font-medium text-[#acbecd]">
+                  <iconify-icon class="text-[13px] text-[#92bcd6]" icon="solar:shield-check-linear"></iconify-icon>隐私处理
                 </div>
-                <p class="mt-1 text-[8.5px] leading-4 text-[#8192a1]">上传数据自动脱敏，仅保留岗位与技能分析所需字段。</p>
+                <p class="mt-1 text-[8.5px] leading-4 text-[#93a0ac]">上传数据自动脱敏，仅保留岗位与技能分析所需字段。</p>
               </div>
-              <div class="rounded-sm border border-[#e3ecf3] bg-white p-3">
-                <div class="flex items-center gap-1.5 text-[9px] font-medium text-[#415c72]">
-                  <iconify-icon class="text-[13px] text-[#2d78a6]" icon="solar:refresh-circle-linear"></iconify-icon>增量更新
+              <div class="rounded-sm border border-[#243949] bg-[#101c30e6] p-3">
+                <div class="flex items-center gap-1.5 text-[9px] font-medium text-[#acbecd]">
+                  <iconify-icon class="text-[13px] text-[#92bcd6]" icon="solar:refresh-circle-linear"></iconify-icon>增量更新
                 </div>
-                <p class="mt-1 text-[8.5px] leading-4 text-[#8192a1]">系统按职位指纹去重，可重复导入同一数据源。</p>
+                <p class="mt-1 text-[8.5px] leading-4 text-[#93a0ac]">系统按职位指纹去重，可重复导入同一数据源。</p>
               </div>
             </div>
 
             <div class="mt-4 flex justify-end">
               <button
-                class="flex h-8 items-center gap-1.5 rounded bg-[#0f5b96] px-4 text-[10px] font-medium text-white hover:bg-[#0b4a7a]"
+                class="flex h-8 items-center gap-1.5 rounded bg-[#427eae] px-4 text-[10px] font-medium text-white hover:bg-[#508ebe]"
                 type="button"
                 data-test="next-step"
                 :disabled="createdTask === null"
@@ -498,22 +470,22 @@ onMounted(() => {
           <!-- Implements: [REQ-04] [AC-47] 断点续传交互：中断后仅补传缺失/失败分片的反馈（spec.md#AC-47） -->
           <section
             v-if="uploadSession !== null && interrupted"
-            class="border-t border-[#edf2f7] p-5"
+            class="border-t border-[#243749] p-5"
             data-test="resume-section"
           >
-            <h3 class="text-[13px] font-semibold text-[#17344f]">断点续传</h3>
-            <p data-test="resume-progress" class="mt-2 text-[10px] font-semibold text-[#1d6697]">
+            <h3 class="text-[13px] font-semibold text-[#bbd1e5]">断点续传</h3>
+            <p data-test="resume-progress" class="mt-2 text-[10px] font-semibold text-[#9ec2da]">
               已上传分片：{{ uploadSession.uploadedChunkIndexes.length }}/{{ uploadSession.totalChunks }}
             </p>
             <p
               data-test="resume-notice"
-              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#cfe0ec] bg-[#f4f9fd] px-3 py-2 text-[9px] leading-4 text-[#3f6b8a]"
+              class="mt-2.5 flex items-start gap-2 rounded-sm border border-[#243a49] bg-[#102535] px-3 py-2 text-[9px] leading-4 text-[#9ebbcf]"
             >
-              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#2d78a6]" icon="solar:refresh-circle-linear"></iconify-icon>
+              <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#92bcd6]" icon="solar:refresh-circle-linear"></iconify-icon>
               <span>断点续传：仅补传缺失/失败分片，不重传完整文件与已成功分片</span>
             </p>
             <button
-              class="mt-3 flex h-8 items-center gap-1.5 rounded bg-[#0f5b96] px-4 text-[10px] font-medium text-white hover:bg-[#0b4a7a]"
+              class="mt-3 flex h-8 items-center gap-1.5 rounded bg-[#427eae] px-4 text-[10px] font-medium text-white hover:bg-[#508ebe]"
               type="button"
               data-test="resume-button"
               :disabled="uploading"
@@ -525,14 +497,14 @@ onMounted(() => {
         </article>
 
         <!-- Implements: [REQ-04] [AC-05] [AC-49] 排队/解析状态：导入任务六态全程可见（spec.md#REQ-04） -->
-        <article class="mt-4 rounded-md border border-[#dbe5ef] bg-white p-4" data-test="tasks-section">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2f7] pb-3">
+        <article class="mt-4 rounded-md border border-[#243749] bg-[#101c30e6] p-4" data-test="tasks-section">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#243749] pb-3">
             <div class="flex items-center gap-2">
-              <div class="h-4 w-1 rounded-full bg-[#1b659f]"></div>
-              <h2 class="text-[13px] font-semibold text-[#17344f]">导入任务状态</h2>
+              <div class="h-4 w-1 rounded-full bg-[#182e3f]"></div>
+              <h2 class="text-[13px] font-semibold text-[#bbd1e5]">导入任务状态</h2>
             </div>
             <button
-              class="h-7 rounded border border-[#cfdce7] bg-white px-2.5 text-[9px] text-[#3d617b] hover:bg-[#f7fafc]"
+              class="h-7 rounded border border-[#243849] bg-[#101c30e6] px-2.5 text-[9px] text-[#a6becf] hover:bg-[#132532]"
               type="button"
               data-test="refresh-tasks"
               @click="refreshTasks"
@@ -540,31 +512,31 @@ onMounted(() => {
               刷新
             </button>
           </div>
-          <p v-if="tasksLoading" class="mt-3 text-[10px] text-[#7d8f9f]">加载中</p>
+          <p v-if="tasksLoading" class="mt-3 text-[10px] text-[#94a2ae]">加载中</p>
           <p
             v-if="tasksError !== ''"
             role="alert"
             data-test="tasks-error"
-            class="mt-3 flex items-start gap-2 rounded-sm border border-[#f3c1c1] bg-[#fdf3f3] px-3 py-2 text-[9px] leading-4 text-[#a44444]"
+            class="mt-3 flex items-start gap-2 rounded-sm border border-[#c05959] bg-[#361010] px-3 py-2 text-[9px] leading-4 text-[#cc9090]"
           >
-            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c05656]" icon="solar:danger-triangle-linear"></iconify-icon>
+            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c87c7c]" icon="solar:danger-triangle-linear"></iconify-icon>
             <span>{{ tasksError }}</span>
           </p>
           <!-- Implements: [REQ-04] [AC-49] 单任务串行：同一时刻仅处理 1 个，其余排队中（STATE-06） -->
           <p
             v-if="hasQueued"
             data-test="queue-notice"
-            class="mt-3 flex items-start gap-2 rounded-sm border border-[#f0ddb8] bg-[#fffaf1] px-3 py-2 text-[9px] leading-4 text-[#846538]"
+            class="mt-3 flex items-start gap-2 rounded-sm border border-[#493d24] bg-[#362810] px-3 py-2 text-[9px] leading-4 text-[#d3bea1]"
           >
-            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#b88534]" icon="solar:clock-circle-linear"></iconify-icon>
+            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#d2b688]" icon="solar:clock-circle-linear"></iconify-icon>
             <span>排队中：同一时刻仅处理 1 个导入任务，其余任务排队中，前一任务释放执行权后再按队列处理</span>
           </p>
-          <p v-if="!tasksLoading && tasksError === '' && tasks.length === 0" data-test="tasks-empty" class="mt-3 text-[10px] text-[#8b99a7]">
+          <p v-if="!tasksLoading && tasksError === '' && tasks.length === 0" data-test="tasks-empty" class="mt-3 text-[10px] text-[#8f9ba7]">
             暂无导入任务
           </p>
-          <div class="mt-3 overflow-x-auto rounded border border-[#e3ebf3]">
+          <div class="mt-3 overflow-x-auto rounded border border-[#243749]">
             <table v-if="tasks.length > 0" class="w-full min-w-[720px] border-collapse text-left">
-              <thead class="bg-[#f6f9fb] text-[9px] text-[#718396]">
+              <thead class="bg-[#1c2d39] text-[9px] text-[#9aa6b2]">
                 <tr>
                   <th scope="col" class="px-3 py-2 font-medium">任务编码</th>
                   <th scope="col" class="px-3 py-2 font-medium">文件名</th>
@@ -575,19 +547,19 @@ onMounted(() => {
                   <th scope="col" class="px-3 py-2 font-medium">操作</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#edf2f6] text-[9.5px] text-[#455b6f]">
+              <tbody class="divide-y divide-[#243949] text-[9.5px] text-[#aebcca]">
                 <tr v-for="task in tasks" :key="task.id" data-test="task-row">
-                  <td class="px-3 py-2 font-medium text-[#2e4b61]">{{ task.taskCode }}</td>
-                  <td class="px-3 py-2 text-[#718596]">{{ task.fileName }}</td>
-                  <td class="num px-3 py-2 text-[#718596]">{{ task.createdAt }}</td>
+                  <td class="px-3 py-2 font-medium text-[#b3c8d8]">{{ task.taskCode }}</td>
+                  <td class="px-3 py-2 text-[#9aa7b2]">{{ task.fileName }}</td>
+                  <td class="num px-3 py-2 text-[#9aa7b2]">{{ task.createdAt }}</td>
                   <td data-test="task-status" class="px-3 py-2">
                     <span
                       class="rounded-sm px-1.5 py-0.5 text-[8px]"
                       :class="{
-                        'bg-[#eaf7f1] text-[#1a7d5b]': task.importStatus === 'COMPLETED',
-                        'bg-[#eef6ff] text-[#2b6992]': task.importStatus === 'ANALYZING' || task.importStatus === 'PROCESSED',
-                        'bg-[#fff8e8] text-[#96661e]': task.importStatus === 'PENDING' || task.importStatus === 'QUEUED',
-                        'bg-[#fdecec] text-[#b23b3b]': task.importStatus === 'FAILED',
+                        'bg-[#193b2b] text-[#a8decc]': task.importStatus === 'COMPLETED',
+                        'bg-[#17293d] text-[#9ac0d9]': task.importStatus === 'ANALYZING' || task.importStatus === 'PROCESSED',
+                        'bg-[#372b10] text-[#dac29e]': task.importStatus === 'PENDING' || task.importStatus === 'QUEUED',
+                        'bg-[#3d1717] text-[#d28888]': task.importStatus === 'FAILED',
                       }"
                     >{{ importTaskStatusLabel(task.importStatus) }}</span>
                   </td>
@@ -595,11 +567,11 @@ onMounted(() => {
                     <span
                       class="rounded-sm px-1.5 py-0.5 text-[8px]"
                       :class="{
-                        'bg-[#eaf7f1] text-[#1a7d5b]': task.taggingStatus === 'SUCCEEDED',
-                        'bg-[#eef6ff] text-[#2b6992]': task.taggingStatus === 'RUNNING',
-                        'bg-[#fff8e8] text-[#96661e]': task.taggingStatus === 'PENDING',
-                        'bg-[#fdecec] text-[#b23b3b]': task.taggingStatus === 'FAILED',
-                        'bg-[#f1f5f9] text-[#64748b]': task.taggingStatus === 'NOT_STARTED',
+                        'bg-[#193b2b] text-[#a8decc]': task.taggingStatus === 'SUCCEEDED',
+                        'bg-[#17293d] text-[#9ac0d9]': task.taggingStatus === 'RUNNING',
+                        'bg-[#372b10] text-[#dac29e]': task.taggingStatus === 'PENDING',
+                        'bg-[#3d1717] text-[#d28888]': task.taggingStatus === 'FAILED',
+                        'bg-[#1b2a39] text-[#a0aab9]': task.taggingStatus === 'NOT_STARTED',
                       }"
                     >{{ TAGGING_STATUS_LABELS[task.taggingStatus] }}</span>
                   </td>
@@ -609,13 +581,13 @@ onMounted(() => {
                       <p
                         role="alert"
                         data-test="timeout-row-notice"
-                        class="flex items-start gap-1.5 rounded-sm border border-[#f0ddb8] bg-[#fffaf1] px-2 py-1.5 text-[8.5px] leading-4 text-[#846538]"
+                        class="flex items-start gap-1.5 rounded-sm border border-[#493d24] bg-[#362810] px-2 py-1.5 text-[8.5px] leading-4 text-[#d3bea1]"
                       >
-                        <iconify-icon class="mt-0.5 shrink-0 text-[11px] text-[#b88534]" icon="solar:danger-triangle-linear"></iconify-icon>
+                        <iconify-icon class="mt-0.5 shrink-0 text-[11px] text-[#d2b688]" icon="solar:danger-triangle-linear"></iconify-icon>
                         <span>超时清理：{{ task.exceptionReason }}</span>
                       </p>
                       <button
-                        class="mt-1.5 h-7 rounded border border-[#cfdce7] bg-white px-2.5 text-[8.5px] text-[#3d617b] hover:bg-[#f7fafc]"
+                        class="mt-1.5 h-7 rounded border border-[#243849] bg-[#101c30e6] px-2.5 text-[8.5px] text-[#a6becf] hover:bg-[#132532]"
                         type="button"
                         data-test="reimport-row-button"
                         @click="onReimport"
@@ -633,7 +605,7 @@ onMounted(() => {
                       <button
                         v-if="task.importStatus === 'PENDING' && !isTimedOut(task)"
                         type="button"
-                        class="h-7 rounded bg-[#0f5b96] px-2.5 text-[8.5px] font-medium text-white hover:bg-[#0b4a7a]"
+                        class="h-7 rounded bg-[#427eae] px-2.5 text-[8.5px] font-medium text-white hover:bg-[#508ebe]"
                         data-test="open-confirm"
                         @click="openTask(task)"
                       >
@@ -642,7 +614,7 @@ onMounted(() => {
                       <button
                         v-if="canOpenResult(task)"
                         type="button"
-                        class="h-7 rounded border border-[#cfdce7] bg-white px-2.5 text-[8.5px] text-[#3d617b] hover:bg-[#f7fafc]"
+                        class="h-7 rounded border border-[#243849] bg-[#101c30e6] px-2.5 text-[8.5px] text-[#a6becf] hover:bg-[#132532]"
                         data-test="open-result"
                         @click="openTask(task)"
                       >
@@ -652,7 +624,7 @@ onMounted(() => {
                       <button
                         v-if="task.importStatus === 'FAILED'"
                         type="button"
-                        class="h-7 rounded border border-[#cfdce7] bg-white px-2.5 text-[8.5px] text-[#3d617b] hover:bg-[#f7fafc]"
+                        class="h-7 rounded border border-[#243849] bg-[#101c30e6] px-2.5 text-[8.5px] text-[#a6becf] hover:bg-[#132532]"
                         data-test="retry-row-button"
                         :disabled="retryingId === task.id"
                         @click="onRetry(task)"
@@ -669,62 +641,62 @@ onMounted(() => {
             v-if="retryError !== ''"
             role="alert"
             data-test="retry-error"
-            class="mt-3 flex items-start gap-2 rounded-sm border border-[#f3c1c1] bg-[#fdf3f3] px-3 py-2 text-[9px] leading-4 text-[#a44444]"
+            class="mt-3 flex items-start gap-2 rounded-sm border border-[#c05959] bg-[#361010] px-3 py-2 text-[9px] leading-4 text-[#cc9090]"
           >
-            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c05656]" icon="solar:danger-triangle-linear"></iconify-icon>
+            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c87c7c]" icon="solar:danger-triangle-linear"></iconify-icon>
             <span>{{ retryError }}</span>
           </p>
           <p
             v-if="reimportNotice !== ''"
             role="status"
             data-test="reimport-notice"
-            class="mt-3 flex items-start gap-2 rounded-sm border border-[#cfe0ec] bg-[#f4f9fd] px-3 py-2 text-[9px] leading-4 text-[#3f6b8a]"
+            class="mt-3 flex items-start gap-2 rounded-sm border border-[#243a49] bg-[#102535] px-3 py-2 text-[9px] leading-4 text-[#9ebbcf]"
           >
-            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#2d78a6]" icon="solar:refresh-circle-linear"></iconify-icon>
+            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#92bcd6]" icon="solar:refresh-circle-linear"></iconify-icon>
             <span>{{ reimportNotice }}</span>
           </p>
         </article>
       </div>
 
-      <!-- 右侧栏（原型：导入规范 / 最近导入任务 / 字段识别说明；裁决⑤ 目标企业清单入口） -->
+      <!-- 右侧栏（原型：导入规范 / 最近导入任务；裁决⑤ 目标企业清单入口） -->
       <aside class="col-span-12 space-y-4 xl:col-span-4">
-        <article class="rounded-md border border-[#dbe5ef] bg-white p-4">
+        <article class="rounded-md border border-[#243749] bg-[#101c30e6] p-4">
           <div class="flex items-center gap-2">
-            <div class="h-4 w-1 rounded-full bg-[#1b659f]"></div>
-            <h2 class="text-[13px] font-semibold text-[#17344f]">导入规范</h2>
+            <div class="h-4 w-1 rounded-full bg-[#182e3f]"></div>
+            <h2 class="text-[13px] font-semibold text-[#bbd1e5]">导入规范</h2>
           </div>
           <div class="mt-3 space-y-2.5">
             <div class="flex items-start gap-2">
-              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#eef5fb] text-[8px] font-semibold text-[#316b92]">01</span>
+              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#172b3d] text-[8px] font-semibold text-[#98bed8]">01</span>
               <div>
-                <div class="text-[9.5px] font-medium text-[#37536a]">文件格式与编码</div>
-                <p class="mt-0.5 text-[8.5px] leading-4 text-[#7c8e9e]">支持 .xlsx（Excel 2007+）与 .csv（UTF-8 编码）。</p>
+                <div class="text-[9.5px] font-medium text-[#afc2d2]">文件格式与编码</div>
+                <p class="mt-0.5 text-[8.5px] leading-4 text-[#95a2ae]">支持 .xlsx（Excel 2007+）与 .csv（UTF-8 编码）。</p>
               </div>
             </div>
             <div class="flex items-start gap-2">
-              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#eef5fb] text-[8px] font-semibold text-[#316b92]">02</span>
+              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#172b3d] text-[8px] font-semibold text-[#98bed8]">02</span>
               <div>
-                <div class="text-[9.5px] font-medium text-[#37536a]">必填字段</div>
-                <p class="mt-0.5 text-[8.5px] leading-4 text-[#7c8e9e]">岗位名称、工作城市、行业分类、技能要求、发布日期。</p>
+                <div class="text-[9.5px] font-medium text-[#afc2d2]">必填字段</div>
+                <p class="mt-0.5 text-[8.5px] leading-4 text-[#95a2ae]">岗位名称、工作城市、行业分类、技能要求、发布日期。</p>
               </div>
             </div>
             <div class="flex items-start gap-2">
-              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#eef5fb] text-[8px] font-semibold text-[#316b92]">03</span>
+              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#172b3d] text-[8px] font-semibold text-[#98bed8]">03</span>
               <div>
-                <div class="text-[9.5px] font-medium text-[#37536a]">技能字段建议</div>
-                <p class="mt-0.5 text-[8.5px] leading-4 text-[#7c8e9e]">使用逗号或分号分隔技能词，避免长段职位描述。</p>
+                <div class="text-[9.5px] font-medium text-[#afc2d2]">技能字段建议</div>
+                <p class="mt-0.5 text-[8.5px] leading-4 text-[#95a2ae]">使用逗号或分号分隔技能词，避免长段职位描述。</p>
               </div>
             </div>
             <div class="flex items-start gap-2">
-              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#eef5fb] text-[8px] font-semibold text-[#316b92]">04</span>
+              <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded bg-[#172b3d] text-[8px] font-semibold text-[#98bed8]">04</span>
               <div>
-                <div class="text-[9.5px] font-medium text-[#37536a]">数据合规</div>
-                <p class="mt-0.5 text-[8.5px] leading-4 text-[#7c8e9e]">请勿上传个人联系方式、简历原文等敏感信息。</p>
+                <div class="text-[9.5px] font-medium text-[#afc2d2]">数据合规</div>
+                <p class="mt-0.5 text-[8.5px] leading-4 text-[#95a2ae]">请勿上传个人联系方式、简历原文等敏感信息。</p>
               </div>
             </div>
           </div>
           <button
-            class="mt-3 flex h-7 w-full items-center justify-center gap-1.5 rounded border border-[#cfdeea] bg-[#f9fbfd] text-[9px] text-[#346684] hover:bg-[#f2f8fc]"
+            class="mt-3 flex h-7 w-full items-center justify-center gap-1.5 rounded border border-[#243949] bg-[#112233] text-[9px] text-[#a0c1d5] hover:bg-[#102736]"
             type="button"
             @click="toast.showToast('字段映射说明文档已打开')"
           >
@@ -733,14 +705,14 @@ onMounted(() => {
         </article>
 
         <!-- 裁决⑤：目标企业清单入口并入本页（不改目标企业页面本身） -->
-        <article class="rounded-md border border-[#dbe5ef] bg-white p-4">
+        <article class="rounded-md border border-[#243749] bg-[#101c30e6] p-4">
           <div class="flex items-center gap-2">
-            <div class="h-4 w-1 rounded-full bg-[#1b659f]"></div>
-            <h2 class="text-[13px] font-semibold text-[#17344f]">目标企业清单</h2>
+            <div class="h-4 w-1 rounded-full bg-[#182e3f]"></div>
+            <h2 class="text-[13px] font-semibold text-[#bbd1e5]">目标企业清单</h2>
           </div>
-          <p class="mt-2 text-[9px] leading-4 text-[#7c8e9e]">维护打标目标企业清单，导入数据将按清单口径进行软数智云企业打标。</p>
+          <p class="mt-2 text-[9px] leading-4 text-[#95a2ae]">维护打标目标企业清单，导入数据将按清单口径进行软数智云企业打标。</p>
           <router-link
-            class="mt-3 flex h-7 w-full items-center justify-center gap-1.5 rounded bg-[#0f5b96] text-[9px] font-medium text-white hover:bg-[#0b4a7a]"
+            class="mt-3 flex h-7 w-full items-center justify-center gap-1.5 rounded bg-[#427eae] text-[9px] font-medium text-white hover:bg-[#508ebe]"
             to="/enterprises/targets"
             data-test="targets-link"
           >
@@ -748,59 +720,38 @@ onMounted(() => {
           </router-link>
         </article>
 
-        <article class="rounded-md border border-[#dbe5ef] bg-white p-4">
+        <article class="rounded-md border border-[#243749] bg-[#101c30e6] p-4">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <div class="h-4 w-1 rounded-full bg-[#1b659f]"></div>
-              <h2 class="text-[13px] font-semibold text-[#17344f]">最近导入任务</h2>
+              <div class="h-4 w-1 rounded-full bg-[#182e3f]"></div>
+              <h2 class="text-[13px] font-semibold text-[#bbd1e5]">最近导入任务</h2>
             </div>
-            <button class="text-[9px] text-[#236a9b] hover:underline" type="button" @click="toast.showToast('导入任务历史已加载')">查看全部</button>
+            <button class="text-[9px] text-[#9abfd9] hover:underline" type="button" @click="toast.showToast('导入任务历史已加载')">查看全部</button>
           </div>
-          <div class="mt-3 divide-y divide-[#edf2f6]">
-            <div v-if="tasks.length === 0" class="py-2.5 text-[9px] text-[#93a1ae]">暂无导入任务</div>
+          <div class="mt-3 divide-y divide-[#243949]">
+            <div v-if="tasks.length === 0" class="py-2.5 text-[9px] text-[#8a98a4]">暂无导入任务</div>
             <div v-for="task in tasks.slice(0, 4)" :key="`recent-${task.id}`" class="flex items-center justify-between gap-2 py-2.5">
               <div class="min-w-0">
-                <div class="truncate text-[9.5px] font-medium text-[#37536a]">{{ task.fileName }}</div>
-                <div class="mt-0.5 text-[8px] text-[#93a1ae]">{{ task.createdAt }} · {{ task.taskCode }}</div>
+                <div class="truncate text-[9.5px] font-medium text-[#afc2d2]">{{ task.fileName }}</div>
+                <div class="mt-0.5 text-[8px] text-[#8a98a4]">{{ task.createdAt }} · {{ task.taskCode }}</div>
               </div>
               <span
                 class="shrink-0 rounded-sm px-1.5 py-0.5 text-[8px]"
                 :class="{
-                  'bg-[#eaf7f1] text-[#1a7d5b]': task.importStatus === 'COMPLETED',
-                  'bg-[#eef6ff] text-[#2b6992]': task.importStatus === 'ANALYZING' || task.importStatus === 'PROCESSED',
-                  'bg-[#fff8e8] text-[#96661e]': task.importStatus === 'PENDING' || task.importStatus === 'QUEUED',
-                  'bg-[#fdecec] text-[#b23b3b]': task.importStatus === 'FAILED',
+                  'bg-[#193b2b] text-[#a8decc]': task.importStatus === 'COMPLETED',
+                  'bg-[#17293d] text-[#9ac0d9]': task.importStatus === 'ANALYZING' || task.importStatus === 'PROCESSED',
+                  'bg-[#372b10] text-[#dac29e]': task.importStatus === 'PENDING' || task.importStatus === 'QUEUED',
+                  'bg-[#3d1717] text-[#d28888]': task.importStatus === 'FAILED',
                 }"
               >{{ importTaskStatusLabel(task.importStatus) }}</span>
             </div>
           </div>
         </article>
 
-        <article class="rounded-md border border-[#dbe5ef] bg-white p-4">
-          <div class="flex items-center gap-2">
-            <div class="h-4 w-1 rounded-full bg-[#1b659f]"></div>
-            <h2 class="text-[13px] font-semibold text-[#17344f]">字段识别说明</h2>
-          </div>
-          <div class="mt-3 rounded-sm bg-[#f7fafc] p-3">
-            <div class="flex items-center justify-between text-[9px]">
-              <span class="text-[#647a8c]">岗位名称识别</span><span class="num font-medium text-[#1c7d5c]">98.4%</span>
-            </div>
-            <div class="mt-1 h-1 overflow-hidden rounded-full bg-[#e5edf3]"><div class="h-full w-[98%] rounded-full bg-[#2b8d6e]"></div></div>
-            <div class="mt-2.5 flex items-center justify-between text-[9px]">
-              <span class="text-[#647a8c]">技能实体抽取</span><span class="num font-medium text-[#1c6b97]">93.8%</span>
-            </div>
-            <div class="mt-1 h-1 overflow-hidden rounded-full bg-[#e5edf3]"><div class="h-full w-[94%] rounded-full bg-[#2d7eab]"></div></div>
-            <div class="mt-2.5 flex items-center justify-between text-[9px]">
-              <span class="text-[#647a8c]">城市标准化</span><span class="num font-medium text-[#1c6b97]">99.2%</span>
-            </div>
-            <div class="mt-1 h-1 overflow-hidden rounded-full bg-[#e5edf3]"><div class="h-full w-[99%] rounded-full bg-[#2d7eab]"></div></div>
-          </div>
-          <p class="mt-2 text-[8px] leading-4 text-[#8b99a7]">识别结果基于行业词典与语义模型，高风险字段会提示人工确认。</p>
-        </article>
       </aside>
     </section>
 
-    <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#dde6ef] pt-3 text-[9px] text-[#8b99a7]">
+    <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#243749] pt-3 text-[9px] text-[#8f9ba7]">
       <span>产业数据库与人才需求预测系统 · 数据导入与分析</span>
       <span>数据导入后自动触发产业分析引擎 · 最近更新 2026-11-12</span>
     </footer>

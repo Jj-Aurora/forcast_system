@@ -19,6 +19,13 @@ public abstract class MySqlIntegrationTestBase {
 
     private static final MySQLContainer<?> MYSQL;
 
+    /**
+     * 测试库名（2026-12-12 测试库隔离修复，默认 course_db_test，不触碰真实 course_db）。
+     * <p>测试自建自毁（DROP + 迁移脚本重建）；COURSE_TEST_DB 环境变量可覆盖。
+     * 替代此前直连 course_db 清表的坑（项目记忆 2026-12-11 事故）。</p>
+     */
+    public static final String TEST_SCHEMA = envOrDefault("COURSE_TEST_DB", "course_db_test");
+
     static {
         String externalPassword = System.getenv("MYSQL_PASSWORD");
         if (externalPassword != null && !externalPassword.isEmpty()) {

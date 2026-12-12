@@ -46,6 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 class SkillTagAiControllerTest {
@@ -432,6 +433,54 @@ class SkillTagAiControllerTest {
                 .isInstanceOf(DownstreamServiceException.class)
                 .hasMessageContaining("AI 响应结构校验失败")
                 .hasMessageContaining(expectedFragment);
+    }
+
+    // ================= 模型输出非确定性有界重试（实现口径 2026-12-09） =================
+    // mimo-v2.6-pro 推理模型在 temperature=0 下仍概率性输出非严格 JSON（实测约 27%）；
+    // 单次模型调用+结构校验失败时有界重试，失败如实记日志，穷尽后显式失败（plan.md#4.1、constitution.md#6）。
+
+    @Test
+    @DisplayName("[REQ-19] 模型概率性输出非严格 JSON 时单次调用内有界重试，后续合法响应即收敛（实现口径 2026-12-09）")
+    void tagMapping_shouldRetryTransientIllegalModelOutput_thenConverge() throws Exception {
+        when(adapter.complete(anyString())).thenReturn("这不是 JSON", validTagMappingResponse());
+
+        List<TagMappingItem> items = controller.mapTags(tagMappingRequest());
+
+        assertThat(items).hasSize(3);
+        org.mockito.Mockito.verify(adapter, times(2)).complete(anyString());
+    }
+
+    @Test
+    @DisplayName("[REQ-18] 技能抽取同样享受有界重试：首次非法响应、重试后收敛（实现口径 2026-12-09）")
+    void extraction_shouldRetryTransientIllegalModelOutput_thenConverge() throws Exception {
+        when(adapter.complete(anyString())).thenReturn("```json\n[]\n```", validExtractionResponse());
+
+        List<SkillExtractionItem> items = controller.extractSkills(extractionRequest());
+
+        assertThat(items).hasSize(3);
+        org.mockito.Mockito.verify(adapter, times(2)).complete(anyString());
+    }
+
+    @Test
+    @DisplayName("[REQ-08] 重试穷尽后显式抛出结构校验失败，不吞错不返回默认映射（plan.md#4.1、plan.md#1.5）")
+    void tagMapping_shouldFailExplicitly_afterRetryExhausted() {
+        when(adapter.complete(anyString())).thenReturn("```json\n[]\n```");
+
+        assertThatThrownBy(() -> controller.mapTags(tagMappingRequest()))
+                .isInstanceOf(DownstreamServiceException.class)
+                .hasMessageContaining("AI 响应结构校验失败");
+        org.mockito.Mockito.verify(adapter, times(5)).complete(anyString());
+    }
+
+    @Test
+    @DisplayName("[REQ-08] 供应商 503/超时不在调用内重试，单次按失败处理交由任务级重试（ADR-04/AC-50）")
+    void providerUnavailable_shouldNotRetryInsideSingleCall() {
+        when(adapter.complete(anyString()))
+                .thenThrow(new RemoteServiceUnavailableException("ai-model", "模型供应商连接超时（timeout=30000ms）"));
+
+        assertThatThrownBy(() -> controller.mapTags(tagMappingRequest()))
+                .isInstanceOf(RemoteServiceUnavailableException.class);
+        org.mockito.Mockito.verify(adapter, times(1)).complete(anyString());
     }
 
     // ================= 失败显式与 Fail-Fast =================

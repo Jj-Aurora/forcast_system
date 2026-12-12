@@ -212,6 +212,26 @@ class AiTaggingOrchestrationServiceTest extends MySqlIntegrationTestBase {
         assertThat(querySubTasks(taskId)).isEmpty();
     }
 
+    @Test
+    @DisplayName("[REQ-08][AC-10][plan.md#2.7] 已处理任务由系统自动启动分析：startNextAnalysis 领取已处理任务转分析中并创建打标子任务")
+    void startNextAnalysis_shouldPickUpProcessedTaskAutomatically() {
+        long taskId = insertTask("PROCESSED");
+        insertRecord(taskId, 1, "示例科技", "Java 开发", "负责后端开发");
+
+        assertThat(orchestration.startNextAnalysis()).isTrue();
+
+        assertThat(queryTaskStatus(taskId)).isEqualTo("ANALYZING");
+        assertThat(querySubTasks(taskId)).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("[plan.md#2.7] 无已处理任务时 startNextAnalysis 返回 false，不热循环")
+    void startNextAnalysis_shouldReturnFalse_whenNoProcessedTask() {
+        insertTask("PENDING");
+
+        assertThat(orchestration.startNextAnalysis()).isFalse();
+    }
+
     // ================= AI 批次领取（plan.md#2.7 条件更新领取、唯一幂等键防重复结果、HTTP 在事务外） =================
 
     @Test
@@ -468,6 +488,36 @@ class AiTaggingOrchestrationServiceTest extends MySqlIntegrationTestBase {
         assertThat(queryRecord(r3).get("enterprise_track")).isNull();
     }
 
+    @Test
+    @DisplayName("[REQ-20][plan.md#3.4] 岗位分类/AI 协同输入携带已映射标准技能标签（skills 参考），未映射记录为空数组")
+    void classifyJobs_shouldPassMappedStandardSkillsAsReference() {
+        long taskId = insertTask("ANALYZING");
+        long r1 = insertRecord(taskId, 1, "示例科技", "后端开发", "jd1");
+        long r2 = insertRecord(taskId, 2, "示例科技", "销售经理", "jd2");
+        long standardTagId = insertStandardTag("AI 工程", "RAG 工程");
+        long rawTagId = insertRawSkillTag(r1, "rag");
+        insertSkillTagMapping(rawTagId, standardTagId);
+        insertSubTask(taskId, TAG_JOB_FAMILY, "PENDING");
+        insertSubTask(taskId, TAG_AI_COLLABORATIVE, "PENDING");
+        org.mockito.ArgumentCaptor<JobClassificationRequest> captor =
+                org.mockito.ArgumentCaptor.forClass(JobClassificationRequest.class);
+        when(aiClient.classifyJobs(any(JobClassificationRequest.class))).thenReturn(
+                new JobClassificationResult(Arrays.asList(
+                        classifiedJob(String.valueOf(r1), "后端开发", "软件研发", 0),
+                        classifiedJob(String.valueOf(r2), "销售经理", "其他岗位", 0)),
+                        Collections.<MarkedCompany>emptyList()));
+
+        orchestration.processNext();   // JOB_FAMILY（插入序领取）
+        orchestration.processNext();   // AI_COLLABORATIVE
+
+        // plan.md#3.4 {dynamicJson} 元素 skills=已映射标准技能标签（参考）：两环节输入一致
+        verify(aiClient, times(2)).classifyJobs(captor.capture());
+        for (JobClassificationRequest request : captor.getAllValues()) {
+            assertThat(request.getJobs().get(0).getSkills()).containsExactly("RAG 工程");
+            assertThat(request.getJobs().get(1).getSkills()).isEmpty();
+        }
+    }
+
     // ================= 辅助：夹具与查询 =================
 
     private long insertTask(String status) {
@@ -565,6 +615,37 @@ class AiTaggingOrchestrationServiceTest extends MySqlIntegrationTestBase {
             }
         } catch (Exception e) {
             throw new IllegalStateException("插入标准技能标签夹具失败", e);
+        }
+    }
+
+    /** 原始技能标签夹具（INV-03 原文保留）。 */
+    private long insertRawSkillTag(long recordId, String tagText) {
+        try (Connection c = DriverManager.getConnection(dataDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO raw_skill_tag (record_id, tag_text) VALUES (?, ?)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, recordId);
+            ps.setString(2, tagText);
+            ps.executeUpdate();
+            try (java.sql.ResultSet rs = ps.getGeneratedKeys()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("插入原始技能标签夹具失败", e);
+        }
+    }
+
+    /** 标准映射夹具（mapped_by=AI）。 */
+    private void insertSkillTagMapping(long rawTagId, long standardTagId) {
+        try (Connection c = DriverManager.getConnection(dataDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO skill_tag_mapping (raw_tag_id, standard_tag_id, mapped_by) VALUES (?, ?, 'AI')")) {
+            ps.setLong(1, rawTagId);
+            ps.setLong(2, standardTagId);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new IllegalStateException("插入标签映射夹具失败", e);
         }
     }
 

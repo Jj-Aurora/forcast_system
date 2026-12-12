@@ -1,14 +1,14 @@
-// Implements: [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-15] [REQ-27] [AC-12] [AC-17] [AC-19] [AC-22] 产业数据看板页组件测试（tasks.md T307，测试先行）
-// 来源：spec.md#REQ-10~15（四指标卡与六板块口径）、spec.md#AC-12/13/14/15/16/17/18/19/20/22、
+// Implements: [REQ-10] [REQ-12] [REQ-13] [REQ-14] [REQ-15] [REQ-27] [AC-12] [AC-17] [AC-19] [AC-22] 产业数据看板页组件测试（tasks.md T307，测试先行）
+// 来源：spec.md#REQ-10/12~15（四指标卡与五板块口径）、spec.md#AC-12/13/14/15/17/18/19/20/22、
 // spec.md#REQ-17/INV-13/INV-14（零基期“暂无对比”、PP 为后端格式化字符串透传、两 AI 协同指标分母隔离，前端不重算）、
 // spec.md#REQ-27/AC-35（课程覆盖与缺口、数据不足明确提示）、plan.md#3.1（统一筛选、每个异步区块独立 loading/error/empty）、
 // plan.md#3.5 附注（无数据/不可计算/远程失败三态显式可区分，禁伪 0%）。
+// 「软件岗位趋势」（REQ-11/AC-16）用例随卡片按 2026-12-11 用户裁决删除，loading/error 与状态通告用例改以技能热度板块为载体。
 // 组件测试 mock Client 层（dashboardClient/analysisClient），
 // 空态/不可计算分支真实断言（tasks.md T308 完成判据）。契约唯一事实来源：contracts/*.sample.json。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import metricsSampleJson from '../../../../contracts/dashboard-metrics.sample.json';
-import trendSampleJson from '../../../../contracts/software-trend-view.sample.json';
 import hotnessSampleJson from '../../../../contracts/skill-hotness-item.sample.json';
 import regionSampleJson from '../../../../contracts/region-comparison.sample.json';
 import ringSampleJson from '../../../../contracts/ai-collaboration-ring.sample.json';
@@ -22,7 +22,6 @@ import type {
   DashboardMetrics,
   RegionComparison,
   SkillHotnessItem,
-  SoftwareTrendView,
 } from '../../services/dashboardClient';
 import type { Page } from '../../types/api';
 import {
@@ -30,9 +29,9 @@ import {
   getDashboardMetrics,
   getRegionComparison,
   getSkillHotness,
-  getSoftwareTrend,
 } from '../../services/dashboardClient';
-import { getCourseMatching, getJobDemand } from '../../services/analysisClient';
+import { getCourseMatching, getJobDemand, queryAnalysis } from '../../services/analysisClient';
+import { listSkillTags, type SkillTagView } from '../../services/tagAdminClient';
 import DashboardView from './DashboardView.vue';
 
 vi.mock('../../services/dashboardClient', async (importOriginal) => {
@@ -40,7 +39,6 @@ vi.mock('../../services/dashboardClient', async (importOriginal) => {
   return {
     ...actual,
     getDashboardMetrics: vi.fn(),
-    getSoftwareTrend: vi.fn(),
     getSkillHotness: vi.fn(),
     getRegionComparison: vi.fn(),
     getAiCollaborationRing: vi.fn(),
@@ -53,19 +51,28 @@ vi.mock('../../services/analysisClient', async (importOriginal) => {
     ...actual,
     getJobDemand: vi.fn(),
     getCourseMatching: vi.fn(),
+    queryAnalysis: vi.fn(),
+  };
+});
+
+vi.mock('../../services/tagAdminClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../services/tagAdminClient')>();
+  return {
+    ...actual,
+    listSkillTags: vi.fn(),
   };
 });
 
 const getDashboardMetricsMock = vi.mocked(getDashboardMetrics);
-const getSoftwareTrendMock = vi.mocked(getSoftwareTrend);
 const getSkillHotnessMock = vi.mocked(getSkillHotness);
 const getRegionComparisonMock = vi.mocked(getRegionComparison);
 const getAiCollaborationRingMock = vi.mocked(getAiCollaborationRing);
 const getJobDemandMock = vi.mocked(getJobDemand);
 const getCourseMatchingMock = vi.mocked(getCourseMatching);
+const queryAnalysisMock = vi.mocked(queryAnalysis);
+const listSkillTagsMock = vi.mocked(listSkillTags);
 
 const metricsSample = metricsSampleJson as unknown as DashboardMetrics;
-const trendSample = trendSampleJson as unknown as SoftwareTrendView;
 const hotnessSample = hotnessSampleJson as unknown as SkillHotnessItem;
 const regionSample = regionSampleJson as unknown as RegionComparison;
 const ringSample = ringSampleJson as unknown as AiCollaborationRing;
@@ -78,12 +85,6 @@ function clone<T>(value: T): T {
 
 function metricsFixture(mutate?: (view: DashboardMetrics) => void): DashboardMetrics {
   const view = clone(metricsSample);
-  mutate?.(view);
-  return view;
-}
-
-function trendFixture(mutate?: (view: SoftwareTrendView) => void): SoftwareTrendView {
-  const view = clone(trendSample);
   mutate?.(view);
   return view;
 }
@@ -118,40 +119,81 @@ function serviceUnavailable(message: string): ApiError {
   );
 }
 
-/** 默认数据（契约样例）：四指标卡与六板块均有数据，个别用例再覆写为空/不可计算/失败 */
+function skillTagFixture(id: string, tagName: string): SkillTagView {
+  return {
+    id,
+    tagName,
+    categoryName: '软件研发',
+    status: 'ACTIVE',
+    version: '1',
+    createdAt: '2026-12-01T10:00:00',
+    updatedAt: '2026-12-01T10:00:00',
+  };
+}
+
+/** 默认数据（契约样例）：四指标卡与五板块均有数据，个别用例再覆写为空/不可计算/失败 */
 function mockDefaultData(): void {
   getDashboardMetricsMock.mockResolvedValue(metricsFixture());
-  getSoftwareTrendMock.mockResolvedValue(trendFixture());
   getSkillHotnessMock.mockResolvedValue(hotnessPageFixture([clone(hotnessSample)]));
   getRegionComparisonMock.mockResolvedValue(regionFixture());
   getAiCollaborationRingMock.mockResolvedValue(clone(ringSample));
   getJobDemandMock.mockResolvedValue(jobDemandFixture());
   getCourseMatchingMock.mockResolvedValue(courseFixture());
+  // 筛选下拉选项（2026-12-12 用户裁决：筛选框全部改为下拉）：企业/城市/岗位=数据去重维度，标签=标准词表
+  queryAnalysisMock.mockImplementation(async (input) => ({
+    dimension: input.dimension,
+    items: {
+      company: [{ key: '示例科技有限公司', count: 3 }, { key: '示例数据有限公司', count: 2 }],
+      city: [{ key: '上海', count: 3 }, { key: '北京', count: 1 }],
+      jobName: [{ key: 'Java开发', count: 3 }],
+      standardTag: [{ key: 'Spring Boot', count: 3 }],
+    }[input.dimension],
+    totalCount: 3,
+  }));
+  listSkillTagsMock.mockResolvedValue([skillTagFixture('9001', 'Spring Boot')]);
 }
 
 function mountView(): VueWrapper {
   return mount(DashboardView, { global: { stubs: { 'router-link': RouterLinkStub } } });
 }
 
-describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-15] [AC-12] [AC-17] [AC-19] [AC-22]（tasks.md T307/T308）', () => {
+function optionValues(wrapper: VueWrapper, testId: string): string[] {
+  return wrapper.get(`[data-test="${testId}"]`).findAll('option').map((option) => (option.element as HTMLOptionElement).value);
+}
+
+function optionTexts(wrapper: VueWrapper, testId: string): string[] {
+  return wrapper.get(`[data-test="${testId}"]`).findAll('option').map((option) => option.text());
+}
+
+describe('产业数据看板 [REQ-10] [REQ-12] [REQ-13] [REQ-14] [REQ-15] [AC-12] [AC-17] [AC-19] [AC-22]（tasks.md T307/T308）', () => {
   beforeEach(() => {
     getDashboardMetricsMock.mockReset();
-    getSoftwareTrendMock.mockReset();
     getSkillHotnessMock.mockReset();
     getRegionComparisonMock.mockReset();
     getAiCollaborationRingMock.mockReset();
     getJobDemandMock.mockReset();
     getCourseMatchingMock.mockReset();
+    queryAnalysisMock.mockReset();
+    listSkillTagsMock.mockReset();
     mockDefaultData();
   });
 
-  it('统一筛选：时间/企业/区域/岗位/技能条件变化后四指标卡与六板块按同一 AnalysisFilter 重新查询（spec.md#SCN-03 选择筛选范围）', async () => {
+  it('统一筛选：时间/企业/区域/岗位/技能条件变化后四指标卡与五板块按同一 AnalysisFilter 重新查询（spec.md#SCN-03 选择筛选范围）', async () => {
     const wrapper = mountView();
     await flushPromises();
 
+    // 筛选框全部为下拉（2026-12-12 用户裁决）：企业/城市/岗位选项=数据去重值，标签选项=词表（显示名称、值为 ID），时间按月（时间从=月首日、时间到=月末日），均含「不限/全部」
+    expect(optionValues(wrapper, 'filter-enterprises')).toEqual(['', '示例科技有限公司', '示例数据有限公司']);
+    expect(optionValues(wrapper, 'filter-cities')).toEqual(['', '上海', '北京']);
+    expect(optionValues(wrapper, 'filter-jobs')).toEqual(['', 'Java开发']);
+    expect(optionTexts(wrapper, 'filter-tags')).toEqual(['全部', 'Spring Boot']);
+    expect(optionValues(wrapper, 'filter-tags')).toEqual(['', '9001']);
+    expect(optionValues(wrapper, 'filter-from')).toContain('2026-06-01');
+    expect(optionValues(wrapper, 'filter-to')).toContain('2026-06-30');
+
     await wrapper.get('[data-test="filter-from"]').setValue('2026-01-01');
     await wrapper.get('[data-test="filter-to"]').setValue('2026-06-30');
-    await wrapper.get('[data-test="filter-enterprises"]').setValue('示例科技有限公司,示例数据有限公司');
+    await wrapper.get('[data-test="filter-enterprises"]').setValue('示例科技有限公司');
     await wrapper.get('[data-test="filter-cities"]').setValue('上海');
     await wrapper.get('[data-test="filter-jobs"]').setValue('Java开发');
     await wrapper.get('[data-test="filter-tags"]').setValue('9001');
@@ -161,13 +203,12 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
     const filter: AnalysisFilter = {
       from: '2026-01-01',
       to: '2026-06-30',
-      enterpriseNames: ['示例科技有限公司', '示例数据有限公司'],
+      enterpriseNames: ['示例科技有限公司'],
       cities: ['上海'],
       jobNames: ['Java开发'],
       standardTagIds: ['9001'],
     };
     expect(getDashboardMetricsMock).toHaveBeenLastCalledWith(filter);
-    expect(getSoftwareTrendMock).toHaveBeenLastCalledWith(12, filter);
     expect(getSkillHotnessMock).toHaveBeenLastCalledWith(filter, 1, 10);
     expect(getRegionComparisonMock).toHaveBeenLastCalledWith(filter);
     expect(getAiCollaborationRingMock).toHaveBeenLastCalledWith(filter);
@@ -180,12 +221,19 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
 
     const changed: AnalysisFilter = { ...filter, cities: ['北京'] };
     expect(getDashboardMetricsMock).toHaveBeenLastCalledWith(changed);
-    expect(getSoftwareTrendMock).toHaveBeenLastCalledWith(12, changed);
     expect(getSkillHotnessMock).toHaveBeenLastCalledWith(changed, 1, 10);
     expect(getRegionComparisonMock).toHaveBeenLastCalledWith(changed);
     expect(getAiCollaborationRingMock).toHaveBeenLastCalledWith(changed);
     expect(getJobDemandMock).toHaveBeenLastCalledWith(changed, 1, 10);
     expect(getCourseMatchingMock).toHaveBeenLastCalledWith(changed);
+  });
+
+  it('筛选项下拉选项加载失败显式提示，不静默留空（plan.md#3.1 失败显式；2026-12-12 用户裁决筛选下拉化）', async () => {
+    queryAnalysisMock.mockRejectedValue(serviceUnavailable('分析查询暂不可用'));
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.get('[data-test="filter-options-error"]').text()).toContain('分析查询暂不可用');
   });
 
   it('AC-12 岗位需求总量卡：展示本期数量、同比和环比，rate 为后端格式化字符串透传（INV-13/14 前端不重算）', async () => {
@@ -296,52 +344,6 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
     const emptyCard = emptyWrapper.get('[data-test="card-enterprises"]').text();
     expect(emptyCard).toContain('目标企业覆盖率：暂无覆盖率');
     expect(emptyCard).not.toContain('0%');
-  });
-
-  it('AC-16 软件岗位趋势板块：逐月新增有效职位与月环比、分类总量与同比、缺失发布时间显式标记；近 3/12 个月切换重新查询', async () => {
-    const wrapper = mountView();
-    await flushPromises();
-
-    const section = wrapper.get('[data-test="trend-section"]').text();
-    expect(section).toContain('软件岗位趋势');
-    expect(section).toContain('2026-10 新增有效职位：12');
-    expect(section).toContain('环比：33.33%');
-    // 分类总量及同比（三类：软件研发/数据与 AI/测试运维，spec.md 术语表）
-    expect(section).toContain('软件研发 总量：20 同比：25.00%');
-    expect(section).toContain('数据与 AI 总量：10');
-    expect(section).toContain('测试运维 总量：6');
-    // 缺失发布时间记录不进入趋势但显式标记缺失（AC-16）
-    expect(section).toContain('缺失发布时间记录数：2');
-    expect(wrapper.find('[data-test="trend-section"] [data-test="chart-host"]').exists()).toBe(true);
-
-    await wrapper.get('[data-test="trend-months-3"]').trigger('click');
-    await flushPromises();
-    expect(getSoftwareTrendMock).toHaveBeenLastCalledWith(3, undefined);
-    await wrapper.get('[data-test="trend-months-12"]').trigger('click');
-    await flushPromises();
-    expect(getSoftwareTrendMock).toHaveBeenLastCalledWith(12, undefined);
-  });
-
-  it('AC-16/AC-22 趋势月环比零基期“暂无对比”，历史趋势仍展示（spec.md#AC-22）', async () => {
-    getSoftwareTrendMock.mockResolvedValue(
-      trendFixture((view) => {
-        view.monthly = [
-          {
-            month: '2026-10',
-            softwareCount: 12,
-            otherCount: 3,
-            softwareRatio: '80.00%',
-            monthOnMonth: { current: '12', baseline: '0', rate: null, comparisonAvailable: false },
-          },
-        ];
-      }),
-    );
-    const wrapper = mountView();
-    await flushPromises();
-
-    const section = wrapper.get('[data-test="trend-section"]').text();
-    expect(section).toContain('环比：暂无对比');
-    expect(section).toContain('新增有效职位：12');
   });
 
   it('AC-17 技能热度排行榜：各因子得分与综合得分为后端格式化字符串透传；无薪资技能标记“评分口径不同、可比性较弱”', async () => {
@@ -460,12 +462,11 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
     expect(page2).toContain('同比：暂无对比');
   });
 
-  it('六板块渲染 [REQ-11~15] [REQ-27]：趋势/热度/区域/环形图/明细/课程覆盖与缺口独立成板', async () => {
+  it('五板块渲染 [REQ-12~15] [REQ-27]：热度/区域/环形图/明细/课程覆盖与缺口独立成板', async () => {
     const wrapper = mountView();
     await flushPromises();
 
     const text = wrapper.text();
-    expect(text).toContain('软件岗位趋势');
     expect(text).toContain('技能热度排行榜');
     expect(text).toContain('区域对比');
     expect(text).toContain('软件岗位 AI 协同占比');
@@ -530,26 +531,25 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
   });
 
   it('独立 loading/error（plan.md#3.1）：单板块加载中/远程失败不影响其他板块展示，失败显式不吞错', async () => {
-    let resolveTrend!: (value: SoftwareTrendView) => void;
-    getSoftwareTrendMock.mockReturnValue(new Promise<SoftwareTrendView>((resolve) => { resolveTrend = resolve; }));
+    let resolveHotness!: (value: Page<SkillHotnessItem>) => void;
+    getSkillHotnessMock.mockReturnValue(new Promise<Page<SkillHotnessItem>>((resolve) => { resolveHotness = resolve; }));
     getJobDemandMock.mockRejectedValue(serviceUnavailable('岗位明细服务暂不可用'));
     const wrapper = mountView();
     await flushPromises();
 
-    expect(wrapper.get('[data-test="trend-section"]').text()).toContain('加载中');
+    expect(wrapper.get('[data-test="hotness-section"]').text()).toContain('加载中');
     // 其他板块不受影响
     expect(wrapper.get('[data-test="card-job-demand"]').text()).toContain('本期数量：128');
 
-    resolveTrend(trendFixture());
+    resolveHotness(hotnessPageFixture([clone(hotnessSample)]));
     await flushPromises();
-    expect(wrapper.get('[data-test="trend-section"]').text()).not.toContain('加载中');
-    expect(wrapper.get('[data-test="trend-section"]').text()).toContain('新增有效职位：12');
+    expect(wrapper.get('[data-test="hotness-section"]').text()).not.toContain('加载中');
+    expect(wrapper.get('[data-test="hotness-section"]').text()).toContain('大模型应用开发');
     // 远程失败显式暴露（禁吞错）
     expect(wrapper.get('[data-test="jobs-section"]').text()).toContain('岗位明细服务暂不可用');
   });
 
-  it('空态不伪造数据：趋势/区域/明细/覆盖缺口无数据显示“无匹配数据”空态，区域极差不伪 0', async () => {
-    getSoftwareTrendMock.mockResolvedValue(trendFixture((view) => { view.monthly = []; view.categoryTotals = []; }));
+  it('空态不伪造数据：区域/明细/覆盖缺口无数据显示“无匹配数据”空态，区域极差不伪 0', async () => {
     getRegionComparisonMock.mockResolvedValue(
       regionFixture((view) => {
         view.cities = [];
@@ -561,7 +561,6 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
     const wrapper = mountView();
     await flushPromises();
 
-    expect(wrapper.get('[data-test="trend-section"]').text()).toContain('无匹配数据');
     expect(wrapper.get('[data-test="jobs-section"]').text()).toContain('无匹配数据');
     expect(wrapper.get('[data-test="course-section"]').text()).toContain('无匹配数据');
     // 空城市 regionExtremum=null：不展示伪 0 极差（REQ-13/plan.md#3.5 附注）
@@ -580,32 +579,17 @@ describe('产业数据看板 [REQ-10] [REQ-11] [REQ-12] [REQ-13] [REQ-14] [REQ-1
     expect(drill.props('to')).toBe('/analysis/course-matching');
   });
 
-  it('AC-16/STATE-22 发布时间缺失标记：缺失发布时间记录显式标记，不进入趋势（spec.md#AC-16）', async () => {
-    const wrapper = mountView();
-    await flushPromises();
-
-    const marker = wrapper.get('[data-test="trend-missing-publish"]');
-    expect(marker.text()).toContain('发布时间缺失');
-    expect(marker.text()).toContain('2');
-    expect(marker.text()).toContain('不计入趋势');
-
-    getSoftwareTrendMock.mockResolvedValue(trendFixture((view) => { view.missingPublishTimeCount = 0; }));
-    const cleanWrapper = mountView();
-    await flushPromises();
-    expect(cleanWrapper.find('[data-test="trend-missing-publish"]').exists()).toBe(false);
-  });
-
   it('状态消息通告 [PD-04]：加载态 role="status"、错误 role="alert"（辅助技术可感知）', async () => {
-    let resolveTrend!: (value: SoftwareTrendView) => void;
-    getSoftwareTrendMock.mockReturnValue(new Promise<SoftwareTrendView>((resolve) => { resolveTrend = resolve; }));
+    let resolveHotness!: (value: Page<SkillHotnessItem>) => void;
+    getSkillHotnessMock.mockReturnValue(new Promise<Page<SkillHotnessItem>>((resolve) => { resolveHotness = resolve; }));
     getJobDemandMock.mockRejectedValue(serviceUnavailable('岗位明细服务暂不可用'));
     const wrapper = mountView();
     await flushPromises();
 
-    expect(wrapper.get('[data-test="trend-section"] [role="status"]').text()).toBe('加载中');
+    expect(wrapper.get('[data-test="hotness-section"] [role="status"]').text()).toBe('加载中');
     expect(wrapper.get('[data-test="jobs-error"]').attributes('role')).toBe('alert');
 
-    resolveTrend(trendFixture());
+    resolveHotness(hotnessPageFixture([clone(hotnessSample)]));
     await flushPromises();
   });
 });

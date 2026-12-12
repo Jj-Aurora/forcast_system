@@ -74,6 +74,9 @@ public class SkillHotnessController {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
         }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
+        }
         if (hasRole(userRoles, "SYSTEM_ADMIN")) {
             return error(403, "越权访问业务看板：系统管理员数据范围为系统配置数据（INV-15/16）");
         }

@@ -110,4 +110,12 @@ public class SkillTagResultService {
     public List<Map<String, Object>> findRawTagsWithoutMapping(long taskId) {
         return rawSkillTagMapper.findRawTagsWithoutMapping(taskId);
     }
+
+    /** 已映射标准技能标签名（岗位分类/AI 协同输入 skills 参考，plan.md#3.4）。 */
+    public List<Map<String, Object>> findStandardTagNamesByRecordIds(List<Long> recordIds) {
+        if (recordIds == null || recordIds.isEmpty()) {
+            return new ArrayList<Map<String, Object>>();
+        }
+        return rawSkillTagMapper.findStandardTagNamesByRecordIds(recordIds);
+    }
 }

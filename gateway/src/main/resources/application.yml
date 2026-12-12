@@ -48,7 +48,7 @@ spring:
         - id: course-service-api
           uri: lb://course-service
           predicates:
-            - Path=/api/curricula/**,/api/courses/**,/api/knowledge-points/**,/api/adjustments/**,/api/course-updates/**
+            - Path=/api/curricula/**,/api/courses/**,/api/knowledge-points/**,/api/adjustments/**
           filters:
             - StripPrefix=1
             - PrefixPath=/api/v1

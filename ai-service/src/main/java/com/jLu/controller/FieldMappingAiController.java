@@ -10,6 +10,7 @@ import com.jLu.config.AiPromptProperties;
 import com.jLu.dto.FieldMappingItem;
 import com.jLu.dto.FieldMappingRequest;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.service.support.ModelCallRetry;
 import com.jLu.service.support.ModelResponseValidator;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -44,8 +45,8 @@ public class FieldMappingAiController {
         dynamicJson.put("databaseFields", request.getDatabaseFields());
         dynamicJson.put("headers", request.getHeaders());
         String prompt = prompts.getFieldMapping().replace("{dynamicJson}", writeJson(dynamicJson));
-        String rawResponse = adapter.complete(prompt);
-        return validator.validateFieldMappings(rawResponse, request.getDatabaseFields(), request.getHeaders());
+        return ModelCallRetry.callWithRetry(adapter, prompt, "field-mappings",
+                rawResponse -> validator.validateFieldMappings(rawResponse, request.getDatabaseFields(), request.getHeaders()));
     }
 
     private static String writeJson(Object value) {

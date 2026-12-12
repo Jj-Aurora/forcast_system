@@ -1,22 +1,30 @@
 package com.jLu.service;
 
 // Implements: [REQ-25][AC-31][AC-32][INV-12] tasks.md T139/T140 — 专业调整建议评审采纳服务测试（红→绿 TDD）
-// 用户裁决 2026-12-04（选项 A，plan.md#2.3 L223 已标注）：专业负责人采纳=专业调整决策正式生效——
-//   单事务内状态条件更新（PENDING_UPDATE→EFFECTIVE，version 失配 409）+审计留痕，
-//   不写课程四类实体（curriculum/course/course_module/skill_knowledge_point 零写入，本测试负向断言）；
-//   不采纳→NOT_ADOPTED 同样不触碰正式内容（AC-32/INV-12）。
-// plan.md#2.7 建议采纳与课程审批：单事务校验状态→版本条件更新→追加审计，版本号防丢失更新。
+// 用户裁决 2026-12-11（推翻 2026-12-04「不写课程四类实体」，plan.md#2.3）：专业负责人采纳=专业调整决策
+//   正式生效，且单事务内按建议项变更载荷直接写入课程四类实体（采纳即生效）：
+//   major_suggestion_item.target_id 空=INSERT 落新行（course/course_module/skill_knowledge_point 置 is_new=1），
+//   非空=UPDATE 合并行字段（不置 is_new）；skill_knowledge_point 带 tagIds 时整体替换关联并经存在性校验；
+//   无建议项的建议采纳仅生效决策状态+审计；失败显式（400/404/422）整单回滚不生效。
+//   不采纳→NOT_ADOPTED 不触碰正式内容（AC-32/INV-12）。
+// plan.md#2.7 建议采纳：单事务校验状态→应用正式变更→追加审计，版本号防丢失更新。
 // spec.md#REQ-25 异常分支：依据不足（ai_diagnostic 非空或 snapshot_json 缺失）不得以完整依据状态展示
 //   （basisSufficient=false + 说明）；REQ-25：每项建议可追溯依据、影响评估、本轮评审进度。
 // 失败显式：状态非法/版本失配（409）、记录不存在（404）、请求非法（400）语义分明，不吞错。
 // JDBC 造数（InternalTagMergeControllerTest 范式），真实 MySQL 验证 SQL 与库结构一致。
 import com.jLu.client.CacheInvalidateClient;
+import com.jLu.client.StandardTagExistenceClient;
 import com.jLu.dto.MajorSuggestionListView;
 import com.jLu.dto.MajorSuggestionView;
+import com.jLu.dto.SkillTagExistenceRequest;
+import com.jLu.dto.SkillTagExistenceResponse;
 import com.jLu.dto.SuggestionReviewRequest;
+import com.jLu.exception.BusinessValidationException;
 import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
 import com.jLu.mapper.CourseAuditRecordMapper;
+import com.jLu.mapper.CurriculumMapper;
+import com.jLu.mapper.KnowledgePointMapper;
 import com.jLu.mapper.MajorAdjustmentSuggestionMapper;
 import com.jLu.service.support.AuditRecorder;
 import com.jLu.support.FixedClock;
@@ -74,6 +82,7 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
     private SqlSession session;
     private SuggestionReviewService service;
     private CacheInvalidateClient cacheInvalidateClient;
+    private StandardTagExistenceClient standardTagExistenceClient;
     private long curriculumId;
     private long batchId;
 
@@ -87,8 +96,8 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
                 .replace("${MYSQL_SVC_PASSWORD}", "suggestion-review-test-password");
         try (Connection c = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DROP DATABASE IF EXISTS course_db");
-            s.execute(sql);
+            s.execute("DROP DATABASE IF EXISTS " + TEST_SCHEMA);
+            s.execute(sql.replace("course_db", TEST_SCHEMA));
         }
         Configuration configuration = new Configuration(new Environment(
                 "suggestion-review-test", new JdbcTransactionFactory(),
@@ -96,6 +105,8 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
         configuration.setMapUnderscoreToCamelCase(true);
         configuration.addMapper(CourseAuditRecordMapper.class);
         configuration.addMapper(MajorAdjustmentSuggestionMapper.class);
+        configuration.addMapper(CurriculumMapper.class);
+        configuration.addMapper(KnowledgePointMapper.class);
         sqlSessionFactory = new SqlSessionFactoryBuilder().build(configuration);
     }
 
@@ -103,7 +114,7 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
         int query = JDBC_URL.indexOf('?');
         String base = query >= 0 ? JDBC_URL.substring(0, query) : JDBC_URL;
         String suffix = query >= 0 ? JDBC_URL.substring(query) : "";
-        return base.substring(0, base.lastIndexOf('/') + 1) + "course_db" + suffix;
+        return base.substring(0, base.lastIndexOf('/') + 1) + TEST_SCHEMA + suffix;
     }
 
     @BeforeEach
@@ -126,7 +137,19 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
         session = sqlSessionFactory.openSession(true);
         AuditRecorder auditRecorder = new AuditRecorder(session.getMapper(CourseAuditRecordMapper.class));
         cacheInvalidateClient = Mockito.mock(CacheInvalidateClient.class);
+        standardTagExistenceClient = Mockito.mock(StandardTagExistenceClient.class);
+        // 默认：请求的标签全部存在且启用（KnowledgePointControllerTest 同口径）
+        Mockito.when(standardTagExistenceClient.checkExistence(Mockito.any(SkillTagExistenceRequest.class)))
+                .thenAnswer(invocation -> {
+                    SkillTagExistenceRequest existenceRequest = invocation.getArgument(0);
+                    SkillTagExistenceResponse response = new SkillTagExistenceResponse();
+                    response.setExistingTagIds(new ArrayList<String>(existenceRequest.getTagIds()));
+                    return response;
+                });
         service = new SuggestionReviewService(session.getMapper(MajorAdjustmentSuggestionMapper.class),
+                session.getMapper(CurriculumMapper.class),
+                session.getMapper(KnowledgePointMapper.class),
+                standardTagExistenceClient,
                 auditRecorder, FixedClock.at(Instant.parse("2026-12-04T02:00:00Z")), cacheInvalidateClient);
     }
 
@@ -137,13 +160,20 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
         }
     }
 
-    // ================= 采纳=单事务状态生效+审计留痕，不写课程四类实体（AC-31/AC-32/INV-12） =================
+    // ================= 采纳即生效：建议项变更单事务写入正式课程数据（2026-12-11 裁决，plan.md#2.3） =================
 
     @Test
-    @DisplayName("[AC-31][AC-32] 采纳=PENDING_UPDATE→EFFECTIVE 单事务生效+审计留痕；不写课程四类实体（负向断言）")
-    void review_adopt_shouldApplyDecisionWithoutTouchingFormalContent() throws Exception {
+    @DisplayName("[AC-31][AC-32][REQ-24] 采纳即生效：建议项变更写入正式课程数据（INSERT 落新行置 is_new=1、UPDATE 合并行字段）+审计留痕")
+    void review_adopt_shouldApplyItemChangesToFormalContent() throws Exception {
+        long courseId = insertCourse("Java 企业级开发", "JW001", 64, curriculumId);
+        long moduleId = insertModule("服务治理模块", courseId);
+        long kpId = insertKnowledgePoint("SKP-007", "数据质量校验", moduleId);
         long suggestionId = insertSuggestion("ADJ-901", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
-        Map<String, Long> formalBaseline = formalTableCounts();
+        insertItem(suggestionId, "CURRICULUM", null,
+                "{\"majorName\":\"智能软件开发\",\"academicYear\":\"2027-2028\",\"versionNo\":\"V1.0\",\"remark\":\"采纳新增专业方向\"}");
+        insertItem(suggestionId, "COURSE", courseId, "{\"hours\":72}");
+        insertItem(suggestionId, "SKILL_KNOWLEDGE_POINT", kpId,
+                "{\"abilityGoal\":\"能制定并执行数据质量校验规则并输出报告\"}");
 
         MajorSuggestionView view = service.review(suggestionId, request("采纳", "同意采纳", 1), 66L);
 
@@ -157,18 +187,158 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
                         + " WHERE id = " + suggestionId);
         assertThat(String.valueOf(rows.get(0).get("status"))).isEqualTo("EFFECTIVE");
         assertThat(((Number) rows.get(0).get("version")).intValue()).isEqualTo(2);
-        assertThat(String.valueOf(rows.get(0).get("review_comment"))).isEqualTo("同意采纳");
+        // INSERT：课程体系落新行（curriculum 无 is_new 列）
+        List<Map<String, Object>> curricula = queryRows(
+                "SELECT major_name, academic_year, version_no FROM curriculum WHERE major_name = '智能软件开发'");
+        assertThat(curricula).hasSize(1);
+        assertThat(String.valueOf(curricula.get(0).get("academic_year"))).isEqualTo("2027-2028");
+        // UPDATE 合并行字段：课程只改 hours，其余字段保留（既有内容不置 is_new，AC-34）
+        List<Map<String, Object>> course = queryRows(
+                "SELECT course_name, hours, is_new FROM course WHERE id = " + courseId);
+        assertThat(String.valueOf(course.get(0).get("course_name"))).isEqualTo("Java 企业级开发");
+        assertThat(((Number) course.get(0).get("hours")).intValue()).isEqualTo(72);
+        assertThat((Boolean) course.get(0).get("is_new")).isFalse();
+        // UPDATE 合并行字段：知识点能力目标更新，名称保留
+        List<Map<String, Object>> kp = queryRows(
+                "SELECT name, ability_goal FROM skill_knowledge_point WHERE id = " + kpId);
+        assertThat(String.valueOf(kp.get(0).get("name"))).isEqualTo("数据质量校验");
+        assertThat(String.valueOf(kp.get(0).get("ability_goal"))).isEqualTo("能制定并执行数据质量校验规则并输出报告");
         // 审计留痕与业务事务同提交（plan.md#4.3）
         List<Map<String, Object>> audits = queryRows(
                 "SELECT user_id, action, target_type, target_id, detail FROM course_audit_record");
         assertThat(audits).hasSize(1);
         assertThat(String.valueOf(audits.get(0).get("user_id"))).isEqualTo("66");
         assertThat(String.valueOf(audits.get(0).get("action"))).isEqualTo("专业调整建议采纳");
-        assertThat(String.valueOf(audits.get(0).get("target_type"))).isEqualTo("MAJOR_ADJUSTMENT_SUGGESTION");
-        assertThat(String.valueOf(audits.get(0).get("target_id"))).isEqualTo(String.valueOf(suggestionId));
         assertThat(String.valueOf(audits.get(0).get("detail"))).contains("ADJ-901");
-        // AC-32/INV-12 用户裁决 2026-12-04 选项 A：采纳=专业调整决策生效，不写课程四类实体
+    }
+
+    @Test
+    @DisplayName("[plan.md#3.5][2026-12-12 方案 A] 建议视图携带 changeItems 变更明细：targetId String/null 序列化，采纳回放载荷可查看")
+    void suggestionView_shouldExposeChangeItems_forReview() throws Exception {
+        long suggestionId = insertSuggestion("ADJ-910", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
+        insertItem(suggestionId, "COURSE", 42L, "{\"syllabus\":\"新大纲\"}");
+        insertItem(suggestionId, "SKILL_KNOWLEDGE_POINT", null,
+                "{\"moduleId\":7,\"skillPointCode\":\"KP-NEW-1\",\"name\":\"Kubernetes\"}");
+
+        MajorSuggestionView view = service.getSuggestion(suggestionId);
+
+        assertThat(view.getChangeItems()).hasSize(2);
+        assertThat(view.getChangeItems().get(0).getTargetType()).isEqualTo("COURSE");
+        assertThat(view.getChangeItems().get(0).getTargetId()).isEqualTo("42");
+        assertThat(view.getChangeItems().get(0).getChangePayload()).containsEntry("syllabus", "新大纲");
+        assertThat(view.getChangeItems().get(1).getTargetType()).isEqualTo("SKILL_KNOWLEDGE_POINT");
+        assertThat(view.getChangeItems().get(1).getTargetId()).isNull();
+        assertThat(view.getChangeItems().get(1).getChangePayload()).containsEntry("skillPointCode", "KP-NEW-1");
+    }
+
+    @Test
+    @DisplayName("[AC-34][REQ-22] 采纳 INSERT 落库置新增标记 is_new=1，知识点 tagIds 写标签关联（经存在性校验）")
+    void review_adopt_insert_shouldMarkNewFlagAndWriteTagRels() throws Exception {
+        long moduleId = insertModule("数据清洗模块", insertCourse("数据采集与预处理", "JW002", 48, curriculumId));
+        long suggestionId = insertSuggestion("ADJ-906", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
+        insertItem(suggestionId, "SKILL_KNOWLEDGE_POINT", null,
+                "{\"moduleId\":" + moduleId + ",\"skillPointCode\":\"SKP-NEW-1\",\"name\":\"数据血缘分析\","
+                        + "\"abilityGoal\":\"能绘制数据血缘图并定位加工链路\",\"tagIds\":[\"9001\"]}");
+
+        service.review(suggestionId, request("采纳", null, 1), 66L);
+
+        List<Map<String, Object>> kp = queryRows(
+                "SELECT id, is_new FROM skill_knowledge_point WHERE skill_point_code = 'SKP-NEW-1'");
+        assertThat(kp).hasSize(1);
+        assertThat((Boolean) kp.get(0).get("is_new")).isTrue();
+        long kpId = ((Number) kp.get(0).get("id")).longValue();
+        List<Map<String, Object>> rels = queryRows(
+                "SELECT standard_tag_id FROM knowledge_point_tag_rel WHERE knowledge_point_id = " + kpId);
+        assertThat(rels).hasSize(1);
+        assertThat(String.valueOf(rels.get(0).get("standard_tag_id"))).isEqualTo("9001");
+    }
+
+    @Test
+    @DisplayName("[AC-32][INV-12] 采纳失败显式不生效：建议项目标悬空 → 404，状态与正式数据不变（整单回滚）")
+    void review_adopt_danglingTarget_shouldFailExplicitlyWithoutEffect() throws Exception {
+        long suggestionId = insertSuggestion("ADJ-907", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
+        insertItem(suggestionId, "COURSE", 999999L, "{\"hours\":72}");
+        Map<String, Long> formalBaseline = formalTableCounts();
+
+        assertThatThrownBy(() -> service.review(suggestionId, request("采纳", null, 1), 66L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT status FROM major_adjustment_suggestion WHERE id = " + suggestionId);
+        assertThat(String.valueOf(rows.get(0).get("status"))).isEqualTo("PENDING_UPDATE");
         assertThat(formalTableCounts()).isEqualTo(formalBaseline);
+        assertThat(countTable("course_audit_record")).isZero();
+    }
+
+    @Test
+    @DisplayName("[AC-27][AC-32] 采纳失败显式不生效：INSERT 载荷不完整 → 422，正式数据不变")
+    void review_adopt_insufficientPayload_shouldFailExplicitly() throws Exception {
+        long suggestionId = insertSuggestion("ADJ-908", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
+        insertItem(suggestionId, "CURRICULUM", null, "{\"majorName\":\"智能软件开发\"}");
+        Map<String, Long> formalBaseline = formalTableCounts();
+
+        assertThatThrownBy(() -> service.review(suggestionId, request("采纳", null, 1), 66L))
+                .isInstanceOf(BusinessValidationException.class);
+
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT status FROM major_adjustment_suggestion WHERE id = " + suggestionId);
+        assertThat(String.valueOf(rows.get(0).get("status"))).isEqualTo("PENDING_UPDATE");
+        assertThat(formalTableCounts()).isEqualTo(formalBaseline);
+    }
+
+    @Test
+    @DisplayName("[REQ-22][REL-18] 采纳失败显式不生效：知识点 tagIds 关联标签不存在 → 422（不写悬空关联）")
+    void review_adopt_tagNotExist_shouldFailExplicitly() throws Exception {
+        SkillTagExistenceResponse none = new SkillTagExistenceResponse();
+        none.setExistingTagIds(new ArrayList<String>());
+        Mockito.when(standardTagExistenceClient.checkExistence(Mockito.any(SkillTagExistenceRequest.class)))
+                .thenReturn(none);
+        long moduleId = insertModule("功能测试模块", insertCourse("软件测试技术", "JW003", 48, curriculumId));
+        long suggestionId = insertSuggestion("ADJ-909", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
+        insertItem(suggestionId, "SKILL_KNOWLEDGE_POINT", null,
+                "{\"moduleId\":" + moduleId + ",\"skillPointCode\":\"SKP-NEW-2\",\"name\":\"缺陷模式库\","
+                        + "\"abilityGoal\":\"能沉淀缺陷模式\",\"tagIds\":[\"9999\"]}");
+        Map<String, Long> formalBaseline = formalTableCounts();
+
+        assertThatThrownBy(() -> service.review(suggestionId, request("采纳", null, 1), 66L))
+                .isInstanceOf(BusinessValidationException.class)
+                .hasMessageContaining("关联技能标签");
+
+        assertThat(formalTableCounts()).isEqualTo(formalBaseline);
+        assertThat(countTable("knowledge_point_tag_rel")).isZero();
+    }
+
+    @Test
+    @DisplayName("[plan.md#3.4][2026-12-12 用户裁决] 采纳失败显式不生效：changePayload 含契约外字段（outline/positioning）→ 422 点名违规键，不静默忽略成空操作")
+    void review_adopt_unknownPayloadKeys_shouldFailExplicitlyWithoutEffect() throws Exception {
+        long courseId = insertCourse("Java 企业级开发", "JW001", 64, curriculumId);
+        long suggestionId = insertSuggestion("ADJ-912", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
+        insertItem(suggestionId, "COURSE", courseId, "{\"outline\":\"新大纲\",\"positioning\":\"新定位\"}");
+        Map<String, Long> formalBaseline = formalTableCounts();
+
+        assertThatThrownBy(() -> service.review(suggestionId, request("采纳", null, 1), 66L))
+                .isInstanceOf(BusinessValidationException.class)
+                .hasMessageContaining("outline")
+                .hasMessageContaining("positioning");
+
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT status FROM major_adjustment_suggestion WHERE id = " + suggestionId);
+        assertThat(String.valueOf(rows.get(0).get("status"))).isEqualTo("PENDING_UPDATE");
+        assertThat(formalTableCounts()).isEqualTo(formalBaseline);
+        assertThat(countTable("course_audit_record")).isZero();
+    }
+
+    @Test
+    @DisplayName("[REQ-25] 无建议项的建议（AI 决策卡）采纳仅生效决策状态：无结构化变更可落库")
+    void review_adopt_withoutItems_shouldEffectDecisionOnly() throws Exception {
+        long suggestionId = insertSuggestion("ADJ-910", batchId, "PENDING_UPDATE", SNAPSHOT_JSON, null, 1);
+        Map<String, Long> formalBaseline = formalTableCounts();
+
+        MajorSuggestionView view = service.review(suggestionId, request("采纳", null, 1), 66L);
+
+        assertThat(view.getStatus()).isEqualTo("EFFECTIVE");
+        assertThat(formalTableCounts()).isEqualTo(formalBaseline);
+        assertThat(countTable("course_audit_record")).isEqualTo(1);
     }
 
     @Test
@@ -481,6 +651,75 @@ class SuggestionReviewServiceTest extends MySqlIntegrationTestBase {
             ps.setString(4, snapshotJson);
             ps.setString(5, aiDiagnostic);
             ps.setInt(6, version);
+            ps.executeUpdate();
+            ResultSet keys = ps.getGeneratedKeys();
+            keys.next();
+            return keys.getLong(1);
+        }
+    }
+
+    private long insertItem(long suggestionId, String targetType, Long targetId, String changePayload) throws Exception {
+        try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO major_suggestion_item (suggestion_id, target_type, target_id, change_payload,"
+                             + " impact_assessment, basis_ref) VALUES (?, ?, ?, ?, '调整影响', 'basis#1')",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, suggestionId);
+            ps.setString(2, targetType);
+            if (targetId == null) {
+                ps.setNull(3, java.sql.Types.BIGINT);
+            } else {
+                ps.setLong(3, targetId);
+            }
+            ps.setString(4, changePayload);
+            ps.executeUpdate();
+            ResultSet keys = ps.getGeneratedKeys();
+            keys.next();
+            return keys.getLong(1);
+        }
+    }
+
+    private long insertCourse(String courseName, String courseCode, int hours, long curriculumId) throws Exception {
+        try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO course (curriculum_id, course_name, course_code, catalog, semester, credit,"
+                             + " hours, owner_user_id, objective, syllabus, is_new)"
+                             + " VALUES (?, ?, ?, '专业核心课', '2026-2027-1', 4.0, ?, 7, '目标', '大纲', 0)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, curriculumId);
+            ps.setString(2, courseName);
+            ps.setString(3, courseCode);
+            ps.setInt(4, hours);
+            ps.executeUpdate();
+            ResultSet keys = ps.getGeneratedKeys();
+            keys.next();
+            return keys.getLong(1);
+        }
+    }
+
+    private long insertModule(String moduleName, long courseId) throws Exception {
+        try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO course_module (course_id, module_name, sort_no, is_new) VALUES (?, ?, 1, 0)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, courseId);
+            ps.setString(2, moduleName);
+            ps.executeUpdate();
+            ResultSet keys = ps.getGeneratedKeys();
+            keys.next();
+            return keys.getLong(1);
+        }
+    }
+
+    private long insertKnowledgePoint(String skillPointCode, String name, long moduleId) throws Exception {
+        try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO skill_knowledge_point (module_id, skill_point_code, name, ability_goal, is_new)"
+                             + " VALUES (?, ?, ?, '原能力目标', 0)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, moduleId);
+            ps.setString(2, skillPointCode);
+            ps.setString(3, name);
             ps.executeUpdate();
             ResultSet keys = ps.getGeneratedKeys();
             keys.next();

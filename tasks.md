@@ -246,7 +246,7 @@
 
 > **完成备注（T129~T149，2026-12-04）**：四模块串行全量回归全绿零回退：data-service 569/569、user-service 204/204、course-service 195/195、ai-service 158/158（合计 1126）。用户裁决与自裁项：
 > ① **用户裁决（2026-12-04 选项 B）**：技能知识点关联标签校验——data-service 新增 `POST /internal/skills/tags/existence`（批量返回存在且启用标签 ID），course-service 保存时业务层校验：不存在/停用→422 点名无效 ID、标签服务不可用→503 显式不静默保存；plan.md §3.4 已补行（标注待评审）。
-> ② **用户裁决（2026-12-04 选项 A）**：专业调整建议采纳=专业调整决策正式生效（单事务 PENDING_UPDATE→EFFECTIVE 版本条件更新+审计），**不写课程四类实体**；AC-34 is_new 新增标记仅由课程更新建议审批流承载；plan.md L223 已标注（待评审）。
+> ② **用户裁决（2026-12-04 选项 A，2026-12-11 修订）**：专业调整建议采纳=专业调整决策正式生效，且单事务直接应用建议项变更写入课程四类实体（2026-12-11 裁决推翻「不写课程四类实体」，plan.md L217 原标注（待评审）落定：major_suggestion_item.target_id 空=INSERT 置 is_new=1、非空=UPDATE 合并行字段；知识点变更带 tagIds 整体替换关联并经存在性校验；无建议项的建议采纳仅生效决策状态+审计；失败显式整单回滚）；AC-34 is_new 新增标记由教师维护保存与采纳落库共同承载。
 > ③ T129~T132：维护端点严格走"课程更新建议（PENDING）+变更项"审批链路（db-design R-I 裁决），实体表零写入；路由套 `/api/v1`；版本令牌=行内容指纹（T119 先例，不动表结构）；重复提交同标识 PENDING 建议→409；POST/PUT 返回建议受理视图。
 > ④ T133~T136：course-matching 缺口=需求侧未被知识点覆盖（与 courseUncoveredCount 方向相反、SQL 独立）；远程失败整体 503；AI 建议翻译表=专业方向→MAJOR_DIRECTION/课程内容→COURSE_CONTENT/知识技能点→SKILL_POINT、高/中/低→HIGH/MEDIUM/LOW；10~14 条不足/超范围显式失败；响应追加 recommendedTypeCode 落库衔接字段。
 > ⑤ T137~T140：生成=202 异步（受理即执行、task_status 跟踪）；批次+建议+审计同提交、HTTP 调用在事务外；快照 pageSize=500；评审进度=批次三态计数；依据不足 basisSufficient=false 显式；重复评审/版本失配 409 语义分明。
@@ -354,6 +354,10 @@
 - [ ] T510 [ARCH-ADR-02] [Phase 7] [Size: S] 执行发布前文档同步与追溯核对：`spec.md`/`plan.md`/`db-design.md` 与实现一致；tasks.md 执行状态更新；REQ/AC/INV 追溯闭环核对（plan.md §5.5）。 依赖：T509。 文件：`tasks.md`、`spec.md`、`plan.md`（核对记录）。 验证：追溯矩阵逐项抽查。 完成判据：无未同步的业务口径变化；如有偏差按 AGENTS.md §2 先改文档再改实现。 来源：`constitution.md#2 真理原则`、`AGENTS.md#2 强制文档同步`、`plan.md#5.5`
 - [ ] T511 [REQ-03] [Phase 3] [Size: S] 补录（用户裁决 2026-12-01 备份协调客户端先行）：实现数据服务备份内部端点 `POST /internal/backups`、`POST /internal/backups/{id}/restore`，通过 T061 联调。 依赖：T061。 文件：`data-service/src/main/java/com/jLu/controller/InternalBackupController.java`。 验证：备份回执契约测试全绿。 完成判据：回执含 service/status/message；失败显式不得空成功。 来源：`plan.md#2.7`、`plan.md#3.4`
 - [ ] T512 [REQ-03] [Phase 3] [Size: S] 补录（用户裁决 2026-12-01 备份协调客户端先行）：实现课程服务备份内部端点 `POST /internal/backups`、`POST /internal/backups/{id}/restore`，通过 T061 联调。 依赖：T061。 文件：`course-service/src/main/java/com/jLu/controller/InternalBackupController.java`。 验证：备份回执契约测试全绿。 完成判据：回执含 service/status/message；失败显式不得空成功。 来源：`plan.md#2.7`、`plan.md#3.4`
+- [ ] T513 [REQ-21] [AC-52] [Phase 3] [Size: M] 补录（用户裁决 2026-12-11 课程体系删除按钮）：实现课程体系删除 `DELETE /curricula/{id}`（教师角色）与前端删除按钮；软删除置 `curriculum.status=DELETED`（禁止物理删除），仅限体系下无课程（有课程显式 409 拒绝），列表/详情过滤已删除；curriculum 表补 status 列迁移。 依赖：T130。 文件：`course-service/.../CurriculumController.java`、`service/CurriculumService.java`、`mapper/`、`db/migrations/course_db.sql`、`frontend/src/services/curriculumClient.ts`、`frontend/src/views/curricula/CurriculumView.vue`。 验证：服务单测（AC-52 三条口径）+ 网关接口联调全绿。 完成判据：spec.md#AC-52 逐项断言；已删除数据保留可追溯。 来源：`spec.md#REQ-21`、`spec.md#AC-52`、`plan.md#3.3`、`AGENTS.md#禁止物理删除`
+- [x] T514 [REQ-32] [AC-53] [Phase 3] [Size: M] 实现模型接入登记与大模型配置页（用户裁决 2026-12-12：元数据 CRUD+密钥托管环境变量、「本月调用」=套餐周期已用积分、砍掉出租策略按钮）：user-service `sys_model_access` 表迁移+种子（mimo-v2.6-pro）与 GET/POST/PUT/PUT status 登记接口（仅系统管理员、名称唯一 409、版本防覆盖 409、停用软状态、API Key 不入库不回传、审计留痕）；`.env.local` 补 AI_TOKEN_PLAN_API_KEY 接通 tokenplan 用量；前端「AI 大模型配置」Tab 大模型接入配置台账（新增/编辑/启停用弹窗，密钥框仅提示环境变量托管）+ 模型用量并排展示。 依赖：T149。 文件：`db/migrations/user_db.sql`、`user-service`（Mapper/Service/Controller/测试）、`ai-service/.env.local`、`frontend/src/views/admin/AdminView.vue`、`frontend/src/services/adminClient.ts`。 验证：后端定向测试 + 前端测试 + vue-tsc + 浏览器复验全绿。 完成判据：spec.md#AC-53 逐项断言；API Key 任何响应不出现。 来源：`spec.md#REQ-32`、`spec.md#AC-53`、`plan.md#3.3`、`plan.md#4.2`、`db-design.md#ENTITY-32`
+- [x] T515 [REQ-31] [AC-51] [Phase 3] [Size: S] 补录（用户裁决 2026-12-12 用量环形图）：模型用量面板以纯 SVG 环形图呈现已用/剩余积分两段（中心已用占比、图例紧凑格式化，与接口返回同源不重算；未查询/获取失败不渲染不伪造数值；不引 echarts 极简实现）。 文件：`frontend/src/views/admin/AdminView.vue`、`frontend/src/views/admin/AdminView.test.ts`。 验证：AdminView 组件测试（含已用弧长占比断言）+ 全量 vitest 412/412 + vue-tsc 全绿 + 浏览器目视复验。 完成判据：AC-51 展示值与接口返回一致。 来源：`spec.md#AC-51`、用户裁决 2026-12-12
+- [x] T516 [Phase 3] [Size: L] 用户裁决 2026-12-12 全站视觉换肤（风格=暗色玻璃拟态、范围=全站一次到位）：深空底+玻璃面板+发丝描边+光晕，功能/交互/文案零变化（保护套件 412 条不得破坏）；覆盖 frontend/src 全部 .vue（角色化色板映射 + App.vue 语义变量层 + index.html 视觉基线声明）；「墨刀原型视觉复刻」口径改为「布局/交互沿用原型、视觉为暗色玻璃拟态」。 文件：`frontend/src/**.vue`、`frontend/index.html`。 验证：vitest 412/412 + vue-tsc 全绿 + 浏览器多页目视复验。 完成判据：功能回归零变化、暗色玻璃风格全站一致。 来源：用户裁决 2026-12-12
 
 ---
 
@@ -389,7 +393,7 @@
 | REQ-18 / AC-23 | T083-T084、T091-T092 | 原始标签抽取与保留 |
 | REQ-19 / AC-25、46 | T030-T031、T083-T084、T119-T122、T127-T128、T214-T215、T311-T312 | 标签映射、维护与合并 |
 | REQ-20 / AC-24、26 | T085-T086、T311 | 岗位族与企业标记 |
-| REQ-21 / AC-27 | T040-T041、T129-T130、T216-T217、T313-T314 | 课程体系与课程 |
+| REQ-21 / AC-27、52 | T040-T041、T129-T130、T216-T217、T313-T314、T513 | 课程体系与课程（含 AC-52 课程体系软删除） |
 | REQ-22 / AC-27、28、35 | T131-T132、T313 | 技能知识点与标签关联 |
 | REQ-24 / AC-30 | T036-T037、T125-T126、T135-T138、T218-T219、T315-T316 | 建议生成（三类范围、每次 10~14 条、仅软数智云数据） |
 | REQ-25 / AC-31 | T038-T039、T139-T140、T315-T316 | 依据、影响与评审 |
@@ -399,6 +403,7 @@
 | REQ-29 / AC-37、38 | T056-T057、T079-T080、T143-T144、T220-T221、T319-T320、T407 | 审计三分片与汇总 |
 | REQ-30 / AC-39 | T058-T059、T407 | 审计 xlsx 导出 |
 | REQ-31 / AC-51 | T148-T149、T220-T221、T319-T320、T401 | 模型用量实时透传与展示（不落库不缓存，仅系统管理员） |
+| REQ-32 / AC-53 | T514 | 模型接入登记 CRUD 与大模型配置页（API Key 不入库，密钥托管 ai-service 环境变量） |
 | INV-01～18 | 分布标注于各任务标签，核心承接见 T021/T071/T089/T095/T121/T140 | 见任务内 [INV-*] 标签 |
 | NFR（性能/容量/兼容/可靠性/缓存） | T507、T508、T509、T506、T017、T147 | Phase 7 验证；缓存基建与看板/查询缓存（spec 非功能-缓存） |
 

@@ -15,8 +15,7 @@ import type {
   ReportFormat,
 } from '../../services/analysisClient';
 import { exportReport, getJobDemand, queryAnalysis } from '../../services/analysisClient';
-import { demoFailures } from '../../mocks';
-import DemoFailureToggle from '../../components/DemoFailureToggle.vue';
+import { getSkillHotness } from '../../services/dashboardClient';
 import AnalysisView from './AnalysisView.vue';
 
 vi.mock('../../services/analysisClient', async (importOriginal) => {
@@ -29,6 +28,14 @@ vi.mock('../../services/analysisClient', async (importOriginal) => {
   };
 });
 
+vi.mock('../../services/dashboardClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../services/dashboardClient')>();
+  return {
+    ...actual,
+    getSkillHotness: vi.fn(),
+  };
+});
+
 // Tab 初始激活按路由名推导（组件内读 route.name，不改 router）：以 vue-router 替身固定路由名，不发真实导航
 const routeState = vi.hoisted(() => ({ name: 'analysisReports' as string }));
 const pushMock = vi.hoisted(() => vi.fn());
@@ -38,15 +45,10 @@ vi.mock('vue-router', async (importOriginal) => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
-// Mock 数据层装配入口（含其他并行域 handler 依赖），仅提供 DemoFailureToggle 所需演示失败开关状态
-vi.mock('../../mocks', async () => {
-  const { reactive } = await import('vue');
-  return { demoFailures: reactive({ 'report-export': false }) };
-});
-
 const queryAnalysisMock = vi.mocked(queryAnalysis);
 const getJobDemandMock = vi.mocked(getJobDemand);
 const exportReportMock = vi.mocked(exportReport);
+const getSkillHotnessMock = vi.mocked(getSkillHotness);
 
 const querySample = querySampleJson as unknown as AnalysisQueryView;
 const jobSample = jobSampleJson as unknown as JobDemandView;
@@ -78,9 +80,11 @@ describe('多维查询与报告页 [REQ-09] [AC-11]（tasks.md T309/T310）', ()
     queryAnalysisMock.mockReset();
     getJobDemandMock.mockReset();
     exportReportMock.mockReset();
+    getSkillHotnessMock.mockReset();
     queryAnalysisMock.mockResolvedValue(queryFixture());
     getJobDemandMock.mockResolvedValue(jobPage());
     exportReportMock.mockResolvedValue(new Blob(['report']));
+    getSkillHotnessMock.mockResolvedValue({ items: [], page: 1, size: 10, total: 0 });
   });
 
   it('AC-11 组合条件查询：时间、企业、区域、岗位、技能组合条件收窄，结果按筛选条件展示（spec.md#AC-11）', async () => {
@@ -193,7 +197,7 @@ describe('多维查询与报告页 [REQ-09] [AC-11]（tasks.md T309/T310）', ()
       view.totalCount = 12;
       view.hasMore = false;
     });
-    getJobDemandMock.mockResolvedValueOnce(page1).mockResolvedValueOnce(page2).mockResolvedValue(page1);
+    getJobDemandMock.mockImplementation((_region, page) => Promise.resolve(page === 2 ? page2 : page1));
     const wrapper = mountView();
     await flushPromises();
 
@@ -280,20 +284,6 @@ describe('多维查询与报告页 [REQ-09] [AC-11]（tasks.md T309/T310）', ()
     expect(options.map((option) => option.attributes('value'))).toEqual(['docx', 'pdf'] satisfies ReportFormat[]);
   });
 
-  it('AC-11/STATE-23 报告导出演示失败开关（PD-06）：报告导出区提供「模拟导出失败」开关（feature=report-export）', async () => {
-    const wrapper = mountView();
-    await flushPromises();
-
-    const toggle = wrapper.findComponent(DemoFailureToggle);
-    expect(toggle.props('feature')).toBe('report-export');
-    expect(toggle.props('label')).toBe('模拟导出失败');
-    expect(wrapper.get('[data-test="report-section"]').text()).toContain('模拟导出失败');
-
-    await wrapper.get('[data-test="demo-failure-toggle"] input').setValue(true);
-    expect(demoFailures['report-export']).toBe(true);
-    demoFailures['report-export'] = false;
-  });
-
   it('AC-11 查询错误含原因与恢复方式 [PD-04]：查询结果区错误显式给出原因与恢复路径（spec.md#REQ-09 异常场景）', async () => {
     queryAnalysisMock.mockRejectedValue(
       new ApiError(
@@ -312,17 +302,16 @@ describe('多维查询与报告页 [REQ-09] [AC-11]（tasks.md T309/T310）', ()
     expect(error).toContain('恢复方式');
   });
 
-  it('差异裁决③ Tab 结构复刻原型 switchAnalysis（[REQ-27] [AC-35]）：课程匹配为第 4 个 Tab，按路由推导初始激活，手动切换不改变路由', async () => {
+  it('差异裁决③ Tab 结构复刻原型 switchAnalysis（[REQ-27] [AC-35]）：课程匹配并入本页为 Tab，按路由推导初始激活，手动切换不改变路由', async () => {
     routeState.name = 'analysisJobs';
     const wrapper = mountView();
     await flushPromises();
 
-    // 差异裁决③：课程匹配并入本页为第 4 个 Tab（REQ-27/AC-35），报告编制为第 5 个 Tab
+    // 差异裁决③：课程匹配并入本页（REQ-27/AC-35）；原型「技能—岗位关联」空 Tab 无后端接口，按 2026-12-10 裁决删除
     const tabs = wrapper.findAll('[role="tab"]');
     expect(tabs.map((tab) => tab.text())).toEqual([
       '岗位需求结构',
       '技能热度趋势',
-      '技能—岗位关联',
       '课程匹配分析',
       '报告编制',
     ]);
@@ -334,5 +323,64 @@ describe('多维查询与报告页 [REQ-09] [AC-11]（tasks.md T309/T310）', ()
     expect(tabs[0].attributes('aria-selected')).toBe('false');
     // 用户手动切换 Tab 不改变路由
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('AC-11 分析范围筛选生效：城市/周期组合条件随查询下发并按范围收窄（spec.md#AC-11）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    await wrapper.get('[data-test="scope-city"]').setValue('江苏省');
+    await wrapper.get('[data-test="scope-period"]').setValue('2026 Q2');
+    await wrapper.get('[data-test="scope-apply"]').trigger('click');
+    await flushPromises();
+
+    // 城市=省级选项按城市名展开（库内 city 精确匹配），周期=发布时间区间（plan.md#3.5 AnalysisFilter）
+    const expected = {
+      from: '2026-04-01',
+      to: '2026-06-30',
+      cities: ['南京', '苏州', '无锡', '常州', '南通', '扬州', '镇江', '泰州', '徐州'],
+    };
+    expect(getJobDemandMock).toHaveBeenLastCalledWith(expected, 1, 20);
+    expect(queryAnalysisMock).toHaveBeenLastCalledWith({ dimension: 'jobName', filter: expected });
+    expect(getSkillHotnessMock).toHaveBeenLastCalledWith(expected, 1, 10);
+    // 范围文案同步
+    expect(wrapper.text()).toContain('江苏省 · 2026 Q2');
+  });
+
+  it('AC-11 分析范围重置：重置恢复默认范围并按默认范围重新加载（spec.md#AC-11）', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    await wrapper.get('[data-test="scope-city"]').setValue('浙江省');
+    await wrapper.get('[data-test="scope-period"]').setValue('2025 Q4');
+    await wrapper.get('[data-test="scope-apply"]').trigger('click');
+    await flushPromises();
+
+    await wrapper.get('[data-test="scope-reset"]').trigger('click');
+    await flushPromises();
+
+    // 默认=长三角全域（不限城市，自裁口径）· 2026 Q3
+    expect(getJobDemandMock).toHaveBeenLastCalledWith(
+      { from: '2026-07-01', to: '2026-09-30', cities: undefined },
+      1,
+      20,
+    );
+    expect(wrapper.text()).toContain('长三角全域 · 2026 Q3');
+  });
+
+  it('岗位族暂不参与过滤（2026-12-11 用户裁决）：下拉注明且不产生过滤条件', async () => {
+    const wrapper = mountView();
+    await flushPromises();
+
+    const jobFamily = wrapper.get('[data-test="scope-job-family"]');
+    expect(jobFamily.attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).toContain('暂不参与过滤');
+
+    await wrapper.get('[data-test="scope-apply"]').trigger('click');
+    await flushPromises();
+
+    // AnalysisFilter 无岗位族维度（plan.md#3.5），filter 仅含 from/to/cities
+    const calls = getJobDemandMock.mock.calls;
+    const filter = calls[calls.length - 1][0] as Record<string, unknown>;
+    expect(Object.keys(filter).sort()).toEqual(['cities', 'from', 'to']);
   });
 });

@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * AdminUserService — 管理员后台用户管理
@@ -68,7 +67,7 @@ public class AdminUserService {
 
     /**
      * 新建用户（plan.md#3.3 POST /admin/users：用户资料、固定角色分配 → 用户详情）。
-     * Implements: [REQ-03][AC-04] — 角色分配仅限五类固定角色（plan.md#3.5 Role 词表）；
+     * Implements: [REQ-03][AC-04] — 角色分配仅限六类固定角色（plan.md#3.5 Role 词表）；
      * 用户名重复显式 409（StateConflictException）。
      * <p>
      * T406-⑦ 自裁（口令供给）：plan.md#3.3 请求=用户资料、无口令字段，plan.md#1.5"账号由管理员维护、
@@ -82,9 +81,15 @@ public class AdminUserService {
         if (userMapper.countByUsername(name) > 0) {
             throw new StateConflictException("用户名已存在：" + name);
         }
-        AtomicLong holder = new AtomicLong();
-        userMapper.insert(name, passwordHasher.hash(UUID.randomUUID().toString()), holder);
-        long userId = holder.get();
+        Map<String, Object> insertParams = new HashMap<>();
+        insertParams.put("username", name);
+        insertParams.put("passwordHash", passwordHasher.hash(UUID.randomUUID().toString()));
+        userMapper.insert(insertParams);
+        Object generatedId = insertParams.get("id");
+        if (!(generatedId instanceof Number)) {
+            throw new IllegalStateException("sys_user insert 未回填自增 id：" + name);
+        }
+        long userId = ((Number) generatedId).longValue();
         replaceRoles(userId, roleCodes);
         audit("USER_CREATE", userId, name, operatorId);
         return userDetail(userId);
@@ -129,7 +134,7 @@ public class AdminUserService {
         return username.trim();
     }
 
-    /** 固定角色分配仅限五类（plan.md#3.5 Role 词表逐字）：空/词表外/重复均显式 400 */
+    /** 固定角色分配仅限六类（plan.md#3.5 Role 词表逐字）：空/词表外/重复均显式 400 */
     private static List<RoleCode> requireRoles(List<String> roles) {
         if (roles == null || roles.isEmpty()) {
             throw new BusinessValidationException("roles 不可为空");
@@ -144,7 +149,7 @@ public class AdminUserService {
             try {
                 code = RoleCode.valueOf(role);
             } catch (IllegalArgumentException e) {
-                throw new BusinessValidationException("角色仅限五类固定角色：" + role);
+                throw new BusinessValidationException("角色仅限六类固定角色：" + role);
             }
             codes.add(code);
         }

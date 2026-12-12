@@ -59,8 +59,8 @@ class CourseAuditRecorderTest extends MySqlIntegrationTestBase {
                 .replace("${MYSQL_SVC_PASSWORD}", "course-audit-recorder-test-password");
         try (Connection c = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DROP DATABASE IF EXISTS course_db");
-            s.execute(sql);
+            s.execute("DROP DATABASE IF EXISTS " + TEST_SCHEMA);
+            s.execute(sql.replace("course_db", TEST_SCHEMA));
         }
         Configuration configuration = new Configuration(new Environment(
                 "course-audit-recorder-test", new JdbcTransactionFactory(),
@@ -74,7 +74,7 @@ class CourseAuditRecorderTest extends MySqlIntegrationTestBase {
         int query = JDBC_URL.indexOf('?');
         String base = query >= 0 ? JDBC_URL.substring(0, query) : JDBC_URL;
         String suffix = query >= 0 ? JDBC_URL.substring(query) : "";
-        return base.substring(0, base.lastIndexOf('/') + 1) + "course_db" + suffix;
+        return base.substring(0, base.lastIndexOf('/') + 1) + TEST_SCHEMA + suffix;
     }
 
     @BeforeEach

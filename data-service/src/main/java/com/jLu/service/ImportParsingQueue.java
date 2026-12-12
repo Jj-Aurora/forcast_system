@@ -16,6 +16,7 @@ import com.jLu.mapper.UploadMapper;
 import com.jLu.service.support.ImportRecordProjector;
 import com.jLu.service.support.StreamingFileParser;
 import com.jLu.support.ImportParseLock;
+import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+@Service
 public class ImportParsingQueue {
 
     /** 解析锁 TTL：与 ImportParseLock 默认 15 分钟一致（解析超时保护，plan.md#ADR-05） */

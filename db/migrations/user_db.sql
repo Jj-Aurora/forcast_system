@@ -26,11 +26,11 @@ CREATE TABLE sys_user (
 -- 已建库补列（T406-⑦，plan.md#3.3 修改用户版本防并发覆盖）：
 -- ALTER TABLE sys_user ADD COLUMN version INT NOT NULL DEFAULT 1 COMMENT '乐观锁（修改用户版本防并发覆盖）' AFTER status;
 
--- sys_role 角色（ENTITY-02，REQ-01 五类固定角色）
+-- sys_role 角色（ENTITY-02，REQ-01 六类固定角色）
 CREATE TABLE sys_role (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    role_code       VARCHAR(30) NOT NULL COMMENT 'SYSTEM_ADMIN/AUDITOR/TEACHER/DATA_ANALYST/PROGRAM_DIRECTOR',
-    role_name       VARCHAR(30) NOT NULL COMMENT '五类固定角色名',
+    role_code       VARCHAR(30) NOT NULL COMMENT 'SYSTEM_ADMIN/SUPER_ADMIN/AUDITOR/TEACHER/DATA_ANALYST/PROGRAM_DIRECTOR',
+    role_name       VARCHAR(30) NOT NULL COMMENT '六类固定角色名',
     data_scope_code VARCHAR(30) NOT NULL COMMENT 'SYSTEM_ONLY/LOCAL_PUBLIC/LOCAL_REGION_READONLY/AUTHORIZED/GLOBAL',
     created_at      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -38,10 +38,11 @@ CREATE TABLE sys_role (
     UNIQUE KEY uk_role_code (role_code)
 ) ENGINE = InnoDB COMMENT = '角色（ENTITY-02）';
 
--- 五类固定角色种子（REQ-01 五类固定角色，spec.md#用户与角色；T406-① 词表=plan.md#3.5 Role 逐字）
+-- 六类固定角色种子（REQ-01 六类固定角色，spec.md#用户与角色；T406-① 词表=plan.md#3.5 Role 逐字）
 -- data_scope_code 词表：SYSTEM_ONLY/LOCAL_PUBLIC/LOCAL_REGION_READONLY/AUTHORIZED/GLOBAL（spec.md#REQ-02 数据范围）
 INSERT INTO sys_role (role_code, role_name, data_scope_code) VALUES
     ('SYSTEM_ADMIN',      '系统管理员', 'SYSTEM_ONLY'),
+    ('SUPER_ADMIN',       '超级管理员', 'GLOBAL'),
     ('TEACHER',           '教师',     'LOCAL_PUBLIC'),
     ('DATA_ANALYST',      '数据分析员', 'AUTHORIZED'),
     ('PROGRAM_DIRECTOR',  '专业负责人', 'GLOBAL'),
@@ -145,6 +146,26 @@ CREATE TABLE sys_scheduled_task (
     PRIMARY KEY (id),
     UNIQUE KEY uk_scheduled_task_code (task_code)
 ) ENGINE = InnoDB COMMENT = '调度任务（ENTITY-06）';
+
+-- sys_model_access 模型接入登记（ENTITY-32，REQ-32；用户裁决 2026-12-12：元数据登记、API Key 不入库）
+CREATE TABLE sys_model_access (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    model_name  VARCHAR(100) NOT NULL COMMENT '模型名称',
+    provider    VARCHAR(50)  NOT NULL COMMENT '服务商',
+    access_mode VARCHAR(30)  NOT NULL DEFAULT 'API' COMMENT '接入方式（API 接口）',
+    base_url    VARCHAR(255) NULL COMMENT 'API Base URL（登记参考，实际调用地址由 ai-service 环境变量持有）',
+    status      TINYINT      NOT NULL DEFAULT 1 COMMENT '1 启用 / 0 停用',
+    remark      VARCHAR(255) NULL COMMENT '备注（用途/计费/联系人）',
+    version     INT          NOT NULL DEFAULT 1 COMMENT '乐观锁（版本防并发覆盖）',
+    created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_model_name (model_name)
+) ENGINE = InnoDB COMMENT = '模型接入登记（ENTITY-32）';
+
+-- 预置登记当前实际接入模型（REQ-32 台账初始数据；API Key 不入库，由 ai-service 环境变量持有）
+INSERT INTO sys_model_access (model_name, provider, access_mode, base_url, status, remark) VALUES
+    ('mimo-v2.6-pro', '小米 MiMo', 'API', 'https://token-plan-cn.xiaomimimo.com/v1/chat/completions', 1, '当前实际接入模型');
 
 -- 最小权限账号（plan.md#4.2 数据库：独立 schema 和最小权限账号；禁止交叉连接）
 -- 密码占位符 ${MYSQL_SVC_PASSWORD} 由执行器渲染（密码不写入版本库，plan.md#4.2）

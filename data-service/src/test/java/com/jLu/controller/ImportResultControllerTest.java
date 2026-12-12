@@ -8,8 +8,9 @@ package com.jLu.controller;
 // 口径（2026-12-03 裁决）：valid=is_duplicate=0 AND is_discarded=0；softwareRelated=valid 且
 //   software_category∈{SOFTWARE_DEV,DATA_AI,TEST_OPS}；有效/重复/废弃率分母=raw；软件岗位导入占比分子=softwareRelated、
 //   分母=valid（REQ-16 不含重复）；AI 打标成功率=成功子任务数÷子任务总数；jobs.status=VALID|DUPLICATE|DISCARDED、
-//   diagnostic=missing_fields；零分母 available=false 不给 value；导入结果仅任务已完成（自动正式导入）后可查（AC-43 Given、
-//   plan.md#3.3 409）。
+//   diagnostic=missing_fields、skills=SKILL_EXTRACT_MAP 抽取原文技能标签（INV-03，用户裁决 2026-12-10）；
+//   零分母 available=false 不给 value；导入结果人工确认（已处理）后可查：PROCESSED/ANALYZING/COMPLETED
+//   （用户裁决 2026-12-10，校验步技能标签需要；AC-43 完成后可查不变），未人工确认/失败 409（plan.md#3.3）。
 // 角色门（2026-12-01 用户裁决）：导入链仅 DATA_ANALYST，未登录 401、越权 403。
 // 验证含真实 MySQL（SQL 与库结构一致）；契约同形断言 contracts/import-result-view.sample.json。
 import com.jLu.dto.ImportResultView;
@@ -17,6 +18,7 @@ import com.jLu.dto.RatioValue;
 import com.jLu.mapper.AiTaggingTaskMapper;
 import com.jLu.mapper.ImportTaskMapper;
 import com.jLu.mapper.RawRecruitmentRecordMapper;
+import com.jLu.mapper.RawSkillTagMapper;
 import com.jLu.service.ImportResultService;
 import com.jLu.support.MySqlIntegrationTestBase;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -82,6 +84,7 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
         configuration.addMapper(ImportTaskMapper.class);
         configuration.addMapper(RawRecruitmentRecordMapper.class);
         configuration.addMapper(AiTaggingTaskMapper.class);
+        configuration.addMapper(RawSkillTagMapper.class);
         sqlSessionFactory = new SqlSessionFactoryBuilder().build(configuration);
     }
 
@@ -96,6 +99,8 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
     void setup() throws Exception {
         try (Connection c = DriverManager.getConnection(dataDbUrl(), USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
+            s.execute("DELETE FROM skill_tag_mapping");
+            s.execute("DELETE FROM raw_skill_tag");
             s.execute("DELETE FROM ai_tagging_task");
             s.execute("DELETE FROM raw_recruitment_record");
             s.execute("DELETE FROM import_task");
@@ -104,7 +109,8 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
         session = sqlSessionFactory.openSession(true);
         ImportResultService service = new ImportResultService(session.getMapper(ImportTaskMapper.class),
                 session.getMapper(RawRecruitmentRecordMapper.class),
-                session.getMapper(AiTaggingTaskMapper.class));
+                session.getMapper(AiTaggingTaskMapper.class),
+                session.getMapper(RawSkillTagMapper.class));
         controller = new ImportResultController(service);
     }
 
@@ -238,17 +244,102 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
     // ================= 状态码矩阵（plan.md#3.3：403、404、409） =================
 
     @Test
-    @DisplayName("[plan.md#3.3][AC-43 Given] 非已完成任务（分析中/失败）→ 409，结果面板未生成")
-    void getResult_shouldReturn409_whenTaskNotCompleted() {
+    @DisplayName("[plan.md#3.3][用户裁决 2026-12-10] 人工确认后可查（分析中→200，校验步技能标签需要）；未人工确认/失败→409")
+    void getResult_shouldServeFromProcessedButRejectPendingAndFailed() {
         long analyzingTaskId = insertTask("ANALYZING");
         insertAllSubTasks(analyzingTaskId, "RUNNING");
         assertThat(controller.getResult(analyzingTaskId, 1, 10, USER_ID, ROLES_OK).getStatusCodeValue())
+                .isEqualTo(200);
+
+        long pendingTaskId = insertTask("PENDING");
+        assertThat(controller.getResult(pendingTaskId, 1, 10, USER_ID, ROLES_OK).getStatusCodeValue())
                 .isEqualTo(409);
 
         long failedTaskId = insertTask("FAILED");
         insertAllSubTasks(failedTaskId, "FAILED");
         assertThat(controller.getResult(failedTaskId, 1, 10, USER_ID, ROLES_OK).getStatusCodeValue())
                 .isEqualTo(409);
+    }
+
+    @Test
+    @DisplayName("[REQ-08][AC-10][用户裁决 2026-12-10] jobs.items.skills 回读 SKILL_EXTRACT_MAP 抽取的原文技能标签，未抽取为空数组")
+    void jobs_shouldCarryExtractedSkillTagsAsRawText() {
+        long taskId = insertTask("ANALYZING");
+        long recordId = insertRecord(taskId, 1, "示例科技有限公司", "Java 开发", 0, 0, "SOFTWARE_DEV", null);
+        insertRecord(taskId, 2, "示例数据有限公司", "数据分析工程师", 0, 0, null, null);
+        insertRawSkillTag(recordId, "java");
+        insertRawSkillTag(recordId, "springboot");
+        insertAllSubTasks(taskId, "RUNNING");
+
+        ImportResultView view = result(taskId, 1, 10);
+
+        List<ImportResultView.JobItem> jobs = view.getJobs().getItems();
+        assertThat(jobs.get(0).getSkills()).containsExactly("java", "springboot");
+        assertThat(jobs.get(1).getSkills()).isEmpty();
+    }
+
+    // ================= publishRange 批次有效记录发布日期范围（2026-12-11 用户裁决） =================
+
+    @Test
+    @DisplayName("[REQ-24][INV-11] publishRange=有效记录 publish_time min/max（yyyy-MM-dd），重复/废弃记录不计入")
+    void publishRange_shouldSpanValidRecordPublishDates() {
+        long taskId = insertTask("COMPLETED");
+        insertRecord(taskId, 1, "企业甲", "Java 开发", 0, 0, "SOFTWARE_DEV", null, "2026-11-05");
+        insertRecord(taskId, 2, "企业乙", "数据分析", 0, 0, "DATA_AI", null, "2026-03-12");
+        insertRecord(taskId, 3, "企业甲", "Java 开发", 1, 0, null, null, "2026-01-01");   // 重复：不计入范围
+        insertRecord(taskId, 4, "企业丙", "测试工程师", 0, 1, null, "薪资", "2026-12-31"); // 废弃：不计入范围
+        insertAllSubTasks(taskId, "SUCCESS");
+
+        ImportResultView view = result(taskId, 1, 10);
+
+        assertThat(view.getPublishRange()).isNotNull();
+        assertThat(view.getPublishRange().getMin()).isEqualTo("2026-03-12");
+        assertThat(view.getPublishRange().getMax()).isEqualTo("2026-11-05");
+    }
+
+    @Test
+    @DisplayName("[REQ-24][INV-11] 无有效记录发布日期：publishRange=null（不以伪范围冒充，失败显式由前端提示）")
+    void publishRange_shouldBeNullWhenNoValidPublishDates() {
+        long taskId = insertTask("COMPLETED");
+        insertRecord(taskId, 1, "企业甲", "Java 开发", 0, 0, "SOFTWARE_DEV", null, null);
+        insertRecord(taskId, 2, "企业乙", "数据分析", 1, 0, null, null, "2026-03-12"); // 重复记录的发布日期不作依据
+        insertAllSubTasks(taskId, "SUCCESS");
+
+        ImportResultView view = result(taskId, 1, 10);
+
+        assertThat(view.getPublishRange()).isNull();
+    }
+
+    // ================= analysisCompanies 批次分析范围内公司清单（2026-12-11 用户裁决，REQ-24/INV-11） =================
+
+    @Test
+    @DisplayName("[REQ-24][INV-11] analysisCompanies=有效记录中软数智云企业清洗名精确去重升序，非软数智云/未判定/重复/废弃不计入")
+    void analysisCompanies_shouldListSoftCompaniesOfValidRecords() {
+        long taskId = insertTask("COMPLETED");
+        insertRecord(taskId, 1, "B企业", "Java 开发", 0, 0, "SOFTWARE_DEV", null, "2026-11-05", 1);
+        insertRecord(taskId, 2, "A企业", "数据分析", 0, 0, "DATA_AI", null, "2026-03-12", 1);
+        insertRecord(taskId, 3, "B企业", "Java 开发", 1, 0, null, null, null, 1);      // 重复：不计入
+        insertRecord(taskId, 4, "C企业", "测试工程师", 0, 1, null, "薪资", null, 1);   // 废弃：不计入
+        insertRecord(taskId, 5, "D企业", "Java 开发", 0, 0, null, null, null, 0);      // 非软数智云：不计入
+        insertRecord(taskId, 6, "E企业", "Java 开发", 0, 0, null, null, null, null);   // 未判定：不计入
+        insertAllSubTasks(taskId, "SUCCESS");
+
+        ImportResultView view = result(taskId, 1, 10);
+
+        assertThat(view.getAnalysisCompanies()).containsExactly("a企业", "b企业");
+    }
+
+    @Test
+    @DisplayName("[REQ-24][INV-11] 无分析范围内公司：analysisCompanies=空数组（不以 null 冒充）")
+    void analysisCompanies_shouldBeEmptyWhenNoSoftCompanies() {
+        long taskId = insertTask("COMPLETED");
+        insertRecord(taskId, 1, "A企业", "Java 开发", 0, 0, null, null, null, 0);
+        insertRecord(taskId, 2, "B企业", "数据分析", 0, 0, null, null, null, null);
+        insertAllSubTasks(taskId, "SUCCESS");
+
+        ImportResultView view = result(taskId, 1, 10);
+
+        assertThat(view.getAnalysisCompanies()).isEmpty();
     }
 
     @Test
@@ -269,7 +360,7 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
     @DisplayName("[REQ-07][AC-43] 响应键与契约样例 contracts/import-result-view.sample.json 同形")
     void responseShape_shouldMatchSample() throws Exception {
         long taskId = insertTask("COMPLETED");
-        insertRecord(taskId, 1, "示例科技有限公司", "Java 开发", 0, 0, "SOFTWARE_DEV", "薪资");
+        insertRecord(taskId, 1, "示例科技有限公司", "Java 开发", 0, 0, "SOFTWARE_DEV", "薪资", "2026-03-12");
         insertAllSubTasks(taskId, "SUCCESS");
 
         ImportResultView view = result(taskId, 1, 10);
@@ -279,6 +370,7 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
         assertThat(keys(actual.get("counts"))).isEqualTo(keys(sample.get("counts")));
         assertThat(keys(actual.get("rates"))).isEqualTo(keys(sample.get("rates")));
         assertThat(keys(actual.get("rates").get("valid"))).isEqualTo(keys(sample.get("rates").get("valid")));
+        assertThat(keys(actual.get("publishRange"))).isEqualTo(keys(sample.get("publishRange")));
         assertThat(keys(actual.get("jobs"))).isEqualTo(keys(sample.get("jobs")));
         assertThat(keys(actual.get("jobs").get("items").get(0)))
                 .isEqualTo(keys(sample.get("jobs").get("items").get(0)));
@@ -378,14 +470,43 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
         }
     }
 
+    /** 技能抽取原文标签夹具（INV-03：raw_skill_tag 保留原文写法） */
+    private void insertRawSkillTag(long recordId, String tagText) {
+        try (Connection c = DriverManager.getConnection(dataDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO raw_skill_tag (record_id, tag_text) VALUES (?, ?)")) {
+            ps.setLong(1, recordId);
+            ps.setString(2, tagText);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new IllegalStateException("插入技能标签夹具失败", e);
+        }
+    }
+
     private long insertRecord(long taskId, int rowNo, String company, String position,
                               int isDuplicate, int isDiscarded, String softwareCategory, String missingFields) {
+        return insertRecord(taskId, rowNo, company, position, isDuplicate, isDiscarded,
+                softwareCategory, missingFields, null);
+    }
+
+    /** 原始记录夹具（publishDate=发布日期 yyyy-MM-dd，可空；publishRange 依据口径 2026-12-11 裁决） */
+    private long insertRecord(long taskId, int rowNo, String company, String position,
+                              int isDuplicate, int isDiscarded, String softwareCategory, String missingFields,
+                              String publishDate) {
+        return insertRecord(taskId, rowNo, company, position, isDuplicate, isDiscarded, softwareCategory,
+                missingFields, publishDate, null);
+    }
+
+    /** 原始记录夹具（enterpriseTrack=软数智云标记 1/0/未判定 NULL；analysisCompanies 依据口径 2026-12-11 裁决） */
+    private long insertRecord(long taskId, int rowNo, String company, String position,
+                              int isDuplicate, int isDiscarded, String softwareCategory, String missingFields,
+                              String publishDate, Integer enterpriseTrack) {
         try (Connection c = DriverManager.getConnection(dataDbUrl(), USERNAME, PASSWORD);
              PreparedStatement ps = c.prepareStatement(
                      "INSERT INTO raw_recruitment_record (task_id, row_no, company_name, cleaned_company_name, "
                              + "position_name, cleaned_position_name, jd_text, software_category, missing_fields, "
-                             + "is_duplicate, is_discarded, is_formal) "
-                             + "VALUES (?, ?, ?, ?, ?, ?, '负责后端开发', ?, ?, ?, ?, 0)",
+                             + "is_duplicate, is_discarded, is_formal, publish_time, enterprise_track) "
+                             + "VALUES (?, ?, ?, ?, ?, ?, '负责后端开发', ?, ?, ?, ?, 0, ?, ?)",
                      Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, taskId);
             ps.setInt(2, rowNo);
@@ -397,6 +518,8 @@ class ImportResultControllerTest extends MySqlIntegrationTestBase {
             ps.setString(8, missingFields);
             ps.setInt(9, isDuplicate);
             ps.setInt(10, isDiscarded);
+            ps.setTimestamp(11, publishDate == null ? null : java.sql.Timestamp.valueOf(publishDate + " 00:00:00"));
+            ps.setObject(12, enterpriseTrack);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 rs.next();

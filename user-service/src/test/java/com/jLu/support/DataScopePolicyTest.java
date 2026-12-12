@@ -72,6 +72,15 @@ class DataScopePolicyTest {
     }
 
     @Test
+    @DisplayName("spec.md#用户与角色（2026-12-08 实现）超级管理员不受角色功能划分限制：数据范围不限城市")
+    void superAdminScopeIsUnrestricted() {
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.SUPER_ADMIN, "上海", SCHOOL_CITY, REGION_CITIES)).isTrue();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.SUPER_ADMIN, "北京", SCHOOL_CITY, REGION_CITIES)).isTrue();
+        assertThat(DataScopePolicy.canReadRecord(RoleCode.SUPER_ADMIN, "北京", null, REGION_CITIES))
+            .as("SUPER_ADMIN 不受限于本校/清单范围，学校城市未配置亦不阻断").isTrue();
+    }
+
+    @Test
     @DisplayName("REQ-13 学校城市未配置时不猜测本地城市：本校明细显式拒绝而非按任意城市放行")
     void unconfiguredSchoolCityMustNotGuessLocal() {
         assertThat(DataScopePolicy.canReadRecord(RoleCode.TEACHER, "上海", null, REGION_CITIES)).isFalse();

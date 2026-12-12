@@ -14,6 +14,7 @@ import com.jLu.config.AiPromptProperties;
 import com.jLu.dto.AdjustmentSuggestionItem;
 import com.jLu.dto.AdjustmentSuggestionRequest;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.service.support.ModelCallRetry;
 import com.jLu.service.support.ModelResponseValidator;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -51,9 +52,10 @@ public class AdjustmentSuggestionAiController {
         dynamicJson.put("notes", request.getNotes());
         dynamicJson.put("jobs", request.getJobs());
         dynamicJson.put("courseSystem", request.getCourseSystem());
+        dynamicJson.put("tagVocabulary", request.getTagVocabulary());
         String prompt = prompts.getAdjustmentSuggestion().replace("{JSON}", writeJson(dynamicJson));
-        String rawResponse = adapter.complete(prompt);
-        return validator.validateAdjustmentSuggestions(rawResponse, request.getRecommendedTypes());
+        return ModelCallRetry.callWithRetry(adapter, prompt, "adjustment-suggestions",
+                rawResponse -> validator.validateAdjustmentSuggestions(rawResponse, request));
     }
 
     /** 请求结构校验（Fail-Fast，plan.md#3.6）：analysis_period 必填、目标课程体系（学年+版本号）、建议范围、快照必带。 */

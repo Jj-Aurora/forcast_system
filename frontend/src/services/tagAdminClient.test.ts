@@ -11,10 +11,14 @@ import {
   createTagMerge,
   getTagMerge,
   listSkillTags,
+  listTagAuditRecords,
+  listTagMappings,
   retryTagMerge,
   toTagCategory,
   updateSkillTag,
+  type RawSkillTagMappingView,
   type SkillTagView,
+  type TagAuditRecordView,
   type TagCategory,
   type TagMergeResult,
 } from './tagAdminClient';
@@ -79,12 +83,12 @@ describe('标准技能标签维护 [REQ-19] [AC-25]（plan.md#3.3 /skills/tags�
     vi.unstubAllGlobals();
   });
 
-  it('AC-25 标签分类五类词表转换：AI 工程/基础架构与云服务/数据工程/测试与质量/安全合规与其他（spec 术语表），词表外显式抛错', () => {
-    const fiveCategories = ['AI 工程', '基础架构与云服务', '数据工程', '测试与质量', '安全合规与其他'];
-    for (const category of fiveCategories) {
+  it('AC-25 标签分类六类词表转换：AI 工程/软件研发/基础架构与云服务/数据工程/测试与质量/安全合规与其他（spec 术语表），词表外显式抛错', () => {
+    const sixCategories = ['AI 工程', '软件研发', '基础架构与云服务', '数据工程', '测试与质量', '安全合规与其他'];
+    for (const category of sixCategories) {
       expect(toTagCategory(category)).toBe(category);
     }
-    // 五类固定不得扩展（AC-25）：词表外取值显式抛错，禁静默归类
+    // 六类固定不得扩展（AC-25）：词表外取值显式抛错，禁静默归类
     expect(() => toTagCategory('AI工程')).toThrow(/词表外取值/);
     expect(() => toTagCategory('运维')).toThrow(/词表外取值/);
   });
@@ -271,5 +275,83 @@ describe('类型契约 [plan.md#3.7]（contracts/tag-merge-result.sample.json �
     expect(typeof tag.id).toBe('string');
     expect(typeof tag.version).toBe('string');
     expect(categories).toHaveLength(5);
+  });
+});
+
+describe('映射追溯与审计留痕 [REQ-19] [AC-25] [AC-46]（plan.md#3.3 /skills/tags/mappings、/skills/tags/audit）', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('AC-25 映射追溯：GET /api/skills/tags/mappings → 映射行（含待映射，mappedBy=AI/MANUAL）', async () => {
+    fetchMock.mockResolvedValue(
+      fakeResponse({
+        status: 200,
+        jsonBody: [
+          { rawTagId: '1001', rawTagText: '大模型应用开发', status: '已映射', standardTagName: '大模型应用开发', mappedBy: 'AI' },
+          { rawTagId: '1002', rawTagText: 'AI Agent 工程化', status: '待映射', standardTagName: null, mappedBy: null },
+        ],
+      }),
+    );
+
+    const rows: RawSkillTagMappingView[] = await listTagMappings();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/skills/tags/mappings');
+    expect(init.method).toBe('GET');
+    // 行字段契约（plan.md#3.3）：rawTagId、rawTagText、status、standardTagName、mappedBy
+    assertSameShape(
+      [{ rawTagId: '1001', rawTagText: '大模型应用开发', status: '已映射', standardTagName: '大模型应用开发', mappedBy: 'AI' }],
+      [rows[0]],
+    );
+    expect(rows[1].status).toBe('待映射');
+    expect(rows[1].standardTagName).toBeNull();
+    expect(rows[1].mappedBy).toBeNull();
+  });
+
+  it('AC-46 审计留痕：GET /api/skills/tags/audit → 审计行（mergeId 仅合并行非空）', async () => {
+    fetchMock.mockResolvedValue(
+      fakeResponse({
+        status: 200,
+        jsonBody: [
+          {
+            auditId: '101',
+            createdAt: '2026-12-03T18:00:00',
+            operator: '66',
+            action: '标准标签新增',
+            target: '数据治理（数据工程）',
+            detail: '{"tagName":"数据治理","categoryName":"数据工程"}',
+            mergeId: null,
+          },
+        ],
+      }),
+    );
+
+    const rows: TagAuditRecordView[] = await listTagAuditRecords();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/skills/tags/audit');
+    expect(init.method).toBe('GET');
+    // 行字段契约（plan.md#3.3）：auditId、createdAt、operator、action、target、detail、mergeId
+    assertSameShape(
+      [
+        {
+          auditId: '101',
+          createdAt: '2026-12-03T18:00:00',
+          operator: '66',
+          action: '标准标签新增',
+          target: '数据治理（数据工程）',
+          detail: '{"tagName":"数据治理","categoryName":"数据工程"}',
+          mergeId: null,
+        },
+      ],
+      rows,
+    );
   });
 });

@@ -4,6 +4,7 @@ import com.jLu.config.FileStorage;
 import com.jLu.config.ImportProperties;
 import com.jLu.dto.ImportMappingItem;
 import com.jLu.entity.UploadSession;
+import com.jLu.exception.BusinessValidationException;
 import com.jLu.exception.ForbiddenOperationException;
 import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
@@ -41,7 +42,7 @@ import java.util.Set;
 @Service
 public class ImportConfirmationService {
 
-    /** 角色门（2026-12-01 用户裁决）：导入链仅数据分析员（plan.md#3.5），管理员确认 403 */
+    /** 角色门（2026-12-01 用户裁决）：导入链仅数据分析员（plan.md#3.5），管理员确认 403（SUPER_ADMIN 豁免角色门） */
     private static final String ROLE_DATA_ANALYST = "DATA_ANALYST";
 
     /**
@@ -155,7 +156,11 @@ public class ImportConfirmationService {
         // 对齐表头：未提交映射的表头=显式未映射（AC-07 不静默忽略），建列与保存映射共用同一最终映射
         List<ImportMappingItem> alignedItems = alignToHeader(sourceHeaders, confirmedItems);
 
-        // 2.5) 必填字段放弃检查（plan.md#2.3 状态机"待处理→失败：必填字段无法映射且用户放弃"；REQ-07 公司、岗位必填）：
+        // 2.5) 重复系统字段检查（PD-14 2026-12-10 裁决：确认提交重复映射显式拒绝，不静默择一）：
+        // 校验前置显式 422，不让冲突进入解析链路被包装成 500（失败显式，含恢复方向）
+        requireUniqueTargets(alignedItems);
+
+        // 2.6) 必填字段放弃检查（plan.md#2.3 状态机"待处理→失败：必填字段无法映射且用户放弃"；REQ-07 公司、岗位必填）：
         // 锁定下转失败并随事务正常提交（不抛异常以免回滚 markFailed），端点按结果报 422（T406-⑤ 自裁）
         List<String> missingRequired = missingRequiredFields(alignedItems);
         if (!missingRequired.isEmpty()) {
@@ -196,14 +201,16 @@ public class ImportConfirmationService {
         return missing;
     }
 
-    /** 角色门（INV-15/16 服务端执行）：未登录 401，非数据分析员（如管理员）403 */
+    /** 角色门（INV-15/16 服务端执行）：未登录 401，非数据分析员（如管理员）403；SUPER_ADMIN 豁免角色门 */
     private static void requireDataAnalyst(Long operatorId, String operatorRoles) {
         if (operatorId == null) {
             throw new UnauthenticatedException("未登录或身份校验未通过（plan.md#3.6）");
         }
         if (operatorRoles != null) {
             for (String candidate : operatorRoles.split(",")) {
-                if (ROLE_DATA_ANALYST.equals(candidate.trim())) {
+                if (ROLE_DATA_ANALYST.equals(candidate.trim())
+                        || "SUPER_ADMIN".equals(candidate.trim())) {
+                    // SUPER_ADMIN 不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
                     return;
                 }
             }
@@ -265,6 +272,27 @@ public class ImportConfirmationService {
                 batch.add(row);
             }
             recordMapper.insertBatch(batch);
+        }
+    }
+
+    /**
+     * 重复系统字段检查（PD-14 2026-12-10 裁决：确认提交重复映射显式拒绝，不静默择一）。
+     * 多来源列映射同一系统字段 → 显式 422（{@link BusinessValidationException}），
+     * 诊断指明重复目标与冲突来源列，不让冲突进入解析链路被包装成 500（失败显式）。
+     */
+    private static void requireUniqueTargets(List<ImportMappingItem> items) {
+        Map<String, String> sourceByTarget = new LinkedHashMap<String, String>();
+        for (ImportMappingItem item : items) {
+            String target = item.getSystemField();
+            if (target == null) {
+                continue;
+            }
+            String firstSource = sourceByTarget.put(target, item.getSourceHeader());
+            if (firstSource != null) {
+                throw new BusinessValidationException(
+                        "系统字段重复映射：" + target + "，请人工指定唯一来源字段（来源列「"
+                                + firstSource + "」与「" + item.getSourceHeader() + "」不可映射同一系统字段）");
+            }
         }
     }
 

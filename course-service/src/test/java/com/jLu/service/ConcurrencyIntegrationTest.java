@@ -10,12 +10,15 @@ package com.jLu.service;
 // 并发确定性手段：CyclicBarrier 打开竞争窗口 + 固定 2 线程 + 真实版本条件更新（禁 sleep 碰运气）；
 // 真实 MySQL（SQL 与库结构一致），Mapper/Service 只读复用，断言对任意交错均成立。
 import com.jLu.client.CacheInvalidateClient;
+import com.jLu.client.StandardTagExistenceClient;
 import com.jLu.dto.MajorSuggestionView;
 import com.jLu.dto.SuggestionReviewRequest;
 import com.jLu.dto.TagMergeRequest;
 import com.jLu.dto.TagMergeStepResult;
 import com.jLu.exception.StateConflictException;
 import com.jLu.mapper.CourseAuditRecordMapper;
+import com.jLu.mapper.CurriculumMapper;
+import com.jLu.mapper.KnowledgePointMapper;
 import com.jLu.mapper.KnowledgePointTagRelMapper;
 import com.jLu.mapper.MajorAdjustmentSuggestionMapper;
 import com.jLu.service.support.AuditRecorder;
@@ -77,8 +80,8 @@ class ConcurrencyIntegrationTest extends MySqlIntegrationTestBase {
                 .replace("${MYSQL_SVC_PASSWORD}", "concurrency-integration-test-password");
         try (Connection c = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DROP DATABASE IF EXISTS course_db");
-            s.execute(sql);
+            s.execute("DROP DATABASE IF EXISTS " + TEST_SCHEMA);
+            s.execute(sql.replace("course_db", TEST_SCHEMA));
         }
         Configuration configuration = new Configuration(new Environment(
                 "concurrency-integration-test", new JdbcTransactionFactory(),
@@ -87,6 +90,8 @@ class ConcurrencyIntegrationTest extends MySqlIntegrationTestBase {
         configuration.addMapper(CourseAuditRecordMapper.class);
         configuration.addMapper(MajorAdjustmentSuggestionMapper.class);
         configuration.addMapper(KnowledgePointTagRelMapper.class);
+        configuration.addMapper(CurriculumMapper.class);
+        configuration.addMapper(KnowledgePointMapper.class);
         sqlSessionFactory = new SqlSessionFactoryBuilder().build(configuration);
     }
 
@@ -138,6 +143,9 @@ class ConcurrencyIntegrationTest extends MySqlIntegrationTestBase {
                     await(start);
                     SuggestionReviewService service = new SuggestionReviewService(
                             own.getMapper(MajorAdjustmentSuggestionMapper.class),
+                            own.getMapper(CurriculumMapper.class),
+                            own.getMapper(KnowledgePointMapper.class),
+                            Mockito.mock(StandardTagExistenceClient.class),
                             new AuditRecorder(own.getMapper(CourseAuditRecordMapper.class)),
                             FixedClock.at(Instant.parse("2026-12-04T02:00:00Z")),
                             Mockito.mock(CacheInvalidateClient.class));
@@ -401,6 +409,6 @@ class ConcurrencyIntegrationTest extends MySqlIntegrationTestBase {
         int query = JDBC_URL.indexOf('?');
         String base = query >= 0 ? JDBC_URL.substring(0, query) : JDBC_URL;
         String suffix = query >= 0 ? JDBC_URL.substring(query) : "";
-        return base.substring(0, base.lastIndexOf('/') + 1) + "course_db" + suffix;
+        return base.substring(0, base.lastIndexOf('/') + 1) + TEST_SCHEMA + suffix;
     }
 }

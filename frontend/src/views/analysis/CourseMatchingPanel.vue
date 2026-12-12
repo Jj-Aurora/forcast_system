@@ -109,18 +109,18 @@ function itemsOf(view: CourseMatchingView): CourseMatchingItem[] {
 <template>
   <!-- 筛选条件（课程体系 curriculumId + 统一筛选；spec.md#SCN-03 时间/企业/区域/岗位/技能条件） -->
   <section
-    class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-[#dbe5ef] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,40,70,0.03)]"
+    class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-[#243749] bg-[#101c30e6] px-4 py-3 shadow-[0_12px_28px_rgba(2,8,23,0.45)]"
     data-test="filter-section"
   >
-    <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#506477]">
-      <iconify-icon class="text-[15px] text-[#1d659c]" icon="solar:filter-bold-duotone"></iconify-icon>筛选条件
+    <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#aab7c4]">
+      <iconify-icon class="text-[15px] text-[#9cbfd9]" icon="solar:filter-bold-duotone"></iconify-icon>筛选条件
     </div>
-    <span class="h-4 w-px bg-[#e3eaf1]"></span>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <span class="h-4 w-px bg-[#1d2a37]"></span>
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       课程体系
       <select
         v-model="filterForm.curriculumId"
-        class="h-7 min-w-[160px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 min-w-[160px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="curriculum-select"
       >
         <option value="">全部课程体系</option>
@@ -129,99 +129,99 @@ function itemsOf(view: CourseMatchingView): CourseMatchingItem[] {
         </option>
       </select>
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       时间从
       <input
         v-model="filterForm.from"
         type="text"
-        class="h-7 w-[110px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[110px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-from"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       时间到
       <input
         v-model="filterForm.to"
         type="text"
-        class="h-7 w-[110px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[110px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-to"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       企业名称
       <input
         v-model="filterForm.enterpriseNames"
         type="text"
-        class="h-7 w-[130px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[130px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-enterprises"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       城市
       <input
         v-model="filterForm.cities"
         type="text"
-        class="h-7 w-[100px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[100px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-cities"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       岗位名称
       <input
         v-model="filterForm.jobNames"
         type="text"
-        class="h-7 w-[110px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[110px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-jobs"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       技能标签 ID
       <input
         v-model="filterForm.standardTagIds"
         type="text"
-        class="h-7 w-[110px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[110px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-tags"
       />
     </label>
     <button
       type="button"
-      class="h-7 rounded bg-[#0f5b95] px-3 text-[11px] font-medium text-white hover:bg-[#0c4a7b]"
+      class="h-7 rounded bg-[#427fad] px-3 text-[11px] font-medium text-white hover:bg-[#528dbc]"
       data-test="filter-apply"
       @click="onSearch"
     >
       查询
     </button>
-    <p v-if="curriculaLoading" class="text-[10px] text-[#6b7e91]" role="status">课程体系加载中</p>
-    <p v-if="curriculaError !== ''" class="text-[10px] text-[#ab4d35]" role="alert" data-test="curricula-error">
+    <p v-if="curriculaLoading" class="text-[10px] text-[#9da9b5]" role="status">课程体系加载中</p>
+    <p v-if="curriculaError !== ''" class="text-[10px] text-[#d49b8d]" role="alert" data-test="curricula-error">
       {{ curriculaError }}
     </p>
   </section>
 
   <!-- REQ-27/AC-35 匹配结论：覆盖与缺口按相同标准技能标签展示；数据不足明确提示不伪造结论 -->
   <section
-    class="mt-4 overflow-hidden rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)]"
+    class="mt-4 overflow-hidden rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)]"
     data-test="matching-section"
   >
-    <div class="border-b border-[#edf2f7] px-4 py-3.5">
-      <h3 class="text-[13px] font-semibold text-[#17344f]">匹配结论</h3>
-      <p class="mt-0.5 text-[10px] text-[#8b9aa9]">
+    <div class="border-b border-[#243749] px-4 py-3.5">
+      <h3 class="text-[13px] font-semibold text-[#bbd1e5]">匹配结论</h3>
+      <p class="mt-0.5 text-[10px] text-[#8d9ba8]">
         按相同标准技能标签匹配岗位需求与课程技能知识点关联，展示覆盖与缺口
       </p>
     </div>
     <div class="px-4 py-3.5">
-      <p v-if="loading" class="text-[11px] text-[#6b7e91]" role="status">加载中</p>
-      <p v-if="error !== ''" class="text-[11px] text-[#ab4d35]" role="alert" data-test="matching-error">{{ error }}</p>
+      <p v-if="loading" class="text-[11px] text-[#9da9b5]" role="status">加载中</p>
+      <p v-if="error !== ''" class="text-[11px] text-[#d49b8d]" role="alert" data-test="matching-error">{{ error }}</p>
       <template v-if="result !== null">
         <!-- 覆盖/缺口视图切换（PD-02 中保真） -->
-        <div class="flex items-center gap-0 border-b border-[#d8e2ec]">
+        <div class="flex items-center gap-0 border-b border-[#243749]">
           <button
             type="button"
             class="relative h-8 border-b-2 px-3 text-[10px]"
             data-test="view-covered"
             :aria-pressed="viewMode === 'covered'"
             :class="viewMode === 'covered'
-              ? 'border-[#0d5b96] font-semibold text-[#0d5b96]'
-              : 'border-transparent text-[#6c7d8e] hover:text-[#234f70]'"
+              ? 'border-[#243949] font-semibold text-[#a4c4dc]'
+              : 'border-transparent text-[#9faab4] hover:text-[#aac8df]'"
             @click="viewMode = 'covered'"
           >
             覆盖视图
@@ -232,48 +232,48 @@ function itemsOf(view: CourseMatchingView): CourseMatchingItem[] {
             data-test="view-gap"
             :aria-pressed="viewMode === 'gap'"
             :class="viewMode === 'gap'
-              ? 'border-[#0d5b96] font-semibold text-[#0d5b96]'
-              : 'border-transparent text-[#6c7d8e] hover:text-[#234f70]'"
+              ? 'border-[#243949] font-semibold text-[#a4c4dc]'
+              : 'border-transparent text-[#9faab4] hover:text-[#aac8df]'"
             @click="viewMode = 'gap'"
           >
             缺口视图
           </button>
         </div>
-        <p class="mt-3 flex items-center gap-6 rounded bg-[#f8fafc] px-4 py-2.5 text-[10px] text-[#708297]" data-test="matching-summary">
+        <p class="mt-3 flex items-center gap-6 rounded bg-[#1b2a39] px-4 py-2.5 text-[10px] text-[#9aa5b3]" data-test="matching-summary">
           课程已覆盖技能标签：{{ result.coveredTags.length }} 个；课程缺口技能标签：{{ result.gapTags.length }} 个
         </p>
-        <p class="mt-2 text-[10px] text-[#708297]">
+        <p class="mt-2 text-[10px] text-[#9aa5b3]">
           数据充分性：<span
             class="rounded-sm border px-2 py-0.5 text-[9px]"
             :class="result.dataSufficient
-              ? 'border-[#cfe3d9] bg-[#f2fbf7] text-[#177f59]'
-              : 'border-[#f0ddb8] bg-[#fff9ed] text-[#96661e]'"
+              ? 'border-[#244937] bg-[#103525] text-[#a9decb]'
+              : 'border-[#493d24] bg-[#362910] text-[#dac29e]'"
             >{{ result.dataSufficient ? '充分' : '不足' }}</span>
         </p>
-        <p v-if="!result.dataSufficient" class="mt-2 text-[10px] text-[#96661e]" role="status" data-test="matching-insufficient">
+        <p v-if="!result.dataSufficient" class="mt-2 text-[10px] text-[#dac29e]" role="status" data-test="matching-insufficient">
           数据不足，无法形成完整匹配结论{{ result.dataSufficiencyNote === '' ? '' : `：${result.dataSufficiencyNote}` }}
         </p>
 
-        <p v-if="result.coveredTags.length === 0 && result.gapTags.length === 0" class="mt-3 text-[11px] text-[#6b7e91]" data-test="matching-empty">
+        <p v-if="result.coveredTags.length === 0 && result.gapTags.length === 0" class="mt-3 text-[11px] text-[#9da9b5]" data-test="matching-empty">
           无匹配数据
         </p>
         <template v-else>
-          <h4 class="mt-4 text-[11px] font-semibold text-[#17344f]">
+          <h4 class="mt-4 text-[11px] font-semibold text-[#bbd1e5]">
             {{ viewMode === 'covered' ? '课程已覆盖技能标签' : '课程缺口技能标签' }}
           </h4>
-          <p v-if="itemsOf(result).length === 0" class="mt-2 text-[11px] text-[#6b7e91]" data-test="view-empty">无匹配数据</p>
+          <p v-if="itemsOf(result).length === 0" class="mt-2 text-[11px] text-[#9da9b5]" data-test="view-empty">无匹配数据</p>
           <ul v-else class="mt-2 space-y-1.5">
             <li
               v-for="item in itemsOf(result)"
               :key="item.standardTagId"
-              class="flex items-center justify-between rounded-sm border border-[#dbe5ef] bg-[#fbfdff] px-3 py-2 text-[11px] text-[#43586c]"
+              class="flex items-center justify-between rounded-sm border border-[#243749] bg-[#0f2234] px-3 py-2 text-[11px] text-[#afbdcb]"
               :data-test="viewMode === 'covered' ? 'covered-row' : 'gap-row'"
             >
               <span class="flex items-center gap-2">
-                <span class="h-1.5 w-1.5 rounded-sm bg-[#1d659b]"></span>
-                <span class="font-medium text-[#253f56]">{{ item.tagName }}</span>
+                <span class="h-1.5 w-1.5 rounded-sm bg-[#182e3f]"></span>
+                <span class="font-medium text-[#b8ccdd]">{{ item.tagName }}</span>
               </span>
-              <span class="num text-[10px] text-[#607588]">（需求数量：{{ item.demandCount }}）</span>
+              <span class="num text-[10px] text-[#a2afbb]">（需求数量：{{ item.demandCount }}）</span>
             </li>
           </ul>
         </template>

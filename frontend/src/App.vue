@@ -1,7 +1,7 @@
-<!-- 原型 App 外壳（墨刀原型 dashboard.html 外壳复刻：深蓝侧栏 + 白顶栏 + 内容区）
+<!-- 暗色玻璃拟态 App 外壳（用户裁决 2026-12-12；布局沿用墨刀原型 dashboard.html：侧栏 + 顶栏 + 内容区）
      差异裁决⑧：全局角色视图选择器按原型操作保留（演示反馈），实际导航可见性仍由登录账号角色决定；
      超级管理员可见并可进入全部功能（spec.md#用户与角色），其余账号按专属页面（路由守卫 guards.ts 拦截越权）。
-     保留：skip-link / 单 h1 语义（PD-04）、Mock 演示标识（PD-06）、STATE-03 越权提示、NAV-14 注销、reset-demo。 -->
+     保留：skip-link / 单 h1 语义（PD-04）、STATE-03 越权提示、NAV-14 注销。 -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -30,7 +30,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-/** 导航：墨刀原型 7 项 + 裁决保留的独立页入口（①技能标签治理 ②审计 ④课程更新 ⑤目标企业清单） */
+/** 导航：墨刀原型 7 项 + 裁决保留的独立页入口（①技能标签治理 ②审计 ⑤目标企业清单） */
 const NAV_GROUPS: NavGroup[] = [
   {
     group: '工作台',
@@ -73,13 +73,6 @@ const NAV_GROUPS: NavGroup[] = [
         roles: ['TEACHER'],
         match: ['/curricula', '/courses'],
       },
-      {
-        label: '课程更新建议与审批',
-        to: '/course-updates',
-        icon: 'solar:clipboard-check-bold-duotone',
-        roles: ['TEACHER', 'PROGRAM_DIRECTOR'],
-        match: ['/course-updates'],
-      },
     ],
   },
   {
@@ -91,13 +84,6 @@ const NAV_GROUPS: NavGroup[] = [
         icon: 'solar:cloud-upload-bold-duotone',
         roles: ['DATA_ANALYST'],
         match: ['/imports'],
-      },
-      {
-        label: '报告与成果',
-        to: '/reports',
-        icon: 'solar:document-text-bold-duotone',
-        roles: BIZ_ROLES,
-        match: ['/reports'],
       },
       {
         label: '目标企业清单',
@@ -154,35 +140,31 @@ function isActive(item: NavItem): boolean {
 
 const isLoginPage = computed(() => route.path === '/login');
 
-/** 顶栏逐页文案（复刻原型各页 header：面包屑 / 搜索占位 / 铃铛演示反馈） */
+/** 顶栏逐页文案（复刻原型各页 header：面包屑 / 搜索占位；原型铃铛假提醒计数无后端接口，按 2026-12-10 裁决删除） */
 interface HeaderCopy {
   crumb: string;
   search: string;
-  bell: string;
 }
 
 const HEADER_COPY: Record<string, HeaderCopy> = {
-  dashboard: { crumb: '产业数据看板', search: '搜索岗位 / 技能 / 企业', bell: '当前有 3 条数据更新提醒' },
-  analysisJobs: { crumb: '岗位与技能分析', search: '搜索岗位 / 技能 / 企业', bell: '当前有 3 条数据更新提醒' },
-  analysisReports: { crumb: '报告编制', search: '搜索岗位 / 技能 / 企业', bell: '当前有 3 条数据更新提醒' },
-  courseMatching: { crumb: '课程匹配分析', search: '搜索岗位 / 技能 / 企业', bell: '当前有 3 条数据更新提醒' },
-  adjustments: { crumb: '专业调整建议', search: '搜索建议 / 课程 / 技能点', bell: '有 2 条建议等待您评审' },
-  curricula: { crumb: '课程与技能点', search: '搜索课程 / 技能点编码', bell: '有 3 条技能变化触发课程更新提示' },
-  courseDetail: { crumb: '课程与技能点', search: '搜索课程 / 技能点编码', bell: '有 3 条技能变化触发课程更新提示' },
-  courseUpdates: { crumb: '课程更新建议与审批', search: '搜索课程 / 技能点编码', bell: '有 3 条技能变化触发课程更新提示' },
-  imports: { crumb: '数据导入与分析', search: '搜索导入任务 / 文件名', bell: '有 1 条数据质量异常待处理' },
-  importDetail: { crumb: '数据导入与分析', search: '搜索导入任务 / 文件名', bell: '有 1 条数据质量异常待处理' },
-  reports: { crumb: '报告与成果', search: '搜索报告 / 成果名称', bell: '评审反馈已更新：2 条新意见' },
-  targetEnterprises: { crumb: '目标企业清单', search: '搜索导入任务 / 文件名', bell: '有 1 条数据质量异常待处理' },
-  skillTags: { crumb: '技能标签治理', search: '搜索账号 / 标签 / 数据源', bell: '有 4 项权限申请待审批' },
-  admin: { crumb: '系统管理', search: '搜索账号 / 标签 / 数据源', bell: '有 4 项权限申请待审批' },
-  auditLogs: { crumb: '审计查询与导出', search: '搜索账号 / 标签 / 数据源', bell: '有 4 项权限申请待审批' },
+  dashboard: { crumb: '产业数据看板', search: '搜索岗位 / 技能 / 企业' },
+  analysisJobs: { crumb: '岗位与技能分析', search: '搜索岗位 / 技能 / 企业' },
+  analysisReports: { crumb: '报告编制', search: '搜索岗位 / 技能 / 企业' },
+  courseMatching: { crumb: '课程匹配分析', search: '搜索岗位 / 技能 / 企业' },
+  adjustments: { crumb: '专业调整建议', search: '搜索建议 / 课程 / 技能点' },
+  curricula: { crumb: '课程与技能点', search: '搜索课程 / 技能点编码' },
+  courseDetail: { crumb: '课程与技能点', search: '搜索课程 / 技能点编码' },
+  imports: { crumb: '数据导入与分析', search: '搜索导入任务 / 文件名' },
+  importDetail: { crumb: '数据导入与分析', search: '搜索导入任务 / 文件名' },
+  targetEnterprises: { crumb: '目标企业清单', search: '搜索导入任务 / 文件名' },
+  skillTags: { crumb: '技能标签治理', search: '搜索账号 / 标签 / 数据源' },
+  admin: { crumb: '系统管理', search: '搜索账号 / 标签 / 数据源' },
+  auditLogs: { crumb: '审计查询与导出', search: '搜索账号 / 标签 / 数据源' },
 };
 
 const DEFAULT_HEADER_COPY: HeaderCopy = {
   crumb: '工作台',
   search: '搜索岗位 / 技能 / 企业',
-  bell: '当前有 3 条数据更新提醒',
 };
 
 const headerCopy = computed<HeaderCopy>(
@@ -194,10 +176,6 @@ const ROLE_OPTIONS = ['专业建设管理者', '课程与教研教师', '数据�
 
 function switchRole(value: string): void {
   toast.showToast(`已切换至「${value}」视图权限`);
-}
-
-function onBell(): void {
-  toast.showToast(headerCopy.value.bell);
 }
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -222,11 +200,6 @@ function dismissDenied(): void {
   void router.replace({ query: {} });
 }
 
-/** PD-05：内存 Mock 刷新即重置，此处以「重置演示数据」显式执行同语义 */
-function onResetDemo(): void {
-  window.location.reload();
-}
-
 async function onLogout(): Promise<void> {
   // NAV-14 注销：撤销令牌并回登录页
   await authStore.logout();
@@ -235,7 +208,7 @@ async function onLogout(): Promise<void> {
 </script>
 
 <template>
-  <div class="flex h-screen w-full overflow-hidden bg-[#f3f6fa] text-[#1f2d3d] antialiased">
+  <div class="flex h-screen w-full overflow-hidden bg-transparent text-[#c6d2e0] antialiased">
     <a class="skip-link" href="#main-content">跳到主要内容</a>
 
     <!-- 登录页：整页呈现（原型 login.html 为独立全屏页） -->
@@ -246,27 +219,27 @@ async function onLogout(): Promise<void> {
     <!-- 业务页：原型 App 外壳 -->
     <template v-else>
       <!-- 左侧导航 -->
-      <aside class="flex w-[232px] shrink-0 flex-col bg-[#0b355f] text-white" aria-label="主导航">
-        <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
-          <div class="grid h-9 w-9 place-items-center rounded-md border border-white/15 bg-white/10">
-            <iconify-icon class="text-[22px] text-[#81c7ff]" icon="solar:buildings-3-bold-duotone"></iconify-icon>
+      <aside class="flex w-[232px] shrink-0 flex-col bg-[#0c1625f2] text-white" aria-label="主导航">
+        <div class="flex h-16 shrink-0 items-center gap-3 border-b border-[#242e49]/10 px-5">
+          <div class="grid h-9 w-9 place-items-center rounded-md border border-[#242e49]/15 bg-[#101c30e6]/10">
+            <iconify-icon class="text-[22px] text-[#5992c0]" icon="solar:buildings-3-bold-duotone"></iconify-icon>
           </div>
           <div class="min-w-0">
             <div class="truncate text-[14px] font-semibold tracking-wide">产业人才智库</div>
-            <div class="mt-0.5 text-[9px] tracking-[0.16em] text-[#8fb4d4]">DATA · TALENT · FORECAST</div>
+            <div class="mt-0.5 text-[9px] tracking-[0.16em] text-[#6192bb]">DATA · TALENT · FORECAST</div>
           </div>
         </div>
-        <div class="mx-4 mt-4 rounded-md border border-white/10 bg-white/[0.06] px-3 py-2.5">
-          <div class="flex items-center gap-2 text-[11px] font-medium text-[#dbeeff]">
-            <iconify-icon class="text-[15px] text-[#77c0ff]" icon="solar:shield-check-bold-duotone"></iconify-icon>
+        <div class="mx-4 mt-4 rounded-md border border-[#242e49]/10 bg-[#101c30e6]/[0.06] px-3 py-2.5">
+          <div class="flex items-center gap-2 text-[11px] font-medium text-[#598fc0]">
+            <iconify-icon class="text-[15px] text-[#5990c0]" icon="solar:shield-check-bold-duotone"></iconify-icon>
             南京工业职业技术大学
           </div>
-          <div class="mt-1 pl-[23px] text-[10px] leading-4 text-[#91b5d3]">计算机与软件学院 · 人工智能学院</div>
+          <div class="mt-1 pl-[23px] text-[10px] leading-4 text-[#6292ba]">计算机与软件学院 · 人工智能学院</div>
         </div>
         <nav class="side-scroll mt-4 flex-1 overflow-y-auto px-3 pb-3">
           <template v-for="(navGroup, groupIndex) in visibleGroups" :key="navGroup.group">
             <div
-              class="px-3 pb-2 text-[10px] font-medium tracking-[0.14em] text-[#7fa6c7]"
+              class="px-3 pb-2 text-[10px] font-medium tracking-[0.14em] text-[#7199bb]"
               :class="groupIndex > 0 ? 'pt-5' : ''"
             >{{ navGroup.group }}</div>
             <router-link
@@ -275,65 +248,45 @@ async function onLogout(): Promise<void> {
               :to="item.to"
               class="flex h-10 items-center gap-3 rounded-md px-3 text-[12px]"
               :class="isActive(item)
-                ? 'bg-[#18558a] font-medium text-white shadow-[inset_3px_0_0_#64bdff]'
-                : 'text-[#cfe2f3] hover:bg-white/10'"
+                ? 'bg-[#417bae] font-medium text-white shadow-[inset_3px_0_0_#64bdff]'
+                : 'text-[#598fc0] hover:bg-[#182742e6]/10'"
             >
               <iconify-icon
                 class="text-[17px]"
-                :class="isActive(item) ? 'text-[#8fd0ff]' : 'text-[#94bfe2]'"
+                :class="isActive(item) ? 'text-[#5995c0]' : 'text-[#5992c0]'"
                 :icon="item.icon"
               ></iconify-icon>
               {{ item.label }}
             </router-link>
           </template>
         </nav>
-        <div class="m-3 shrink-0 rounded-md border border-white/10 bg-white/[0.05] p-3">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] text-[#9bbbd6]">数据服务状态</span>
-            <span class="flex items-center gap-1 text-[10px] text-[#7ee2b8]">
-              <span class="h-1.5 w-1.5 rounded-full bg-[#58d6a5]"></span>正常
-            </span>
-          </div>
-          <div class="mt-2 text-[10px] leading-4 text-[#8eafc9]">
-            最近更新 2026-11-12 02:30<br>数据质量评分 <span class="num text-[#c7e5ff]">96.4</span>
-          </div>
-        </div>
       </aside>
 
       <!-- 主区域 -->
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#dce5ef] bg-white px-6">
+        <header class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#243649] bg-[#101c30e6] px-6">
           <div class="min-w-0">
-            <div class="flex items-center gap-2 text-[10px] text-[#8796a8]">
+            <div class="flex items-center gap-2 text-[10px] text-[#8e9baa]">
               <span>长三角产业数据库</span>
               <iconify-icon class="text-[11px]" icon="solar:alt-arrow-right-linear"></iconify-icon>
-              <span class="text-[#3d5d7c]">{{ headerCopy.crumb }}</span>
-            </div>
-            <div class="mt-0.5 flex items-center gap-2 text-[11px] text-[#54677b]">
-              <span class="flex items-center gap-1.5">
-                <span class="h-1.5 w-1.5 rounded-full bg-[#2a9d72]"></span>
-                数据已同步
-              </span>
-              <span class="text-[#c1cad5]">|</span>
-              <span>2026-11-12 02:30</span>
-              <span class="rounded-sm border border-[#cfe1f3] bg-[#f4f9ff] px-1.5 text-[10px] text-[#1d67a7]">季度更新</span>
+              <span class="text-[#a6bbcf]">{{ headerCopy.crumb }}</span>
             </div>
           </div>
           <div class="flex shrink-0 items-center gap-2.5">
-            <div class="hidden h-8 w-[190px] items-center gap-2 rounded-md border border-[#d8e2ed] bg-[#f8fafc] px-2.5 xl:flex">
-              <iconify-icon class="text-[15px] text-[#8191a3]" icon="solar:magnifer-linear"></iconify-icon>
+            <div class="hidden h-8 w-[190px] items-center gap-2 rounded-md border border-[#243649] bg-[#142230] px-2.5 xl:flex">
+              <iconify-icon class="text-[15px] text-[#919eac]" icon="solar:magnifer-linear"></iconify-icon>
               <input
-                class="w-full bg-transparent text-[11px] outline-none placeholder:text-[#9eabb9]"
+                class="w-full bg-transparent text-[11px] outline-none placeholder:text-[#8191a1]"
                 type="text"
                 disabled
                 :placeholder="headerCopy.search"
                 :aria-label="`${headerCopy.search}（原型占位，未启用）`"
               >
             </div>
-            <div class="flex h-8 items-center gap-2 rounded-md border border-[#d8e2ed] bg-white px-2.5">
-              <iconify-icon class="text-[17px] text-[#1e6096]" icon="solar:user-circle-bold-duotone"></iconify-icon>
+            <div class="flex h-8 items-center gap-2 rounded-md border border-[#243649] bg-[#101c30e6] px-2.5">
+              <iconify-icon class="text-[17px] text-[#9ebfda]" icon="solar:user-circle-bold-duotone"></iconify-icon>
               <select
-                class="bg-transparent text-[11px] font-medium text-[#2d4358] outline-none"
+                class="bg-transparent text-[11px] font-medium text-[#b8c8d8] outline-none"
                 aria-label="切换角色视图（演示反馈）"
                 data-test="role-switcher"
                 @change="switchRole(($event.target as HTMLSelectElement).value)"
@@ -341,21 +294,12 @@ async function onLogout(): Promise<void> {
                 <option v-for="option in ROLE_OPTIONS" :key="option" :value="option">{{ option }}</option>
               </select>
             </div>
-            <button
-              class="relative grid h-8 w-8 place-items-center rounded-md border border-[#dce4ee] bg-white text-[#526579] hover:bg-[#f5f8fb]"
-              type="button"
-              aria-label="数据更新提醒"
-              @click="onBell"
-            >
-              <iconify-icon class="text-[17px]" icon="solar:bell-line-duotone"></iconify-icon>
-              <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full border border-white bg-[#d84a4a]"></span>
-            </button>
-            <div class="grid h-8 w-8 place-items-center rounded-md bg-[#dbeafe] text-[12px] font-semibold text-[#15548e]" :title="roleLabel">
+            <div class="grid h-8 w-8 place-items-center rounded-md bg-[#112239] text-[12px] font-semibold text-[#a4c1dc]" :title="roleLabel">
               {{ avatarChar }}
             </div>
-            <span class="text-[11px] font-medium text-[#2d4358]">{{ roleLabel }}</span>
+            <span class="text-[11px] font-medium text-[#b8c8d8]">{{ roleLabel }}</span>
             <button
-              class="flex h-8 items-center gap-1.5 rounded-md border border-[#dce4ee] bg-white px-2.5 text-[11px] font-medium text-[#526579] hover:bg-[#f5f8fb]"
+              class="flex h-8 items-center gap-1.5 rounded-md border border-[#243449] bg-[#101c30e6] px-2.5 text-[11px] font-medium text-[#a9b5c2] hover:bg-[#142331]"
               type="button"
               data-test="logout-button"
               @click="onLogout"
@@ -365,12 +309,6 @@ async function onLogout(): Promise<void> {
             </button>
           </div>
         </header>
-
-        <!-- PD-06：Mock/模拟/非生产限制显式标识 -->
-        <p class="demo-banner flex items-center justify-between gap-3" data-test="demo-banner">
-          <span>原型演示模式：页面数据均为演示模拟（Mock），非真实系统集成；导出产物为占位；刷新页面即重置演示数据。</span>
-          <button type="button" class="link-button" data-test="reset-demo" @click="onResetDemo">重置演示数据</button>
-        </p>
 
         <main id="main-content" class="content-scroll flex-1 overflow-y-auto overflow-x-hidden" tabindex="-1">
           <div class="mx-auto w-full max-w-[1560px] px-6 py-5 pb-8">
@@ -388,38 +326,39 @@ async function onLogout(): Promise<void> {
     <!-- 全局操作反馈（原型 showToast） -->
     <div
       v-if="toast.visible.value"
-      class="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-md border border-[#2e5778] bg-[#123a5d] px-4 py-2.5 text-[11px] text-white shadow-xl"
+      class="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-md border border-[#243949] bg-[#2a7dc6] px-4 py-2.5 text-[11px] text-white shadow-xl"
       role="status"
       data-test="toast"
     >
-      <iconify-icon class="text-[15px] text-[#8fe0bd]" icon="solar:check-circle-bold"></iconify-icon>
+      <iconify-icon class="text-[15px] text-[#59c093]" icon="solar:check-circle-bold"></iconify-icon>
       <span>{{ toast.message.value }}</span>
     </div>
   </div>
 </template>
 
 <style>
-/* 视觉布局基准（墨刀原型）+ 语义色基线（PD-09）；.card/.btn 等通用类供未改造视图过渡使用 */
+/* 视觉基线：暗色玻璃拟态（用户裁决 2026-12-12，布局基准墨刀原型）+ 语义色基线（PD-09）；.card/.btn 等通用类供未改造视图过渡使用 */
 :root {
-  --color-text: #1f2a3d;
-  --color-bg: #eef1f6;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-muted: #64748b;
-  --color-primary: #2563eb;
-  --color-primary-dark: #1d4ed8;
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #dc2626;
-  --color-info: #2563eb;
-  --color-navy: #0d2b4e;
-  --color-navy-light: #143963;
-  --color-navy-text: #c6d4e4;
-  --color-navy-muted: #8fa6c0;
-  --color-demo-bg: #fff8e1;
-  --color-demo-border: #b98900;
-  --radius-card: 10px;
-  --shadow-card: 0 1px 3px rgba(16, 42, 80, 0.08), 0 1px 2px rgba(16, 42, 80, 0.04);
+  color-scheme: dark;
+  --color-text: #e8eefc;
+  --color-bg: #0a1120;
+  --color-surface: rgba(16, 28, 48, 0.72);
+  --color-border: rgba(122, 162, 255, 0.16);
+  --color-muted: #93a7c4;
+  --color-primary: #4f8cff;
+  --color-primary-dark: #6aa5ff;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #fb7185;
+  --color-info: #38bdf8;
+  --color-navy: #0b1220;
+  --color-navy-light: #12203a;
+  --color-navy-text: #c9d7ee;
+  --color-navy-muted: #7d92b5;
+  --color-demo-bg: rgba(251, 191, 36, 0.12);
+  --color-demo-border: #d4a017;
+  --radius-card: 14px;
+  --shadow-card: 0 12px 28px rgba(2, 8, 23, 0.45), 0 0 0 1px rgba(122, 162, 255, 0.08);
 }
 
 * {
@@ -434,7 +373,12 @@ body {
   font-size: 14px;
   line-height: 1.6;
   color: var(--color-text);
-  background: var(--color-bg);
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(1100px 520px at 88% -8%, rgba(56, 130, 246, 0.16), transparent 60%),
+    radial-gradient(860px 480px at -8% 112%, rgba(34, 211, 238, 0.10), transparent 55%),
+    linear-gradient(158deg, #0a1120 0%, #0d1626 52%, #0a1322 100%);
+  background-attachment: fixed;
 }
 
 .num {
@@ -478,21 +422,12 @@ body {
   outline-offset: 2px;
 }
 
-.demo-banner {
-  margin: 0;
-  padding: 6px 24px;
-  border-bottom: 1px solid var(--color-demo-border);
-  background: var(--color-demo-bg);
-  color: var(--color-warning);
-  font-size: 12px;
-}
-
 .denied-notice {
   margin: 0 0 16px;
   padding: 10px 14px;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  background: #fef2f2;
+  border: 1px solid rgba(251, 113, 133, 0.35);
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.10);
 }
 
 /* ===== 通用卡片 / 页头 / KPI（供未改造视图过渡使用，改造完成后再清理孤儿类） ===== */
@@ -523,6 +458,8 @@ body {
   background: var(--color-surface);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   padding: 16px 18px;
   margin-bottom: 16px;
 }
@@ -555,6 +492,8 @@ body {
   background: var(--color-surface);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   padding: 16px 18px;
 }
 .kpi-label {
@@ -595,8 +534,9 @@ body {
   cursor: pointer;
 }
 .btn--primary {
-  background: var(--color-primary);
-  color: #fff;
+  background: linear-gradient(135deg, #4f8cff 0%, #22b8f0 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
 }
 .btn--primary:hover {
   background: var(--color-primary-dark);
@@ -622,23 +562,23 @@ body {
   line-height: 1.8;
 }
 .badge--success {
-  background: #dcfce7;
+  background: rgba(52, 211, 153, 0.14);
   color: var(--color-success);
 }
 .badge--warning {
-  background: #fef3c7;
+  background: rgba(251, 191, 36, 0.14);
   color: var(--color-warning);
 }
 .badge--danger {
-  background: #fee2e2;
+  background: rgba(244, 63, 94, 0.14);
   color: var(--color-danger);
 }
 .badge--info {
-  background: #dbeafe;
+  background: rgba(56, 189, 248, 0.14);
   color: var(--color-info);
 }
 .badge--neutral {
-  background: #f1f5f9;
+  background: rgba(147, 167, 196, 0.14);
   color: var(--color-muted);
 }
 
@@ -656,13 +596,13 @@ td {
   vertical-align: top;
 }
 th {
-  background: #f7f9fc;
+  background: rgba(13, 22, 38, 0.55);
   color: var(--color-muted);
   font-size: 12px;
   font-weight: 600;
 }
 tbody tr:hover {
-  background: #f8fafc;
+  background: rgba(28, 44, 74, 0.45);
 }
 
 button,
@@ -686,6 +626,14 @@ button:disabled {
   padding: 4px 0;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* 毛玻璃面板：批量换肤生成的玻璃底色统一加磨砂（暗色玻璃拟态，用户裁决 2026-12-12） */
+[class*="#101c30e6"],
+[class*="#182742e6"],
+[class*="#1b2c48e6"] {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 /* 状态语义色（附文字，不以颜色单独承载语义 —— PD-04） */

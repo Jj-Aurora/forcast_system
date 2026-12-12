@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
 
-@FeignClient(name = "ai-service", contextId = "adjustmentSuggestionAiClient", path = "/internal/ai")
+@FeignClient(name = "ai-service", contextId = "adjustmentSuggestionAiClient", path = "/internal/ai",
+        configuration = AiServiceTimeoutConfig.class)
 public interface AdjustmentSuggestionAiClient {
 
     /** 调用 AI 生成专业调整建议（10~14 条，每条范围/优先级/依据，plan.md#3.4 契约）。 */

@@ -1,9 +1,9 @@
 package com.jLu.mapper;
 
-// Implements: [REQ-22][AC-27][INV-06] tasks.md T132 — 技能知识点只读查询（course_db）
+// Implements: [REQ-22][AC-27][INV-06] tasks.md T132 — 技能知识点查询与写入（course_db）
 // db-design.md#ENTITY-22 skill_knowledge_point、ENTITY-23 knowledge_point_tag_rel（N:M 关联）。
-// 基础维护端点不写实体表（维护→建议→审批链路，plan.md#3.3 附注）；
-// 写入方法仅由审批通过应用正式变更调用（T142，REQ-26/INV-12：审批通过才落实体行）。
+// 保存即生效〔2026-12-11 裁决：课程更新免审批〕：维护服务新建/修改直接调用写入方法落实体行
+//   （INSERT 置 is_new=1，UPDATE 不置；标签关联按 tagIds 整体替换）。
 // 动态 SQL 一律走 MyBatis XML（同包 KnowledgePointMapper.xml）。
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
@@ -15,7 +15,7 @@ import org.apache.ibatis.annotations.Update;
 import java.util.List;
 import java.util.Map;
 
-/** 技能知识点只读查询。 */
+/** 技能知识点查询与写入。 */
 @Mapper
 public interface KnowledgePointMapper {
 
@@ -32,7 +32,7 @@ public interface KnowledgePointMapper {
     List<Map<String, Object>> findTagIdsByKnowledgePointIds(
             @Param("knowledgePointIds") List<Long> knowledgePointIds);
 
-    // ---- T142 审批通过应用正式变更（AC-32/AC-34，db-design.md#ENTITY-22/23） ----
+    // ---- 保存即生效正式写入（AC-27/AC-34，db-design.md#ENTITY-22/23） ----
 
     /** 落技能知识点实体行（AC-34 新增标记 is_new）。 */
     @Insert("INSERT INTO skill_knowledge_point (module_id, skill_point_code, name, ability_goal, is_new)"

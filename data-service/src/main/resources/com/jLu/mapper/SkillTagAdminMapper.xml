@@ -76,4 +76,27 @@
         </foreach>
         ORDER BY id
     </select>
+
+    <!-- 映射追溯（plan.md#3.3 GET /skills/tags/mappings）：原文保留（INV-03），LEFT JOIN 含待映射行（AC-25） -->
+    <select id="findTagMappingTrace" resultType="map">
+        SELECT t.id AS raw_tag_id, t.tag_text AS raw_tag_text,
+               s.tag_name AS standard_tag_name, m.mapped_by
+        FROM raw_skill_tag t
+        LEFT JOIN skill_tag_mapping m ON m.raw_tag_id = t.id
+        LEFT JOIN standard_skill_tag s ON s.id = m.standard_tag_id
+        ORDER BY t.id
+    </select>
+
+    <!-- 新增后再映射（REQ-19，2026-12-08 裁决）：说法一致（忽略大小写与首尾空格）且尚无映射的原始标签 -->
+    <select id="findPendingRawTagIdsByName" resultType="long">
+        SELECT t.id FROM raw_skill_tag t
+        LEFT JOIN skill_tag_mapping m ON m.raw_tag_id = t.id
+        WHERE m.id IS NULL AND LOWER(TRIM(t.tag_text)) = LOWER(TRIM(#{tagName}))
+        ORDER BY t.id
+    </select>
+
+    <insert id="insertTagMapping">
+        INSERT INTO skill_tag_mapping (raw_tag_id, standard_tag_id, mapped_by)
+        VALUES (#{rawTagId}, #{standardTagId}, 'MANUAL')
+    </insert>
 </mapper>

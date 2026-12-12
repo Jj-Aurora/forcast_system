@@ -30,7 +30,9 @@ spring:
 
 # 内部 Feign 调用固定超时（plan.md#1.7 ADR-04 / plan.md#4.1；禁隐式默认）：
 # 每个下游服务显式声明 connectTimeout/readTimeout；超时按失败处理，
-# 非幂等 POST 不自动盲目重试（client/DownstreamNoRetryPolicy），失败显式不降级
+# 非幂等 POST 不自动盲目重试（client/DownstreamNoRetryPolicy），失败显式不降级。
+# ai-service 读取预算覆盖一次 HTTP 内含的结构校验有界重试（≤5 次 × 单次模型 120s，2026-12-12 实测单次约 65s）；
+# 超时值经 client/*TimeoutConfig 绑定 Request.Options 真正生效（OpenFeign 按 contextId 查配置，服务名键不生效）。
 feign:
   client:
     config:
@@ -39,4 +41,4 @@ feign:
         readTimeout: 30000
       ai-service:
         connectTimeout: 5000
-        readTimeout: 120000
+        readTimeout: 600000

@@ -12,7 +12,8 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(name = "data-service", contextId = "standardTagExistenceClient", path = "/internal/skills/tags")
+@FeignClient(name = "data-service", contextId = "standardTagExistenceClient", path = "/internal/skills/tags",
+        configuration = DataServiceTimeoutConfig.class)
 public interface StandardTagExistenceClient {
 
     /** 标准技能标签批量存在性校验：返回存在且启用的 ID 子集。 */

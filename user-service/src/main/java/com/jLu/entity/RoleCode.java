@@ -8,8 +8,8 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * 五类固定角色（不可动态扩展），code=plan.md#3.5 Role 词表逐字：
- * SYSTEM_ADMIN / TEACHER / DATA_ANALYST / PROGRAM_DIRECTOR / AUDITOR。
+ * 六类固定角色（不可动态扩展），code=plan.md#3.5 Role 词表逐字：
+ * SYSTEM_ADMIN / SUPER_ADMIN / TEACHER / DATA_ANALYST / PROGRAM_DIRECTOR / AUDITOR。
  * <p>
  * 固定权限矩阵见 {@link #getPermissions()}（spec.md#用户与角色 职责→权限映射）。
  * 系统管理员不参与业务数据或课程更新审批（INV-16），审计员只读+导出（INV-15）。
@@ -24,6 +24,9 @@ public enum RoleCode {
         PermissionCode.SYS_BACKUP_MANAGE,
         PermissionCode.MODEL_USAGE_VIEW
     )),
+
+    /** 超级管理员：不受角色功能划分限制，全部功能与全校数据（spec.md#用户与角色） */
+    SUPER_ADMIN("超级管理员", EnumSet.allOf(PermissionCode.class)),
 
     /** 教师：查询岗位技能与趋势、维护全校课程体系/课程/模块/技能知识点（经审批生效）、提交课程更新建议 */
     TEACHER("教师", EnumSet.of(

@@ -323,21 +323,37 @@ public class TargetEnterpriseService {
     private static TargetEnterpriseView viewOf(Map<String, Object> row) {
         TargetEnterpriseView view = new TargetEnterpriseView();
         view.setId(String.valueOf(((Number) row.get("id")).longValue()));
-        view.setEnterpriseName((String) row.get("enterprise_name"));
+        view.setEnterpriseName((String) row.get("enterpriseName"));
         view.setSource((String) row.get("source"));
         view.setStatus((String) row.get("status"));
-        view.setCreatedBy(row.get("created_by") == null
-                ? null : String.valueOf(((Number) row.get("created_by")).longValue()));
-        view.setSoftDataIntelCloud(row.get("is_soft_data_intel_cloud") == null
-                ? null : Integer.valueOf(((Number) row.get("is_soft_data_intel_cloud")).intValue()));
+        view.setCreatedBy(row.get("createdBy") == null
+                ? null : String.valueOf(((Number) row.get("createdBy")).longValue()));
+        view.setSoftDataIntelCloud(toInteger(row.get("isSoftDataIntelCloud")));
         view.setVersion(String.valueOf(((Number) row.get("version")).intValue()));
-        view.setCreatedAt(formatTime(row.get("created_at")));
-        view.setUpdatedAt(formatTime(row.get("updated_at")));
+        view.setCreatedAt(formatTime(row.get("createdAt")));
+        view.setUpdatedAt(formatTime(row.get("updatedAt")));
         return view;
     }
 
+    /** tinyint(1) JDBC 驱动可能映射为 Boolean，统一转 Integer（1/0/null）。 */
+    private static Integer toInteger(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Boolean) {
+            return ((Boolean) value) ? 1 : 0;
+        }
+        return ((Number) value).intValue();
+    }
+
     private static String formatTime(Object value) {
-        return value instanceof LocalDateTime ? DATE_TIME.format((LocalDateTime) value) : null;
+        if (value instanceof LocalDateTime) {
+            return DATE_TIME.format((LocalDateTime) value);
+        }
+        if (value instanceof java.sql.Timestamp) {
+            return DATE_TIME.format(((java.sql.Timestamp) value).toLocalDateTime());
+        }
+        return null;
     }
 
     private static String auditDetail(String enterpriseName, String source) {

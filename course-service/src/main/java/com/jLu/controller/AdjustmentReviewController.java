@@ -13,6 +13,8 @@ import com.jLu.exception.ApiErrors;
 //   未登录 401；错误体 {"error":msg}（plan.md#3.6）。
 // Controller 范式：薄控制器委托 Service（ArchUnit：Controller 不得直接访问 Mapper/Client）。
 import com.jLu.dto.SuggestionReviewRequest;
+import com.jLu.exception.BusinessValidationException;
+import com.jLu.exception.RemoteServiceUnavailableException;
 import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
 import com.jLu.service.SuggestionReviewService;
@@ -87,10 +89,10 @@ public class AdjustmentReviewController {
     }
 
     /**
-     * 专业负责人采纳或不采纳（采纳单事务状态生效，版本防覆盖 409）。
+     * 专业负责人采纳或不采纳（2026-12-11 裁决：采纳单事务应用建议项变更写入正式实体即生效，版本防覆盖 409）。
      * <p>
-     * Implements: [AC-31] 作出采纳或不采纳决定；[AC-32][INV-12] 采纳前正式课程不变；
-     * plan.md#2.7 版本号防丢失更新。
+     * Implements: [AC-31] 作出采纳或不采纳决定；[AC-32][INV-12] 采纳前正式课程不变，采纳后变更直接生效；
+     * plan.md#2.7 版本号防丢失更新。建议项非法/目标悬空/载荷不完整 → 400/404/422，整单回滚不生效。
      */
     @PostMapping("/adjustments/suggestions/{id}/review")
     public ResponseEntity<?> review(@PathVariable("id") long id,
@@ -107,15 +109,22 @@ public class AdjustmentReviewController {
             return error(400, e.getMessage());
         } catch (ResourceNotFoundException e) {
             return error(404, e.getMessage());
+        } catch (BusinessValidationException e) {
+            return error(422, e.getMessage());
         } catch (StateConflictException e) {
             return error(409, e.getMessage());
+        } catch (RemoteServiceUnavailableException e) {
+            return error(503, e.getMessage());
         }
     }
 
-    /** 读角色门：未登录 401；SYSTEM_ADMIN→403；TEACHER/PROGRAM_DIRECTOR/AUDITOR 可读（INV-15/16）。 */
+    /** 读角色门：未登录 401；SYSTEM_ADMIN→403；TEACHER/PROGRAM_DIRECTOR/AUDITOR 可读（INV-15/16）；SUPER_ADMIN 豁免角色门。 */
     private ResponseEntity<Map<String, Object>> authorizeRead(Long userId, String userRoles) {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
+        }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
         }
         if (hasRole(userRoles, ROLE_SYSTEM_ADMIN)) {
             return error(403, "越权查看专业调整建议：系统管理员不提供业务能力（AC-04、INV-15/16）");
@@ -127,10 +136,13 @@ public class AdjustmentReviewController {
         return null;
     }
 
-    /** 评审角色门：仅 PROGRAM_DIRECTOR（REQ-25 专业负责人评审）；未登录 401。 */
+    /** 评审角色门：仅 PROGRAM_DIRECTOR（REQ-25 专业负责人评审）；未登录 401；SUPER_ADMIN 豁免角色门。 */
     private ResponseEntity<Map<String, Object>> authorizeReview(Long userId, String userRoles) {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
+        }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
         }
         if (!hasRole(userRoles, ROLE_PROGRAM_DIRECTOR)) {
             return error(403, "越权评审专业调整建议：仅专业负责人可采纳或不采纳（REQ-25、INV-15/16）");

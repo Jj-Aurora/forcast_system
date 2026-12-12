@@ -6,22 +6,23 @@ package com.jLu.controller;
 // spec.md#REQ-22：技能知识点字段为技能点编码、所属模块、知识技能点名称、能力目标、关联技能标签；
 //   名称只使用一个字段，不拆分；技能标签独立维护（INV-06 知识点与标签是不同对象，关联经
 //   knowledge_point_tag_rel N:M，AC-28 视图中标签以独立 ID 列表表达，不与名称混同）。
-// 维护→建议→审批链路（plan.md#3.3 附注、db-design.md#ENTITY-22）：新建/修改仅生成
-//   SKILL_KNOWLEDGE_POINT/INSERT|UPDATE 课程更新建议（PENDING），不写正式实体表（AC-27/INV-12）。
+// 保存即生效〔2026-12-11 裁决：课程更新免审批〕：新建/修改直接写正式实体表与标签关联并即时生效
+//   （AC-27），不再生成课程更新建议（维护→建议→审批链路裁撤）；标签关联按 tagIds 整体替换。
+// 缓存失效时机④（spec.md#术语表-查询结果缓存）：内容写入成功后失效数据服务查询结果缓存，
+//   失效失败只记日志不阻断保存（plan.md#3.4）。
 // 关联标签不存在显式提示（用户裁决 2026-12-04 选项 B，REQ-22/AC-27）：tagIds 经数据服务
 //   POST /internal/skills/tags/existence 校验——不存在或已停用 → 422 点名无效 ID；
 //   标签服务不可用 → 503 显式报错，不静默保存（plan.md#1.5）。
 // 版本=行内容指纹令牌（自裁，ENTITY-22 无 version 列，沿用 T119 先例）；错误体 ApiError 契约体（T406-⑧）。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jLu.client.CacheInvalidateClient;
 import com.jLu.client.StandardTagExistenceClient;
 import com.jLu.dto.KnowledgePointSaveRequest;
 import com.jLu.dto.SkillTagExistenceRequest;
 import com.jLu.dto.SkillTagExistenceResponse;
-import com.jLu.mapper.CourseUpdateSuggestionMapper;
 import com.jLu.mapper.CurriculumMapper;
 import com.jLu.mapper.KnowledgePointMapper;
-import com.jLu.service.CourseUpdateSuggestionService;
 import com.jLu.service.KnowledgePointService;
 import com.jLu.support.MySqlIntegrationTestBase;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
@@ -65,6 +66,7 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
 
     private SqlSession session;
     private StandardTagExistenceClient tagExistenceClient;
+    private CacheInvalidateClient cacheInvalidateClient;
     private KnowledgePointController controller;
 
     @BeforeAll
@@ -77,8 +79,8 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
                 .replace("${MYSQL_SVC_PASSWORD}", "knowledge-point-controller-test-password");
         try (Connection c = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DROP DATABASE IF EXISTS course_db");
-            s.execute(sql);
+            s.execute("DROP DATABASE IF EXISTS " + TEST_SCHEMA);
+            s.execute(sql.replace("course_db", TEST_SCHEMA));
         }
         Configuration configuration = new Configuration(new Environment(
                 "knowledge-point-controller-test", new JdbcTransactionFactory(),
@@ -86,7 +88,6 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         configuration.setMapUnderscoreToCamelCase(true);
         configuration.addMapper(CurriculumMapper.class);
         configuration.addMapper(KnowledgePointMapper.class);
-        configuration.addMapper(CourseUpdateSuggestionMapper.class);
         sqlSessionFactory = new SqlSessionFactoryBuilder().build(configuration);
     }
 
@@ -94,15 +95,13 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         int query = JDBC_URL.indexOf('?');
         String base = query >= 0 ? JDBC_URL.substring(0, query) : JDBC_URL;
         String suffix = query >= 0 ? JDBC_URL.substring(query) : "";
-        return base.substring(0, base.lastIndexOf('/') + 1) + "course_db" + suffix;
+        return base.substring(0, base.lastIndexOf('/') + 1) + TEST_SCHEMA + suffix;
     }
 
     @BeforeEach
     void setup() throws Exception {
         try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DELETE FROM course_update_item");
-            s.execute("DELETE FROM course_update_suggestion");
             s.execute("DELETE FROM knowledge_point_tag_rel");
             s.execute("DELETE FROM skill_knowledge_point");
             s.execute("DELETE FROM course_module");
@@ -117,13 +116,12 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
                     SkillTagExistenceRequest request = invocation.getArgument(0);
                     return existing(request.getTagIds());
                 });
-        CourseUpdateSuggestionService suggestionService =
-                new CourseUpdateSuggestionService(session.getMapper(CourseUpdateSuggestionMapper.class));
+        cacheInvalidateClient = Mockito.mock(CacheInvalidateClient.class);
         controller = new KnowledgePointController(new KnowledgePointService(
                 session.getMapper(KnowledgePointMapper.class),
                 session.getMapper(CurriculumMapper.class),
-                suggestionService,
-                tagExistenceClient));
+                tagExistenceClient,
+                cacheInvalidateClient));
     }
 
     @AfterEach
@@ -184,12 +182,11 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
     // ================= 新建（REQ-22、AC-27） =================
 
     @Test
-    @DisplayName("[REQ-22][AC-27] POST /courses/{id}/knowledge-points=SKILL_KNOWLEDGE_POINT/INSERT 建议（change_payload 含 tagIds），不触碰正式内容")
-    void createKnowledgePoint_shouldCreatePendingSuggestion_withTagIdsInPayload() throws Exception {
+    @DisplayName("[REQ-22][AC-27] POST /courses/{id}/knowledge-points 新建知识点保存即生效，直接落正式表与标签关联")
+    void createKnowledgePoint_shouldSaveFormalKnowledgePointWithTagRels() throws Exception {
         long kpId = insertCourseStructure("SKP-OLD-001", "既有知识点", null);
         long courseId = courseIdOf(kpId);
         long moduleId = moduleIdOf(kpId);
-        Map<String, Long> baseline = tableCountsSnapshot();
 
         ResponseEntity<?> response = controller.create(courseId,
                 kpRequest("SKP-TDD-001", moduleId, "单元测试用例设计", "能设计并执行单元测试用例",
@@ -197,22 +194,29 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
-        assertThat(body.path("status").asText()).isEqualTo("PENDING");
-        List<Map<String, Object>> items = queryRows(
-                "SELECT change_type, target_type, target_id, change_payload FROM course_update_item");
-        assertThat(items).hasSize(1);
-        assertThat(String.valueOf(items.get(0).get("change_type"))).isEqualTo("INSERT");
-        assertThat(String.valueOf(items.get(0).get("target_type"))).isEqualTo("SKILL_KNOWLEDGE_POINT");
-        assertThat(items.get(0).get("target_id")).isNull();
-        JsonNode payload = OBJECT_MAPPER.readTree(String.valueOf(items.get(0).get("change_payload")));
-        assertThat(payload.path("skillPointCode").asText()).isEqualTo("SKP-TDD-001");
-        assertThat(payload.path("name").asText()).isEqualTo("单元测试用例设计");
-        assertThat(payload.path("abilityGoal").asText()).isEqualTo("能设计并执行单元测试用例");
-        List<String> payloadTagIds = new ArrayList<String>();
-        payload.path("tagIds").forEach(node -> payloadTagIds.add(node.asText()));
-        assertThat(payloadTagIds).containsExactly("9001", "9002");
-        // AC-27/INV-12：未触碰已正式生效内容
-        assertFormalContentUnchanged(baseline);
+        // 返回实体视图（保存即生效，无建议回执）
+        assertThat(body.path("id").asText()).isNotEmpty();
+        assertThat(body.path("skillPointCode").asText()).isEqualTo("SKP-TDD-001");
+        assertThat(body.path("name").asText()).isEqualTo("单元测试用例设计");
+        assertThat(body.path("abilityGoal").asText()).isEqualTo("能设计并执行单元测试用例");
+        List<String> bodyTagIds = new ArrayList<String>();
+        body.path("tagIds").forEach(node -> bodyTagIds.add(node.asText()));
+        assertThat(bodyTagIds).containsExactly("9001", "9002");
+        // AC-27：正式表直接落库（AC-34 新增标记 is_new=1）
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT skill_point_code, name, ability_goal, is_new FROM skill_knowledge_point"
+                        + " WHERE skill_point_code = 'SKP-TDD-001'");
+        assertThat(rows).hasSize(1);
+        assertThat(String.valueOf(rows.get(0).get("name"))).isEqualTo("单元测试用例设计");
+        assertThat(flagOf(rows.get(0).get("is_new"))).isTrue();
+        // AC-28/INV-06：标签关联直接落 knowledge_point_tag_rel
+        List<Map<String, Object>> rels = queryRows(
+                "SELECT standard_tag_id FROM knowledge_point_tag_rel ORDER BY standard_tag_id");
+        assertThat(rels).hasSize(2);
+        assertThat(String.valueOf(rels.get(0).get("standard_tag_id"))).isEqualTo("9001");
+        assertThat(String.valueOf(rels.get(1).get("standard_tag_id"))).isEqualTo("9002");
+        // 缓存失效时机④：内容生效 → 失效查询结果缓存
+        Mockito.verify(cacheInvalidateClient).invalidate();
     }
 
     @Test
@@ -290,7 +294,7 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("[REQ-22] POST 技能点编码重复（uk_skp_code）→ 409；重复提交 → 409")
+    @DisplayName("[REQ-22] POST 技能点编码重复（uk_skp_code）→ 409，不产生写入")
     void createKnowledgePoint_duplicateSkillPointCode_shouldReturn409() throws Exception {
         long kpId = insertCourseStructure("SKP-TDD-001", "既有知识点", null);
         long courseId = courseIdOf(kpId);
@@ -301,20 +305,13 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
                 kpRequest("SKP-TDD-001", moduleId, "单元测试用例设计", null, "9001"), 7L, "TEACHER");
         assertThat(formalDuplicate.getStatusCodeValue()).isEqualTo(409);
         assertNoWrites(baseline);
-
-        // 重复提交（同编码已有 PENDING INSERT 建议）→ 409
-        controller.create(courseId,
-                kpRequest("SKP-TDD-002", moduleId, "接口测试设计", null, "9001"), 7L, "TEACHER");
-        ResponseEntity<?> repeated = controller.create(courseId,
-                kpRequest("SKP-TDD-002", moduleId, "接口测试设计", null, "9001"), 7L, "TEACHER");
-        assertThat(repeated.getStatusCodeValue()).isEqualTo(409);
     }
 
     // ================= 修改（REQ-22、AC-27） =================
 
     @Test
-    @DisplayName("[REQ-22][AC-27] PUT /knowledge-points/{id}=SKILL_KNOWLEDGE_POINT/UPDATE 建议（target_id 定位、payload 含 tagIds），不修改正式内容")
-    void updateKnowledgePoint_shouldCreateUpdateSuggestion_withoutTouchingFormalContent() throws Exception {
+    @DisplayName("[REQ-22][AC-27] PUT /knowledge-points/{id} 修改知识点保存即生效，直接改正式表且标签关联整体替换")
+    void updateKnowledgePoint_shouldApplyFormalUpdateWithTagRelReplacement() throws Exception {
         long kpId = insertCourseStructure("SKP-TDD-001", "旧名称", "旧目标");
         insertTagRel(kpId, 9001L);
         long courseId = courseIdOf(kpId);
@@ -324,24 +321,27 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         KnowledgePointSaveRequest request = kpRequest(null, null, "新名称", "新目标", "9005");
         request.setVersion(version);
         ResponseEntity<?> response = controller.update(kpId, request, 7L, "TEACHER");
+        JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
-        List<Map<String, Object>> items = queryRows(
-                "SELECT change_type, target_type, target_id, change_payload FROM course_update_item");
-        assertThat(items).hasSize(1);
-        assertThat(String.valueOf(items.get(0).get("change_type"))).isEqualTo("UPDATE");
-        assertThat(String.valueOf(items.get(0).get("target_type"))).isEqualTo("SKILL_KNOWLEDGE_POINT");
-        assertThat(String.valueOf(items.get(0).get("target_id"))).isEqualTo(String.valueOf(kpId));
-        JsonNode payload = OBJECT_MAPPER.readTree(String.valueOf(items.get(0).get("change_payload")));
-        assertThat(payload.path("name").asText()).isEqualTo("新名称");
-        List<String> payloadTagIds = new ArrayList<String>();
-        payload.path("tagIds").forEach(node -> payloadTagIds.add(node.asText()));
-        assertThat(payloadTagIds).containsExactly("9005");
-        // INV-12：正式知识点内容与关联保持不变
-        List<Map<String, Object>> rows = queryRows("SELECT name, ability_goal FROM skill_knowledge_point");
-        assertThat(String.valueOf(rows.get(0).get("name"))).isEqualTo("旧名称");
-        assertThat(String.valueOf(rows.get(0).get("ability_goal"))).isEqualTo("旧目标");
-        assertThat(queryRows("SELECT standard_tag_id FROM knowledge_point_tag_rel")).hasSize(1);
+        // 返回实体视图（保存即生效）
+        assertThat(body.path("name").asText()).isEqualTo("新名称");
+        assertThat(body.path("abilityGoal").asText()).isEqualTo("新目标");
+        List<String> bodyTagIds = new ArrayList<String>();
+        body.path("tagIds").forEach(node -> bodyTagIds.add(node.asText()));
+        assertThat(bodyTagIds).containsExactly("9005");
+        // AC-27：正式表直接更新（AC-34 既有内容不置 is_new）
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT name, ability_goal, is_new FROM skill_knowledge_point WHERE id = " + kpId);
+        assertThat(String.valueOf(rows.get(0).get("name"))).isEqualTo("新名称");
+        assertThat(String.valueOf(rows.get(0).get("ability_goal"))).isEqualTo("新目标");
+        assertThat(flagOf(rows.get(0).get("is_new"))).isFalse();
+        // AC-28/INV-06：标签关联按 tagIds 整体替换（9001 → 9005）
+        List<Map<String, Object>> rels = queryRows(
+                "SELECT standard_tag_id FROM knowledge_point_tag_rel");
+        assertThat(rels).hasSize(1);
+        assertThat(String.valueOf(rels.get(0).get("standard_tag_id"))).isEqualTo("9005");
+        Mockito.verify(cacheInvalidateClient).invalidate();
     }
 
     @Test
@@ -392,6 +392,21 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         assertNoWrites(baseline);
     }
 
+    @Test
+    @DisplayName("[spec.md#用户与角色 2026-12-08 裁决] SUPER_ADMIN 豁免角色门：维护/查询放行（200），未登录仍 401")
+    void superAdmin_shouldBeExemptedFromRoleGates() {
+        KnowledgePointService mockedService = Mockito.mock(KnowledgePointService.class);
+        KnowledgePointController c = new KnowledgePointController(mockedService);
+        KnowledgePointSaveRequest saveRequest =
+                kpRequest("SKP-TDD-002", 1L, "单元测试用例设计", null, "9001");
+
+        assertThat(c.create(1L, saveRequest, null, "SUPER_ADMIN").getStatusCodeValue())
+                .as("未登录 401 不因 SUPER_ADMIN 豁免").isEqualTo(401);
+        assertThat(c.create(1L, saveRequest, 2L, "SUPER_ADMIN").getStatusCodeValue()).isEqualTo(200);
+        assertThat(c.update(9L, saveRequest, 2L, "SUPER_ADMIN").getStatusCodeValue()).isEqualTo(200);
+        assertThat(c.list(1L, 2L, "SUPER_ADMIN").getStatusCodeValue()).isEqualTo(200);
+    }
+
     // ================= 夹具与断言辅助 =================
 
     private static KnowledgePointSaveRequest kpRequest(String skillPointCode, Long moduleId, String name,
@@ -421,8 +436,7 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
     private Map<String, Long> tableCountsSnapshot() throws Exception {
         Map<String, Long> counts = new LinkedHashMap<String, Long>();
         String[] tables = new String[] {
-                "course_update_suggestion", "course_update_item", "curriculum",
-                "course", "course_module", "skill_knowledge_point", "knowledge_point_tag_rel"
+                "curriculum", "course", "course_module", "skill_knowledge_point", "knowledge_point_tag_rel"
         };
         for (String table : tables) {
             counts.put(table, countTable(table));
@@ -430,24 +444,22 @@ class KnowledgePointControllerTest extends MySqlIntegrationTestBase {
         return counts;
     }
 
-    /** AC-27 负向断言：正式实体表、关联表与建议表均无任何写入（与基线行数一致）。 */
+    /** AC-27 负向断言：正式实体表与关联表无任何写入（与基线行数一致）。 */
     private void assertNoWrites(Map<String, Long> baseline) throws Exception {
         assertThat(tableCountsSnapshot()).isEqualTo(baseline);
-    }
-
-    /** AC-27/INV-12：正式实体表与关联表未被触碰（建议表允许新增）。 */
-    private void assertFormalContentUnchanged(Map<String, Long> baseline) throws Exception {
-        String[] formalTables = new String[] {
-                "curriculum", "course", "course_module", "skill_knowledge_point", "knowledge_point_tag_rel"
-        };
-        for (String table : formalTables) {
-            assertThat(countTable(table)).as("正式表 %s 不得变化", table).isEqualTo(baseline.get(table));
-        }
     }
 
     private long countTable(String table) throws Exception {
         List<Map<String, Object>> rows = queryRows("SELECT COUNT(*) AS cnt FROM " + table);
         return ((Number) rows.get(0).get("cnt")).longValue();
+    }
+
+    /** TINYINT(1) 取值归一（MySQL 驱动可能回 Boolean 或 Number）。 */
+    private static boolean flagOf(Object value) {
+        if (value instanceof Boolean) {
+            return ((Boolean) value).booleanValue();
+        }
+        return value != null && ((Number) value).intValue() == 1;
     }
 
     private List<Map<String, Object>> queryRows(String sql) throws Exception {

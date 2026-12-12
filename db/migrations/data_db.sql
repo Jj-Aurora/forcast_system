@@ -127,6 +127,7 @@ CREATE TABLE import_field_mapping (
                  COMMENT '缓存/完全/字典/AI 语义/人工匹配；NULL=无匹配（用户裁决 2026-11-26）',
     confidence   DECIMAL(5,2) NULL COMMENT 'AI 语义匹配置信度 0~100%',
     status       ENUM('PENDING','CONFIRMED','UNMAPPED') NOT NULL COMMENT '待确认/已确认/未映射',
+    diagnostic   TEXT NULL COMMENT '行级诊断（如系统字段重复映射），显式暴露',
     created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

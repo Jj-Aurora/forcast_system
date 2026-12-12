@@ -98,11 +98,36 @@ public class SkillTagController {
         }
     }
 
+    /** 映射追溯（plan.md#3.3 GET /skills/tags/mappings）：原始标签→标准技能标签映射行（含待映射）。 */
+    @GetMapping("/mappings")
+    public ResponseEntity<?> listMappings(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                          @RequestHeader(value = "X-User-Roles", required = false) String userRoles) {
+        ResponseEntity<?> denied = authorizeBusinessRole(userId, userRoles);
+        if (denied != null) {
+            return denied;
+        }
+        return ResponseEntity.ok(skillTagAdminService.listTagMappings());
+    }
+
+    /** 审计留痕（plan.md#3.3 GET /skills/tags/audit）：标签治理操作审计行（INV-18 合并审计可回查合并单）。 */
+    @GetMapping("/audit")
+    public ResponseEntity<?> listAudit(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                       @RequestHeader(value = "X-User-Roles", required = false) String userRoles) {
+        ResponseEntity<?> denied = authorizeBusinessRole(userId, userRoles);
+        if (denied != null) {
+            return denied;
+        }
+        return ResponseEntity.ok(skillTagAdminService.listTagAuditRecords());
+    }
+
     // ---------- 角色门（AC-03/INV-15/16） ----------
 
     private ResponseEntity<?> authorizeDataAnalyst(Long userId, String userRoles) {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
+        }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
         }
         if (!hasRole(userRoles, ROLE_DATA_ANALYST)) {
             return error(403, "越权维护标准技能标签：仅数据分析员（AC-03/INV-15/16）");
@@ -113,6 +138,9 @@ public class SkillTagController {
     private ResponseEntity<?> authorizeBusinessRole(Long userId, String userRoles) {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
+        }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
         }
         if (hasRole(userRoles, "SYSTEM_ADMIN")) {
             return error(403, "越权访问标准技能标签：系统管理员数据范围为系统配置数据（INV-15/16）");

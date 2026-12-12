@@ -1,16 +1,19 @@
 package com.jLu.service;
 
-// Implements: [REQ-21][AC-27][INV-12] tasks.md T130 — 课程体系/课程/模块维护服务
+// Implements: [REQ-21][AC-27] tasks.md T130 — 课程体系/课程/模块维护服务
 // spec.md#REQ-21（课程体系含专业名称、学年、版本号、备注；课程含名称、编码、目录、学期、学分、学时、
 //   负责人、目标、大纲；课程模块位于课程内，用于分组技能知识点）；
-// spec.md#AC-27（必填不完整不得静默保存为正式内容→422）、INV-12（正式课程变更必须经专业负责人审批后生效）。
-// 维护→建议→审批链路（db-design.md#ENTITY-19 R-I 裁决、plan.md#3.3 附注）：
-//   新建/修改仅生成课程更新建议（PENDING）+变更项，绝不直接写 curriculum/course/course_module 实体表；
-//   唯一键重复/重复提交 → 409（uk_curriculum 三元组、uk_course_code，plan.md#3.6）。
+// spec.md#AC-27（必填不完整不得静默保存为正式内容→422；保存即生效〔2026-12-11 裁决：课程更新免审批〕）。
+// 保存即生效：新建/修改直接写 curriculum/course/course_module 正式实体表并即时生效，
+//   不再生成课程更新建议（维护→建议→审批链路裁撤）；INSERT 置 is_new=1，UPDATE 不置（AC-34）。
+// 唯一键重复 → 409（uk_curriculum 三元组、uk_course_code，plan.md#3.6）。
+// 缓存失效时机④（spec.md#术语表-查询结果缓存）：写入成功后失效数据服务查询结果缓存，
+//   失效失败只记日志不阻断保存（plan.md#3.4）。
 // 版本令牌=行内容指纹（自裁，ENTITY-20 无 version 列，support/VersionFingerprint）。
+import com.jLu.client.CacheInvalidateClient;
 import com.jLu.dto.CourseModuleSaveRequest;
+import com.jLu.dto.CourseModuleView;
 import com.jLu.dto.CourseSaveRequest;
-import com.jLu.dto.CourseUpdateSuggestionView;
 import com.jLu.dto.CourseView;
 import com.jLu.dto.CurriculumSaveRequest;
 import com.jLu.dto.CurriculumView;
@@ -19,6 +22,8 @@ import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
 import com.jLu.mapper.CurriculumMapper;
 import com.jLu.support.VersionFingerprint;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,20 +34,22 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 课程体系/课程/模块维护服务（全校课程，教师维护→建议→审批）。 */
+/** 课程体系/课程/模块维护服务（全校课程，教师维护，保存即生效）。 */
 @Service
 public class CurriculumService {
 
     /** 时间戳序列化（contracts 口径：ISO 8601，yyyy-MM-dd'T'HH:mm:ss）。 */
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
+    private static final Logger log = LoggerFactory.getLogger(CurriculumService.class);
+
     private final CurriculumMapper curriculumMapper;
-    private final CourseUpdateSuggestionService courseUpdateSuggestionService;
+    private final CacheInvalidateClient cacheInvalidateClient;
 
     public CurriculumService(CurriculumMapper curriculumMapper,
-                             CourseUpdateSuggestionService courseUpdateSuggestionService) {
+                             CacheInvalidateClient cacheInvalidateClient) {
         this.curriculumMapper = curriculumMapper;
-        this.courseUpdateSuggestionService = courseUpdateSuggestionService;
+        this.cacheInvalidateClient = cacheInvalidateClient;
     }
 
     /** 已生效课程体系列表（按学年+版本号可选筛选）。 */
@@ -64,31 +71,53 @@ public class CurriculumService {
     }
 
     /**
-     * 新建课程体系（plan.md#3.3 POST /curricula）=CURRICULUM/INSERT 课程更新建议。
+     * 新建课程体系（plan.md#3.3 POST /curricula）保存即生效，直接落 curriculum 正式表。
      *
+     * @param request 课程体系资料（专业名称、学年、版本号、备注）
+     * @param userId  创建人 ID
+     * @return 落库后的课程体系实体视图
      * @throws BusinessValidationException 必填缺失（422，AC-27 不完整内容不得保存）
-     * @throws StateConflictException      唯一组合重复或重复提交（409）
+     * @throws StateConflictException      唯一组合重复（409）
      */
     @Transactional(rollbackFor = Exception.class)
-    public CourseUpdateSuggestionView createCurriculum(CurriculumSaveRequest request, Long userId) {
+    public CurriculumView createCurriculum(CurriculumSaveRequest request, Long userId) {
         if (request == null) {
             throw new BusinessValidationException("课程体系资料不可为 null");
         }
         String majorName = requireText(request.getMajorName(), "majorName", "专业名称");
         String academicYear = requireText(request.getAcademicYear(), "academicYear", "学年");
         String versionNo = requireText(request.getVersionNo(), "versionNo", "版本号");
-        Map<String, Object> key = new LinkedHashMap<String, Object>();
-        key.put("majorName", majorName);
-        key.put("academicYear", academicYear);
-        key.put("versionNo", versionNo);
-        if (curriculumMapper.findCurriculumIdByUnique(majorName, academicYear, versionNo) != null
-                || courseUpdateSuggestionService.hasPendingInsertConflict("CURRICULUM", key)) {
+        if (curriculumMapper.findCurriculumIdByUnique(majorName, academicYear, versionNo) != null) {
             throw new StateConflictException("课程体系已存在（专业名称+学年+版本号唯一）："
                     + majorName + "/" + academicYear + "/" + versionNo);
         }
-        Map<String, Object> payload = new LinkedHashMap<String, Object>(key);
-        payload.put("remark", trimOrNull(request.getRemark()));
-        return courseUpdateSuggestionService.recordChange(userId, "INSERT", "CURRICULUM", null, payload);
+        curriculumMapper.insertCurriculum(majorName, academicYear, versionNo,
+                trimOrNull(request.getRemark()), userId);
+        long id = curriculumMapper.selectLastInsertId();
+        invalidateQueryResultCache("新建课程体系生效（id=" + id + "）");
+        return getCurriculum(id);
+    }
+
+    /**
+     * 删除课程体系（plan.md#3.3 DELETE /curricula/{id}，AC-52）软删除：置 status=DELETED，
+     * 数据保留可追溯（AGENTS.md 禁止物理删除）；仅限体系下无课程；已删除行占用 uk 组合，
+     * 同组合重建显式 409 不静默复活（对齐标准技能标签停用口径）。
+     *
+     * @param id 课程体系 ID
+     * @throws ResourceNotFoundException 课程体系不存在或已删除（404）
+     * @throws StateConflictException      体系下仍有课程（409，显式拒绝不静默删除课程内容）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteCurriculum(Long id) {
+        Map<String, Object> row = curriculumMapper.findCurriculumById(id);
+        if (row == null) {
+            throw new ResourceNotFoundException("课程体系不存在：" + id);
+        }
+        if (!curriculumMapper.listCoursesByCurriculumId(id).isEmpty()) {
+            throw new StateConflictException("课程体系下仍有课程，禁止删除（请先处理课程）：" + id);
+        }
+        curriculumMapper.softDeleteCurriculum(id);
+        invalidateQueryResultCache("删除课程体系生效（id=" + id + "）");
     }
 
     /** 课程体系下的课程列表（GET /curricula/{id}/courses）。 */
@@ -102,26 +131,33 @@ public class CurriculumService {
     }
 
     /**
-     * 新建课程（plan.md#3.3 POST /curricula/{id}/courses）=COURSE/INSERT 课程更新建议。
+     * 新建课程（plan.md#3.3 POST /curricula/{id}/courses）保存即生效，直接落 course 正式表（is_new=1）。
      *
+     * @param curriculumId 所属课程体系 ID
+     * @param request      课程资料
+     * @param userId       创建人 ID
+     * @return 落库后的课程实体视图
      * @throws ResourceNotFoundException   课程体系不存在（404）
      * @throws BusinessValidationException 必填缺失（422）
-     * @throws StateConflictException      课程编码重复或重复提交（409）
+     * @throws StateConflictException      课程编码重复（409）
      */
     @Transactional(rollbackFor = Exception.class)
-    public CourseUpdateSuggestionView createCourse(Long curriculumId, CourseSaveRequest request, Long userId) {
+    public CourseView createCourse(Long curriculumId, CourseSaveRequest request, Long userId) {
         getCurriculum(curriculumId);
         Map<String, Object> payload = coursePayload(request);
-        // 变更内容含所属体系（T142 审批应用需将 payload 回放为实体写入，course.curriculum_id 非空）
-        payload.put("curriculumId", String.valueOf(curriculumId));
         String courseCode = (String) payload.get("courseCode");
-        Map<String, Object> key = new LinkedHashMap<String, Object>();
-        key.put("courseCode", courseCode);
-        if (curriculumMapper.findCourseIdByCode(courseCode) != null
-                || courseUpdateSuggestionService.hasPendingInsertConflict("COURSE", key)) {
+        if (curriculumMapper.findCourseIdByCode(courseCode) != null) {
             throw new StateConflictException("课程编码已存在：" + courseCode);
         }
-        return courseUpdateSuggestionService.recordChange(userId, "INSERT", "COURSE", null, payload);
+        curriculumMapper.insertCourse(curriculumId,
+                (String) payload.get("courseName"), courseCode,
+                (String) payload.get("catalog"), (String) payload.get("semester"),
+                (String) payload.get("credit"), (Integer) payload.get("hours"),
+                longOrNull((String) payload.get("ownerUserId")),
+                (String) payload.get("objective"), (String) payload.get("syllabus"), true);
+        long id = curriculumMapper.selectLastInsertId();
+        invalidateQueryResultCache("新建课程生效（id=" + id + "）");
+        return getCourse(id);
     }
 
     /** 课程详情（GET /courses/{id}）。 */
@@ -134,15 +170,37 @@ public class CurriculumService {
     }
 
     /**
-     * 修改课程（plan.md#3.3 PUT /courses/{id}：课程资料、版本）=COURSE/UPDATE 课程更新建议。
+     * 课程内模块列表（GET /courses/{id}/modules，课程详情「课程模块」区）。
      *
+     * @param courseId 课程 ID
+     * @return 模块视图列表（按落库顺序）
+     * @throws ResourceNotFoundException 课程不存在（404）
+     */
+    public List<CourseModuleView> listModules(Long courseId) {
+        if (curriculumMapper.findCourseById(courseId) == null) {
+            throw new ResourceNotFoundException("课程不存在：" + courseId);
+        }
+        List<CourseModuleView> views = new ArrayList<CourseModuleView>();
+        for (Map<String, Object> row : curriculumMapper.listModulesByCourseId(courseId)) {
+            views.add(courseModuleView(row));
+        }
+        return views;
+    }
+
+    /**
+     * 修改课程（plan.md#3.3 PUT /courses/{id}：课程资料、版本）保存即生效，直接改 course 正式表（不置 is_new）。
+     *
+     * @param id      课程 ID
+     * @param request 课程资料（含版本令牌）
+     * @param userId  修改人 ID
+     * @return 更新后的课程实体视图
      * @throws ResourceNotFoundException   课程不存在（404）
      * @throws IllegalArgumentException   版本缺失（400）
      * @throws BusinessValidationException 必填缺失（422）
      * @throws StateConflictException      版本不匹配或课程编码重复（409）
      */
     @Transactional(rollbackFor = Exception.class)
-    public CourseUpdateSuggestionView updateCourse(Long id, CourseSaveRequest request, Long userId) {
+    public CourseView updateCourse(Long id, CourseSaveRequest request, Long userId) {
         Map<String, Object> row = curriculumMapper.findCourseById(id);
         if (row == null) {
             throw new ResourceNotFoundException("课程不存在：" + id);
@@ -156,23 +214,31 @@ public class CurriculumService {
         Map<String, Object> payload = coursePayload(request);
         String courseCode = (String) payload.get("courseCode");
         Long existing = curriculumMapper.findCourseIdByCode(courseCode);
-        Map<String, Object> key = new LinkedHashMap<String, Object>();
-        key.put("courseCode", courseCode);
-        if ((existing != null && existing.longValue() != id.longValue())
-                || courseUpdateSuggestionService.hasPendingInsertConflict("COURSE", key)) {
+        if (existing != null && existing.longValue() != id.longValue()) {
             throw new StateConflictException("课程编码已存在：" + courseCode);
         }
-        return courseUpdateSuggestionService.recordChange(userId, "UPDATE", "COURSE", id, payload);
+        curriculumMapper.updateCourseFormal(id,
+                (String) payload.get("courseName"), courseCode,
+                (String) payload.get("catalog"), (String) payload.get("semester"),
+                (String) payload.get("credit"), (Integer) payload.get("hours"),
+                longOrNull((String) payload.get("ownerUserId")),
+                (String) payload.get("objective"), (String) payload.get("syllabus"));
+        invalidateQueryResultCache("修改课程生效（id=" + id + "）");
+        return getCourse(id);
     }
 
     /**
-     * 新建课程模块（plan.md#3.3 POST /courses/{id}/modules）=COURSE_MODULE/INSERT 课程更新建议。
+     * 新建课程模块（plan.md#3.3 POST /courses/{id}/modules）保存即生效，直接落 course_module 正式表（is_new=1）。
      *
+     * @param courseId 所属课程 ID
+     * @param request  模块资料（模块名、排序号）
+     * @param userId   创建人 ID
+     * @return 落库后的课程模块实体视图
      * @throws ResourceNotFoundException   课程不存在（404）
      * @throws BusinessValidationException 模块名缺失（422）
      */
     @Transactional(rollbackFor = Exception.class)
-    public CourseUpdateSuggestionView createModule(Long courseId, CourseModuleSaveRequest request, Long userId) {
+    public CourseModuleView createModule(Long courseId, CourseModuleSaveRequest request, Long userId) {
         if (curriculumMapper.findCourseById(courseId) == null) {
             throw new ResourceNotFoundException("课程不存在：" + courseId);
         }
@@ -180,15 +246,23 @@ public class CurriculumService {
             throw new BusinessValidationException("课程模块资料不可为 null");
         }
         String moduleName = requireText(request.getModuleName(), "moduleName", "模块名");
-        Map<String, Object> payload = new LinkedHashMap<String, Object>();
-        // 变更内容含所属课程（T142 审批应用需将 payload 回放为实体写入，course_module.course_id 非空）
-        payload.put("courseId", String.valueOf(courseId));
-        payload.put("moduleName", moduleName);
-        payload.put("sortNo", request.getSortNo());
-        return courseUpdateSuggestionService.recordChange(userId, "INSERT", "COURSE_MODULE", null, payload);
+        curriculumMapper.insertCourseModule(courseId, moduleName, request.getSortNo(), true);
+        long id = curriculumMapper.selectLastInsertId();
+        invalidateQueryResultCache("新建课程模块生效（id=" + id + "）");
+        return courseModuleView(curriculumMapper.findCourseModuleById(id));
     }
 
     // ---------- 校验与派生 ----------
+
+    /** 调用数据服务失效看板/查询结果缓存（plan.md#3.4）；失败只记日志不阻断保存，下次查询回源。 */
+    private void invalidateQueryResultCache(String reason) {
+        try {
+            cacheInvalidateClient.invalidate();
+        } catch (RuntimeException e) {
+            log.warn("查询结果缓存失效调用失败（data-service POST /internal/cache/invalidate，{}），下次查询回源：原因：{}",
+                    reason, e.getMessage(), e);
+        }
+    }
 
     /** 课程变更内容（ENTITY-20 字段；目标与大纲分列不合并）。 */
     private static Map<String, Object> coursePayload(CourseSaveRequest request) {
@@ -233,6 +307,10 @@ public class CurriculumService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    private static Long longOrNull(String value) {
+        return value == null ? null : Long.valueOf(value.trim());
+    }
+
     private static CurriculumView curriculumView(Map<String, Object> row) {
         CurriculumView view = new CurriculumView();
         view.setId(stringId(row.get("id")));
@@ -260,6 +338,18 @@ public class CurriculumService {
         view.setSyllabus((String) row.get("syllabus"));
         view.setIsNew(isFlag(row.get("is_new")));
         view.setVersion(courseVersion(row));
+        view.setCreatedAt(formatTime(row.get("created_at")));
+        view.setUpdatedAt(formatTime(row.get("updated_at")));
+        return view;
+    }
+
+    private static CourseModuleView courseModuleView(Map<String, Object> row) {
+        CourseModuleView view = new CourseModuleView();
+        view.setId(stringId(row.get("id")));
+        view.setCourseId(stringId(row.get("course_id")));
+        view.setModuleName((String) row.get("module_name"));
+        view.setSortNo(row.get("sort_no") == null ? null : ((Number) row.get("sort_no")).intValue());
+        view.setIsNew(isFlag(row.get("is_new")));
         view.setCreatedAt(formatTime(row.get("created_at")));
         view.setUpdatedAt(formatTime(row.get("updated_at")));
         return view;

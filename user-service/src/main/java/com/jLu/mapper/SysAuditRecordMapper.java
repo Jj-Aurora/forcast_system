@@ -31,14 +31,14 @@ public interface SysAuditRecordMapper {
     // Implements: [REQ-29] spec.md#REQ-29（审计员查询授权范围日志）、plan.md#2.6（本地审计分片读取）
 
     /** 按操作者/动作/对象类型/时间筛选本地审计分片（参数为 null 表示该维度不限） */
-    @Select("SELECT id, user_id, username, audit_type, action, target_type, target_id, detail, created_at " +
+    @Select("<script>SELECT id, user_id, username, audit_type, action, target_type, target_id, detail, created_at " +
             "FROM sys_audit_record WHERE 1=1 " +
             "<if test='operator != null'>AND username = #{operator}</if> " +
             "<if test='action != null'>AND action = #{action}</if> " +
             "<if test='targetType != null'>AND target_type = #{targetType}</if> " +
-            "<if test='from != null'>AND created_at >= #{from}</if> " +
-            "<if test='to != null'>AND created_at <= #{to}</if> " +
-            "ORDER BY created_at DESC")
+            "<if test='from != null'>AND created_at &gt;= #{from}</if> " +
+            "<if test='to != null'>AND created_at &lt;= #{to}</if> " +
+            "ORDER BY created_at DESC</script>")
     List<Map<String, Object>> selectFiltered(@Param("operator") String operator,
                                              @Param("action") String action,
                                              @Param("targetType") String targetType,

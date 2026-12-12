@@ -10,6 +10,7 @@ import {
   createCourseModule,
   createCurriculum,
   createKnowledgePoint,
+  deleteCurriculum,
   getCourse,
   listCourses,
   listCurricula,
@@ -68,14 +69,56 @@ function assertSameShape(expected: unknown, actual: unknown, path = '$'): void {
 
 const fetchMock = vi.fn();
 
-/** 课程更新建议受理结果（维护→建议→审批链路，status=PENDING 待审批即未生效语义） */
-const receiptFixture = {
-  suggestionId: '88',
-  suggestionCode: 'CUS-88',
-  status: 'PENDING',
-  changeType: 'INSERT',
-  targetType: 'CURRICULUM',
-  targetId: null as string | null,
+// 保存即生效〔2026-12-11 裁决：课程更新免审批〕：新建/修改返回实体视图（不再返回建议受理回执）
+const curriculumFixture = {
+  id: '88',
+  majorName: '软件工程',
+  academicYear: '2026-2027',
+  versionNo: 'V1',
+  remark: '新增 2026 版',
+  createdAt: '2026-12-11T10:00:00',
+  updatedAt: '2026-12-11T10:00:00',
+};
+
+const courseFixture = {
+  id: '5',
+  curriculumId: '3',
+  courseName: '软件测试',
+  courseCode: 'SE-201',
+  catalog: '专业核心',
+  semester: '2026-2027-1',
+  credit: '3',
+  hours: 48,
+  ownerUserId: '7',
+  objective: '掌握测试设计与执行',
+  syllabus: '单元测试、集成测试、系统测试',
+  isNew: true,
+  version: '0123456789abcdef',
+  createdAt: '2026-12-11T10:00:00',
+  updatedAt: '2026-12-11T10:00:00',
+};
+
+const courseModuleFixture = {
+  id: '9',
+  courseId: '5',
+  moduleName: '测试验证',
+  sortNo: 1,
+  isNew: true,
+  createdAt: '2026-12-11T10:00:00',
+  updatedAt: '2026-12-11T10:00:00',
+};
+
+const knowledgePointFixture = {
+  id: '31',
+  moduleId: '12',
+  skillPointCode: 'SKP-TDD-001',
+  name: '单元测试用例设计',
+  abilityGoal: '能设计并执行单元测试用例',
+  tagIds: ['9001', '9002'],
+  isNew: true,
+  version: '0123456789abcdef',
+  createdAt: '2026-12-11T10:00:00',
+  updatedAt: '2026-12-11T10:00:00',
 };
 
 describe('课程体系/课程/模块维护 [REQ-21] [AC-27]（plan.md#3.3 /curricula、/courses）', () => {
@@ -117,12 +160,12 @@ describe('课程体系/课程/模块维护 [REQ-21] [AC-27]（plan.md#3.3 /curri
     expect(typeof curricula[0].versionNo).toBe('string');
   });
 
-  it('AC-27 新建课程体系=课程更新建议受理（待审批 PENDING，审批前置语义在数据层表达）：POST /api/curricula', async () => {
+  it('AC-27 新建课程体系保存即生效（返回实体视图，2026-12-11 裁决：课程更新免审批）：POST /api/curricula', async () => {
     fetchMock.mockResolvedValue(
-      fakeResponse({ status: 200, jsonBody: { ...receiptFixture, targetType: 'CURRICULUM' } }),
+      fakeResponse({ status: 200, jsonBody: curriculumFixture }),
     );
 
-    const receipt = await createCurriculum({
+    const created = await createCurriculum({
       majorName: '软件工程',
       academicYear: '2026-2027',
       versionNo: 'V1',
@@ -138,14 +181,43 @@ describe('课程体系/课程/模块维护 [REQ-21] [AC-27]（plan.md#3.3 /curri
       versionNo: 'V1',
       remark: '新增 2026 版',
     });
-    // 未生效内容标记：受理结果停留在 PENDING（待审批），正式内容审批后才生效（AC-27/AC-32）
-    expect(receipt.status).toBe('PENDING');
-    expect(typeof receipt.suggestionId).toBe('string');
+    // 保存即生效：返回正式实体视图
+    expect(created.id).toBe('88');
+    expect(created.majorName).toBe('软件工程');
+  });
+
+  it('AC-52 删除课程体系（软删除，2026-12-11 用户裁决）：DELETE /api/curricula/{id}，204 无响应体', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 204 }));
+
+    await expect(deleteCurriculum('88')).resolves.toBeUndefined();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/curricula/88');
+    expect(init.method).toBe('DELETE');
+  });
+
+  it('AC-52 体系下仍有课程删除被拒（409 显式上抛，不静默删除课程内容）：DELETE /api/curricula/{id}', async () => {
+    fetchMock.mockResolvedValue(
+      fakeResponse({
+        status: 409,
+        jsonBody: {
+          code: 'CONFLICT',
+          message: '课程体系下仍有课程，禁止删除（请先处理课程）：88',
+          requestId: 'req-del-1',
+          service: 'course-service',
+        },
+      }),
+    );
+
+    const conflict = await captureError(deleteCurriculum('88'));
+    expect(conflict.status).toBe(409);
+    expect(conflict.category).toBe('CONFLICT');
+    expect(conflict.message).toContain('仍有课程');
   });
 
   it('AC-27 新建课程（名称、编码、目录、学期、学分、学时、负责人、目标、大纲）：POST /api/curricula/{id}/courses', async () => {
     fetchMock.mockResolvedValue(
-      fakeResponse({ status: 200, jsonBody: { ...receiptFixture, targetType: 'COURSE', changeType: 'INSERT' } }),
+      fakeResponse({ status: 200, jsonBody: courseFixture }),
     );
 
     const input = {
@@ -159,21 +231,23 @@ describe('课程体系/课程/模块维护 [REQ-21] [AC-27]（plan.md#3.3 /curri
       objective: '掌握测试设计与执行',
       syllabus: '单元测试、集成测试、系统测试',
     };
-    const receipt = await createCourse('3', input);
+    const created = await createCourse('3', input);
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/curricula/3/courses');
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body as string)).toEqual(input);
-    expect(receipt.status).toBe('PENDING');
+    expect(created.id).toBe('5');
+    expect(created.courseCode).toBe('SE-201');
+    expect(created.isNew).toBe(true);
   });
 
   it('AC-27 修改课程携带版本令牌（String），版本不匹配 409 显式可辨：PUT /api/courses/{id}', async () => {
     fetchMock.mockResolvedValue(
-      fakeResponse({ status: 200, jsonBody: { ...receiptFixture, targetType: 'COURSE', changeType: 'UPDATE', targetId: '5' } }),
+      fakeResponse({ status: 200, jsonBody: { ...courseFixture, isNew: false } }),
     );
 
-    await updateCourse('5', {
+    const updated = await updateCourse('5', {
       courseName: '软件测试',
       courseCode: 'SE-201',
       catalog: '专业核心',
@@ -191,6 +265,9 @@ describe('课程体系/课程/模块维护 [REQ-21] [AC-27]（plan.md#3.3 /curri
     expect(init.method).toBe('PUT');
     // 版本令牌参数（String 内容指纹）随修改提交，防覆盖（plan.md#3.3 409）
     expect(JSON.parse(init.body as string).version).toBe('0123456789abcdef');
+    // 保存即生效：返回更新后的实体视图
+    expect(updated.id).toBe('5');
+    expect(updated.isNew).toBe(false);
 
     fetchMock.mockResolvedValue(fakeResponse({ status: 409, jsonBody: { error: '版本不匹配' } }));
     const conflict = await captureError(
@@ -213,16 +290,17 @@ describe('课程体系/课程/模块维护 [REQ-21] [AC-27]（plan.md#3.3 /curri
 
   it('AC-27 新建课程模块（课程内技能知识点分组）：POST /api/courses/{id}/modules', async () => {
     fetchMock.mockResolvedValue(
-      fakeResponse({ status: 200, jsonBody: { ...receiptFixture, targetType: 'COURSE_MODULE' } }),
+      fakeResponse({ status: 200, jsonBody: courseModuleFixture }),
     );
 
-    const receipt = await createCourseModule('5', { moduleName: '测试验证', sortNo: 1 });
+    const created = await createCourseModule('5', { moduleName: '测试验证', sortNo: 1 });
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/courses/5/modules');
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body as string)).toEqual({ moduleName: '测试验证', sortNo: 1 });
-    expect(receipt.status).toBe('PENDING');
+    expect(created.moduleName).toBe('测试验证');
+    expect(created.isNew).toBe(true);
   });
 
   it('AC-27 课程详情获取（未生效内容标记 isNew + 版本令牌 String）：GET /api/courses/{id}', async () => {
@@ -292,10 +370,10 @@ describe('技能知识点与标签关联 [REQ-22] [AC-27] [AC-28]（plan.md#3.3 
 
   it('AC-27 [REQ-22] 新建技能知识点映射（技能点编码/所属模块/知识技能点名称/能力目标/关联技能标签，名称不拆分）：POST /api/courses/{id}/knowledge-points', async () => {
     fetchMock.mockResolvedValue(
-      fakeResponse({ status: 200, jsonBody: { ...receiptFixture, targetType: 'SKILL_KNOWLEDGE_POINT' } }),
+      fakeResponse({ status: 200, jsonBody: knowledgePointFixture }),
     );
 
-    const receipt = await createKnowledgePoint('12', {
+    const created = await createKnowledgePoint('12', {
       skillPointCode: 'SKP-TDD-001',
       moduleId: '12',
       name: '单元测试用例设计',
@@ -314,15 +392,14 @@ describe('技能知识点与标签关联 [REQ-22] [AC-27] [AC-28]（plan.md#3.3 
       abilityGoal: '能设计并执行单元测试用例',
       tagIds: ['9001', '9002'],
     });
-    expect(receipt.status).toBe('PENDING');
+    // 保存即生效：返回实体视图（tagIds 独立 ID 映射）
+    expect(created.name).toBe('单元测试用例设计');
+    expect(created.tagIds).toEqual(['9001', '9002']);
   });
 
   it('AC-28 知识点修改参数：tagIds 映射与版本令牌参数分离提交（版本不匹配 409 显式可辨）：PUT /api/knowledge-points/{id}', async () => {
     fetchMock.mockResolvedValue(
-      fakeResponse({
-        status: 200,
-        jsonBody: { ...receiptFixture, targetType: 'SKILL_KNOWLEDGE_POINT', changeType: 'UPDATE', targetId: '31' },
-      }),
+      fakeResponse({ status: 200, jsonBody: { ...knowledgePointFixture, isNew: false } }),
     );
 
     await updateKnowledgePoint('31', {

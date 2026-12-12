@@ -135,9 +135,9 @@ describe('打标状态与结果面板 [REQ-07] [REQ-08] [AC-42] [AC-43] [AC-50]�
     const page1 = resultFixture((view) => {
       view.jobs = {
         items: [
-          { rawRecordId: '9001', enterpriseName: '甲公司', jobName: 'Java开发工程师', status: 'VALID', diagnostic: null },
-          { rawRecordId: '9002', enterpriseName: '乙公司', jobName: '前端工程师', status: 'DUPLICATE', diagnostic: null },
-          { rawRecordId: '9003', enterpriseName: '丙公司', jobName: '测试工程师', status: 'DISCARDED', diagnostic: '薪资' },
+          { rawRecordId: '9001', enterpriseName: '甲公司', jobName: 'Java开发工程师', status: 'VALID', diagnostic: null, skills: ['java'] },
+          { rawRecordId: '9002', enterpriseName: '乙公司', jobName: '前端工程师', status: 'DUPLICATE', diagnostic: null, skills: [] },
+          { rawRecordId: '9003', enterpriseName: '丙公司', jobName: '测试工程师', status: 'DISCARDED', diagnostic: '薪资', skills: [] },
         ],
         page: 1,
         size: 3,
@@ -147,8 +147,8 @@ describe('打标状态与结果面板 [REQ-07] [REQ-08] [AC-42] [AC-43] [AC-50]�
     const page2 = resultFixture((view) => {
       view.jobs = {
         items: [
-          { rawRecordId: '9006', enterpriseName: '丁公司', jobName: '算法工程师', status: 'VALID', diagnostic: null },
-          { rawRecordId: '9007', enterpriseName: '戊公司', jobName: '运维工程师', status: 'VALID', diagnostic: null },
+          { rawRecordId: '9006', enterpriseName: '丁公司', jobName: '算法工程师', status: 'VALID', diagnostic: null, skills: [] },
+          { rawRecordId: '9007', enterpriseName: '戊公司', jobName: '运维工程师', status: 'VALID', diagnostic: null, skills: [] },
         ],
         page: 2,
         size: 3,

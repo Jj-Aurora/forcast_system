@@ -43,6 +43,12 @@ public interface MajorAdjustmentSuggestionMapper {
     @Update("UPDATE major_adjustment_suggestion SET suggestion_code = #{suggestionCode} WHERE id = #{id}")
     int updateSuggestionCode(@Param("id") Long id, @Param("suggestionCode") String suggestionCode);
 
+    /** 建议项落库（ENTITY-25，2026-12-12 方案 A：AI 直出变更载荷；targetId 空=新增落 NULL）。 */
+    @Insert("INSERT INTO major_suggestion_item (suggestion_id, target_type, target_id, change_payload)"
+            + " VALUES (#{suggestionId}, #{targetType}, #{targetId}, #{changePayload})")
+    int insertItem(@Param("suggestionId") long suggestionId, @Param("targetType") String targetType,
+                   @Param("targetId") Long targetId, @Param("changePayload") String changePayload);
+
     // ---- T139/T140 查询与评审（REQ-25、AC-31、plan.md#2.7） ----
     // 动态筛选查询走 XML（MajorAdjustmentSuggestionMapper.selectSuggestions/countByStatus）。
 
@@ -57,8 +63,8 @@ public interface MajorAdjustmentSuggestionMapper {
 
     /**
      * 评审落库（乐观锁条件更新，plan.md#2.7）：仅 PENDING_UPDATE 且 version 匹配时
-     * PENDING_UPDATE→EFFECTIVE/NOT_ADOPTED（用户裁决 2026-12-04 选项 A：采纳=专业调整决策生效，
-     * 不写课程四类实体）；version 失配或状态已变更返回 0 行，由调用方显式 409。
+     * PENDING_UPDATE→EFFECTIVE/NOT_ADOPTED（2026-12-11 裁决：采纳=专业调整决策生效，
+     * 且单事务内应用建议项变更写入课程四类实体）；version 失配或状态已变更返回 0 行，由调用方显式 409。
      */
     @Update("UPDATE major_adjustment_suggestion SET status = #{status}, review_comment = #{reviewComment},"
             + " reviewed_by = #{reviewedBy}, reviewed_at = #{reviewedAt}, version = version + 1"
@@ -66,6 +72,11 @@ public interface MajorAdjustmentSuggestionMapper {
     int updateReview(@Param("id") long id, @Param("version") int version, @Param("status") String status,
                      @Param("reviewComment") String reviewComment, @Param("reviewedBy") Long reviewedBy,
                      @Param("reviewedAt") LocalDateTime reviewedAt);
+
+    /** 建议项明细（ENTITY-25）：采纳落库读取变更载荷（2026-12-11 裁决，plan.md#2.3）。 */
+    @Select("SELECT id, target_type, target_id, change_payload FROM major_suggestion_item"
+            + " WHERE suggestion_id = #{suggestionId} ORDER BY id")
+    List<Map<String, Object>> selectItemsBySuggestionId(@Param("suggestionId") long suggestionId);
 
     /** 建议列表（批次/状态/类型动态筛选，REQ-25；动态 SQL 见 XML）。 */
     List<Map<String, Object>> selectSuggestions(@Param("batchId") Long batchId,

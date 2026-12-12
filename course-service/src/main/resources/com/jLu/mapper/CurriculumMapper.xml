@@ -8,8 +8,9 @@
         SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at
         FROM curriculum
         <where>
+            status = 'ACTIVE'
             <if test="academicYear != null and academicYear != ''">
-                academic_year = #{academicYear}
+                AND academic_year = #{academicYear}
             </if>
             <if test="versionNo != null and versionNo != ''">
                 AND version_no = #{versionNo}
@@ -21,7 +22,7 @@
     <select id="findCurriculumById" resultType="map">
         SELECT id, major_name, academic_year, version_no, remark, created_at, updated_at
         FROM curriculum
-        WHERE id = #{id}
+        WHERE id = #{id} AND status = 'ACTIVE'
     </select>
 
     <select id="findCurriculumIdByUnique" resultType="long">
@@ -52,5 +53,12 @@
         SELECT id, course_id, module_name, sort_no, is_new, created_at, updated_at
         FROM course_module
         WHERE id = #{id}
+    </select>
+
+    <select id="listModulesByCourseId" resultType="map">
+        SELECT id, course_id, module_name, sort_no, is_new, created_at, updated_at
+        FROM course_module
+        WHERE course_id = #{courseId}
+        ORDER BY id
     </select>
 </mapper>

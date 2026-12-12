@@ -1,7 +1,7 @@
 package com.jLu.client;
 
 // Implements: [REQ-27][AC-13] tasks.md T104 — plan.md#3.4 课程服务 /internal/course-coverage（调用方=数据服务）
-// plan.md#1.7 ADR-04 内部 REST（OpenFeign + Nacos 服务发现，固定超时见 application.yml feign.client.config.course-service）。
+// plan.md#1.7 ADR-04 内部 REST（OpenFeign + Nacos 服务发现，固定超时见 application.yml feign.client.config.courseCoverageClient）。
 // 失败策略（plan.md#1.5 显式失败）：远程失败由调用方保留服务、请求 ID、超时/响应摘要并显式 503，不以 0 冒充。
 import com.jLu.dto.CourseCoverageRequest;
 import com.jLu.dto.CourseCoverageSnapshot;

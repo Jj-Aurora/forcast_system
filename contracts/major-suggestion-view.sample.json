@@ -25,6 +25,28 @@
   "aiDiagnostic": null,
   "basisSufficient": true,
   "basisInsufficientReason": null,
+  "changeItems": [
+    {
+      "targetType": "COURSE",
+      "targetId": null,
+      "changePayload": {
+        "curriculumId": "27",
+        "courseName": "Agent 应用开发",
+        "courseCode": "AI-402",
+        "catalog": "专业方向课",
+        "credit": "2.0",
+        "hours": 32,
+        "objective": "具备 Agent 应用设计与开发能力"
+      }
+    },
+    {
+      "targetType": "COURSE",
+      "targetId": "4",
+      "changePayload": {
+        "syllabus": "Spring Boot 与微服务基础，含实战项目"
+      }
+    }
+  ],
   "version": 1,
   "reviewComment": null,
   "reviewedBy": null,

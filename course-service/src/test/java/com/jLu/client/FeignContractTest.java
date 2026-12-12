@@ -39,10 +39,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.MDC;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.context.annotation.Bean;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -50,6 +53,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -138,6 +142,62 @@ class FeignContractTest {
             assertThat(timeouts).as("feign.client.config.%s 必须显式配置超时", service).isNotNull();
             assertThat((Integer) timeouts.get("connectTimeout")).as("%s connectTimeout", service).isPositive();
             assertThat((Integer) timeouts.get("readTimeout")).as("%s readTimeout", service).isPositive();
+        }
+    }
+
+    /**
+     * 显式超时必须真正生效：OpenFeign 3.1.x 按 contextId 查找 feign.client.config.*（FeignClientFactoryBean.configureFeign），
+     * 服务名键不匹配 contextId → 落回 Feign 默认 read 60s（隐式默认，违反 ADR-04 固定超时/plan.md#4.2 显式配置）。
+     * 每个客户端须以 configuration 绑定 Request.Options，预算取自 application.yml 服务名键（单一事实来源）。
+     */
+    @Test
+    void feignClients_shouldBindExplicitRequestOptionsFromServiceBudgets() throws Exception {
+        Map<String, Object> root;
+        try (InputStream in = getClass().getResourceAsStream("/application.yml")) {
+            assertThat(in).as("application.yml 必须在类路径上").isNotNull();
+            root = new Yaml().load(in);
+        }
+        Map<String, Object> clientConfig = (Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) root.get("feign"))
+                .get("client")).get("config");
+        Map<String, Class<?>> timeoutConfigByService = new HashMap<String, Class<?>>();
+        timeoutConfigByService.put("data-service", DataServiceTimeoutConfig.class);
+        timeoutConfigByService.put("ai-service", AiServiceTimeoutConfig.class);
+        Map<Class<?>, String> serviceByClient = new HashMap<Class<?>, String>();
+        serviceByClient.put(AdjustmentSnapshotClient.class, "data-service");
+        serviceByClient.put(AdjustmentSuggestionAiClient.class, "ai-service");
+        serviceByClient.put(CacheInvalidateClient.class, "data-service");
+        serviceByClient.put(StandardTagExistenceClient.class, "data-service");
+
+        for (Map.Entry<Class<?>, String> entry : serviceByClient.entrySet()) {
+            Class<?> apiType = entry.getKey();
+            String service = entry.getValue();
+            FeignClient annotation = apiType.getAnnotation(FeignClient.class);
+            assertThat(annotation).as("%s 必须为 @FeignClient 客户端", apiType.getSimpleName()).isNotNull();
+            Class<?>[] configurations = annotation.configuration();
+            assertThat(configurations)
+                    .as("%s 必须绑定 configuration 显式 Request.Options（禁隐式默认 60s）", apiType.getSimpleName())
+                    .containsExactly(timeoutConfigByService.get(service));
+            Map<String, Object> budgets = (Map<String, Object>) clientConfig.get(service);
+            int connectMs = (Integer) budgets.get("connectTimeout");
+            int readMs = (Integer) budgets.get("readTimeout");
+            boolean optionsBeanFound = false;
+            for (Method method : configurations[0].getDeclaredMethods()) {
+                if (method.isAnnotationPresent(Bean.class)
+                        && Request.Options.class.isAssignableFrom(method.getReturnType())) {
+                    optionsBeanFound = true;
+                    Request.Options options = (Request.Options) method.invoke(
+                            configurations[0].newInstance(), connectMs, readMs);
+                    assertThat(options.connectTimeoutMillis())
+                            .as("%s connectTimeout 须取 yml %s 预算", apiType.getSimpleName(), service)
+                            .isEqualTo(connectMs);
+                    assertThat(options.readTimeoutMillis())
+                            .as("%s readTimeout 须取 yml %s 预算", apiType.getSimpleName(), service)
+                            .isEqualTo(readMs);
+                }
+            }
+            assertThat(optionsBeanFound)
+                    .as("%s 的 configuration 必须提供 Request.Options @Bean", configurations[0].getSimpleName())
+                    .isTrue();
         }
     }
 
@@ -234,7 +294,8 @@ class FeignContractTest {
         list.add(new ClientCase("AdjustmentSuggestionAiClient#generate", "ai-service", AdjustmentSuggestionAiClient.class,
                 "POST", "/internal/ai/adjustment-suggestions",
                 "{\"analysisPeriod\":\"2026 Q1-Q2\",\"academicYear\":\"2026-2027\",\"versionNo\":\"V1\","
-                        + "\"recommendedTypes\":[\"专业方向\",\"课程内容\"],\"notes\":\"补充说明\",\"jobs\":[],\"courseSystem\":null}",
+                        + "\"recommendedTypes\":[\"专业方向\",\"课程内容\"],\"notes\":\"补充说明\",\"jobs\":[],"
+                        + "\"courseSystem\":null,\"tagVocabulary\":[]}",
                 loadContract("internal-ai-adjustment-suggestions.sample.json"), "{\"bad\":\"shape\"}",
                 new ClientCall() {
                     @Override

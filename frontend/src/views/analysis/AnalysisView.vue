@@ -1,23 +1,25 @@
-<!-- Implements: [REQ-09] [REQ-15] [REQ-27] [AC-11] [AC-20] [AC-35] 岗位与技能分析页（墨刀原型 analysis.html 主体全量复刻）
-     差异裁决③：「课程匹配」并入本页为第 4 个 Tab（REQ-27/AC-35，功能见 CourseMatchingPanel）；
+<!-- Implements: [REQ-09] [REQ-15] [REQ-27] [AC-11] [AC-20] [AC-35] 岗位与技能分析页（布局沿用墨刀原型 analysis.html 主体，视觉为暗色玻璃拟态（用户裁决 2026-12-12））
+     差异裁决③：「课程匹配」并入本页为 Tab（REQ-27/AC-35，功能见 CourseMatchingPanel）；
      报告编制为独立 Tab（保留既有报告编制核心流程，见 ReportPanel）。
      Tab 初始激活按路由名推导（组件内读 route.name，不改 router）：/analysis/jobs（analysisJobs）→ 原型第 1 个 Tab、
      /analysis/reports（analysisReports）→ 报告编制 Tab、/analysis/course-matching（courseMatching）→ 课程匹配 Tab；
-     用户手动切换 Tab 不改变路由。原型纯演示按钮（导出分析集/导出明细/导出技能清单）以 useToast 反馈原型提示文案。 -->
+     用户手动切换 Tab 不改变路由。原型纯演示按钮（导出分析集/导出明细/导出技能清单）无后端接口，按 2026-12-10 裁决删除。 -->
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useToast } from '../../composables/useToast';
 import CourseMatchingPanel from './CourseMatchingPanel.vue';
 import ReportPanel from './ReportPanel.vue';
+import { getJobDemand, queryAnalysis, type JobDemandItem } from '../../services/analysisClient';
+import { getSkillHotness, type SkillHotnessItem } from '../../services/dashboardClient';
+import type { AnalysisFilter } from '../../types/api';
 
-type TabKey = 'demand' | 'skill' | 'link' | 'course' | 'report';
+type TabKey = 'demand' | 'skill' | 'course' | 'report';
 
-/** Tab 词表：原型 3 个 Tab + 差异裁决③「课程匹配分析」第 4 Tab + 报告编制 Tab */
+/** Tab 词表：需求/技能 2 Tab + 差异裁决③「课程匹配分析」Tab + 报告编制 Tab（原型「技能—岗位关联」为空壳 Tab 无后端接口，按 2026-12-10 裁决删除） */
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'demand', label: '岗位需求结构' },
   { key: 'skill', label: '技能热度趋势' },
-  { key: 'link', label: '技能—岗位关联' },
   { key: 'course', label: '课程匹配分析' },
   { key: 'report', label: '报告编制' },
 ];
@@ -32,7 +34,6 @@ const ROUTE_TABS: Record<string, TabKey> = {
 const props = defineProps<{ initialTab?: TabKey }>();
 
 const route = useRoute();
-const router = useRouter();
 const toast = useToast();
 
 const initialTab: TabKey = props.initialTab ?? ROUTE_TABS[String(route.name)] ?? 'demand';
@@ -41,7 +42,6 @@ const activeTab = ref<TabKey>(initialTab);
 const activated = reactive<Record<TabKey, boolean>>({
   demand: true,
   skill: true,
-  link: true,
   course: initialTab === 'course',
   report: initialTab === 'report',
 });
@@ -54,45 +54,109 @@ function switchTab(tab: TabKey): void {
 /** 原型 switchAnalysis 的按钮类切换（选中/未选中两态） */
 function tabClass(tab: TabKey): string {
   return activeTab.value === tab
-    ? 'relative h-10 border-b-2 border-[#0d5b96] px-4 text-[11px] font-semibold text-[#0d5b96]'
-    : 'relative h-10 border-b-2 border-transparent px-4 text-[11px] text-[#6c7d8e] hover:text-[#234f70]';
+    ? 'relative h-10 border-b-2 border-[#243949] px-4 text-[11px] font-semibold text-[#a4c4dc]'
+    : 'relative h-10 border-b-2 border-transparent px-4 text-[11px] text-[#9faab4] hover:text-[#aac8df]';
 }
 
-// —— 分析范围筛选（原型 applyAnalysisFilters/resetAnalysisFilters：范围文案更新 + 演示反馈）——
+// —— 真实数据状态 ——
+const loading = ref(true);
+const jobDemandTotal = ref(0);
+const jobCategoryCount = ref(0);
+const jobDemandYoY = ref<{ rate?: string | null; available: boolean }>({ available: false });
+const cityDistribution = ref<Array<{ city: string; count: number; percent: string }>>([]);
+const jobNameDistribution = ref<Array<{ key: string; count: number }>>([]);
+const jobDetails = ref<JobDemandItem[]>([]);
+const skillHotnessItems = ref<SkillHotnessItem[]>([]);
+
+/** 加载分析页真实数据（岗位需求 + 城市分布 + 技能热度）；filter=分析范围筛选（AC-11 查询结果符合筛选条件） */
+async function loadAnalysisData(filter?: AnalysisFilter): Promise<void> {
+  loading.value = true;
+  try {
+    const [jobView, cityView, jobNameView, skillView] = await Promise.all([
+      getJobDemand(filter, 1, 20),
+      queryAnalysis({ dimension: 'city', filter }),
+      queryAnalysis({ dimension: 'jobName', filter }),
+      getSkillHotness(filter, 1, 10),
+    ]);
+    jobDemandTotal.value = jobView.totalCount;
+    jobCategoryCount.value = jobNameView.items.length;
+    jobDemandYoY.value = jobView.jobs.length > 0
+      ? { rate: jobView.jobs[0].yearOnYear.rate, available: jobView.jobs[0].yearOnYear.comparisonAvailable }
+      : { available: false };
+    const totalCityCount = cityView.totalCount || 1;
+    cityDistribution.value = cityView.items.slice(0, 6).map((item) => ({
+      city: item.key,
+      count: item.count,
+      percent: ((item.count / totalCityCount) * 100).toFixed(1) + '%',
+    }));
+    jobNameDistribution.value = jobNameView.items.slice(0, 8);
+    jobDetails.value = jobView.jobs.slice(0, 6);
+    skillHotnessItems.value = skillView.items ?? [];
+  } catch (error) {
+    // Fail-Fast：保留错误上下文（如数据范围越权 403），不以通用文案掩盖原因（AGENTS.md#4）
+    const reason = error instanceof Error && error.message ? error.message : '请稍后重试';
+    toast.showToast(`分析数据加载失败：${reason}`);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  void loadAnalysisData(buildScopeFilter());
+});
+
+// —— 分析范围筛选（AC-11 组合条件收窄；2026-12-11 用户裁决：仅城市/周期生效，岗位族暂不参与）——
 const cityFilter = ref('长三角全域');
 const jobFamilyFilter = ref('全部岗位');
 const periodFilter = ref('2026 Q3');
-const SCOPE_SAMPLE = '有效样本 1,246,800 条';
-const scopeText = ref(`长三角全域 · 2026 Q3 · ${SCOPE_SAMPLE}`);
+const scopeText = ref('长三角全域 · 2026 Q3');
+
+/**
+ * 省级选项 → 城市名展开（自裁口径：库内 city 精确匹配，对齐 sys_region_city 长三角城市清单；
+ * 「长三角全域」=不限城市）。无后端城市清单接口，映射随下拉词表固定。
+ */
+const CITY_OPTIONS: Record<string, string[] | undefined> = {
+  长三角全域: undefined,
+  上海市: ['上海'],
+  江苏省: ['南京', '苏州', '无锡', '常州', '南通', '扬州', '镇江', '泰州', '徐州'],
+  浙江省: ['杭州', '宁波', '温州', '嘉兴', '绍兴', '金华', '台州'],
+  安徽省: ['合肥', '芜湖', '蚌埠'],
+};
+
+/**
+ * 周期选项 → 发布时间区间（自裁口径：from 含 to 不含由服务层归一化，[起始日, 结束日+1)）；
+ * 「近 4 个季度」=2025 Q4~2026 Q3（2025-10-01~2026-09-30）。
+ */
+const PERIOD_OPTIONS: Record<string, { from: string; to: string }> = {
+  '2026 Q3': { from: '2026-07-01', to: '2026-09-30' },
+  '2026 Q2': { from: '2026-04-01', to: '2026-06-30' },
+  '2025 Q4': { from: '2025-10-01', to: '2025-12-31' },
+  '近 4 个季度': { from: '2025-10-01', to: '2026-09-30' },
+};
+
+/** 组装分析范围筛选（plan.md#3.5 AnalysisFilter：from/to/cities；岗位族无契约维度不下发） */
+function buildScopeFilter(): AnalysisFilter {
+  const period = PERIOD_OPTIONS[periodFilter.value];
+  return {
+    from: period.from,
+    to: period.to,
+    cities: CITY_OPTIONS[cityFilter.value],
+  };
+}
 
 function applyAnalysisFilters(): void {
-  scopeText.value = `${cityFilter.value} · ${periodFilter.value} · ${SCOPE_SAMPLE}`;
+  scopeText.value = `${cityFilter.value} · ${periodFilter.value}`;
+  void loadAnalysisData(buildScopeFilter());
   toast.showToast(`分析范围已更新：${cityFilter.value} · ${periodFilter.value}`);
 }
 
 function resetAnalysisFilters(): void {
   cityFilter.value = '长三角全域';
+  jobFamilyFilter.value = '全部岗位';
   periodFilter.value = '2026 Q3';
-  scopeText.value = `长三角全域 · 2026 Q3 · ${SCOPE_SAMPLE}`;
+  scopeText.value = '长三角全域 · 2026 Q3';
+  void loadAnalysisData(buildScopeFilter());
   toast.showToast('筛选条件已重置');
-}
-
-// —— 原型纯演示按钮反馈（showToast 提示文案照搬原型）——
-function onExportDataset(): void {
-  toast.showToast('分析数据集导出任务已创建');
-}
-
-function onExportJobs(): void {
-  toast.showToast('已导出岗位需求明细 CSV');
-}
-
-function onExportSkills(): void {
-  toast.showToast('技能热度明细已导出');
-}
-
-// —— 关联洞察转调整建议（原型 adjustments.html 链接 → 应用内路由）——
-function gotoAdjustments(): void {
-  void router.push('/adjustments');
 }
 </script>
 
@@ -101,75 +165,67 @@ function gotoAdjustments(): void {
     <!-- 页头（原型标题区） -->
     <section class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2 text-[10px] text-[#687e92]">
-          <span class="rounded-sm bg-[#eaf3fc] px-2 py-1 font-medium text-[#195d91]">分析工作区</span>
+        <div class="flex items-center gap-2 text-[10px] text-[#9daab7]">
+          <span class="rounded-sm bg-[#172a3d] px-2 py-1 font-medium text-[#a1c2db]">分析工作区</span>
           <span>产业数据 → 岗位洞察 → 专业建设依据</span>
         </div>
-        <h1 class="mt-2.5 text-[25px] font-semibold tracking-tight text-[#112a45]">岗位需求与技能热度分析</h1>
-        <p class="mt-1.5 text-[12px] text-[#6a7d90]">
+        <h1 class="mt-2.5 text-[25px] font-semibold tracking-tight text-[#c1d3e7]">岗位需求与技能热度分析</h1>
+        <p class="mt-1.5 text-[12px] text-[#9eaab5]">
           面向软件和信息技术产业，按岗位结构、技能热度与能力关联逐层下钻，为专业方向与课程调整提供依据。
         </p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="flex h-8 items-center gap-1.5 rounded-md border border-[#cfdbe8] bg-white px-3 text-[11px] font-medium text-[#34516d] hover:bg-[#f7fafc]"
-          @click="onExportDataset"
-        >
-          <iconify-icon class="text-[14px]" icon="solar:export-linear"></iconify-icon>导出分析集
-        </button>
       </div>
     </section>
 
     <!-- 分析范围筛选（原型 applyAnalysisFilters/resetAnalysisFilters） -->
-    <section class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-[#dbe5ef] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,40,70,0.03)]">
-      <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#506477]">
-        <iconify-icon class="text-[15px] text-[#1d659c]" icon="solar:filter-bold-duotone"></iconify-icon>分析范围
+    <section class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-[#243749] bg-[#101c30e6] px-4 py-3 shadow-[0_12px_28px_rgba(2,8,23,0.45)]">
+      <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#aab7c4]">
+        <iconify-icon class="text-[15px] text-[#9cbfd9]" icon="solar:filter-bold-duotone"></iconify-icon>分析范围
       </div>
-      <span class="h-4 w-px bg-[#e3eaf1]"></span>
-      <label class="text-[11px] text-[#7a8a9b]">城市</label>
-      <select v-model="cityFilter" class="h-7 min-w-[100px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none">
+      <span class="h-4 w-px bg-[#1d2a37]"></span>
+      <label class="text-[11px] text-[#97a2ae]">城市</label>
+      <select v-model="cityFilter" data-test="scope-city" class="h-7 min-w-[100px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none">
         <option>长三角全域</option><option>上海市</option><option>江苏省</option><option>浙江省</option><option>安徽省</option>
       </select>
-      <label class="ml-1 text-[11px] text-[#7a8a9b]">岗位族</label>
-      <select v-model="jobFamilyFilter" class="h-7 min-w-[105px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none">
+      <label class="ml-1 text-[11px] text-[#97a2ae]">岗位族</label>
+      <select v-model="jobFamilyFilter" data-test="scope-job-family" disabled title="暂不参与过滤（2026-12-11 用户裁决）" class="h-7 min-w-[105px] cursor-not-allowed rounded border border-[#243849] bg-[#19232e] px-2 text-[11px] text-[#8493a3] outline-none">
         <option>全部岗位</option><option>技术研发</option><option>数据与 AI</option><option>测试运维</option><option>产品设计</option>
       </select>
-      <label class="ml-1 text-[11px] text-[#7a8a9b]">周期</label>
-      <select v-model="periodFilter" class="h-7 min-w-[100px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none">
+      <span class="text-[9px] text-[#8493a3]">暂不参与过滤</span>
+      <label class="ml-1 text-[11px] text-[#97a2ae]">周期</label>
+      <select v-model="periodFilter" data-test="scope-period" class="h-7 min-w-[100px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none">
         <option>2026 Q3</option><option>2026 Q2</option><option>2025 Q4</option><option>近 4 个季度</option>
       </select>
-      <button type="button" class="h-7 rounded bg-[#0f5b95] px-3 text-[11px] font-medium text-white hover:bg-[#0c4a7b]" @click="applyAnalysisFilters">应用</button>
-      <button type="button" class="h-7 rounded border border-[#d8e2ec] bg-white px-3 text-[11px] text-[#64778a] hover:bg-[#f7fafc]" @click="resetAnalysisFilters">重置</button>
-      <span class="ml-auto flex items-center gap-1.5 text-[10px] text-[#55728d]"><span class="h-1.5 w-1.5 rounded-full bg-[#2b7bb4]"></span>{{ scopeText }}</span>
+      <button type="button" data-test="scope-apply" class="h-7 rounded bg-[#427fad] px-3 text-[11px] font-medium text-white hover:bg-[#528dbc]" @click="applyAnalysisFilters">应用</button>
+      <button type="button" data-test="scope-reset" class="h-7 rounded border border-[#243749] bg-[#101c30e6] px-3 text-[11px] text-[#a1adb9] hover:bg-[#132532]" @click="resetAnalysisFilters">重置</button>
+      <span class="ml-auto flex items-center gap-1.5 text-[10px] text-[#9eb0c1]"><span class="h-1.5 w-1.5 rounded-full bg-[#182f3f]"></span>{{ scopeText }}</span>
     </section>
 
-    <!-- 指标卡（原型静态演示数据） -->
+    <!-- 指标卡（真实数据：getJobDemand + queryAnalysis） -->
     <section class="mt-4 grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-      <div class="rounded-md border border-[#dce5ef] bg-white p-4">
-        <div class="flex items-center justify-between"><span class="text-[11px] text-[#677b8f]">岗位需求总量</span><iconify-icon class="text-[18px] text-[#2d78aa]" icon="solar:case-minimalistic-bold-duotone"></iconify-icon></div>
-        <div class="num mt-2 text-[26px] font-semibold text-[#122d49]">128,640<span class="ml-1 text-[10px] font-normal text-[#8191a2]">个</span></div>
-        <div class="mt-1 text-[10px]"><span class="text-[#16815b]">同比 +12.8%</span><span class="ml-2 text-[#8998a7]">较上季度 +3.6%</span></div>
+      <div class="rounded-md border border-[#243649] bg-[#101c30e6] p-4">
+        <div class="flex items-center justify-between"><span class="text-[11px] text-[#9eabb7]">岗位需求总量</span><iconify-icon class="text-[18px] text-[#90bad5]" icon="solar:case-minimalistic-bold-duotone"></iconify-icon></div>
+        <div class="num mt-2 text-[26px] font-semibold text-[#bfd3e7]">{{ loading ? '…' : jobDemandTotal.toLocaleString() }}<span class="ml-1 text-[10px] font-normal text-[#929fac]">个</span></div>
+        <div class="mt-1 text-[10px]"><span v-if="jobDemandYoY.available && jobDemandYoY.rate" class="text-[#a8decb]">同比 {{ jobDemandYoY.rate }}</span><span v-else class="text-[#8f9ca9]">暂无同比</span></div>
       </div>
-      <div class="rounded-md border border-[#dce5ef] bg-white p-4">
-        <div class="flex items-center justify-between"><span class="text-[11px] text-[#677b8f]">重点岗位类别</span><iconify-icon class="text-[18px] text-[#5b6db7]" icon="solar:layers-minimalistic-bold-duotone"></iconify-icon></div>
-        <div class="num mt-2 text-[26px] font-semibold text-[#122d49]">86<span class="ml-1 text-[10px] font-normal text-[#8191a2]">类</span></div>
-        <div class="mt-1 text-[10px]"><span class="text-[#16815b]">新增 7 类</span><span class="ml-2 text-[#8998a7]">AI 相关占 31.4%</span></div>
+      <div class="rounded-md border border-[#243649] bg-[#101c30e6] p-4">
+        <div class="flex items-center justify-between"><span class="text-[11px] text-[#9eabb7]">重点岗位类别</span><iconify-icon class="text-[18px] text-[#8390c4]" icon="solar:layers-minimalistic-bold-duotone"></iconify-icon></div>
+        <div class="num mt-2 text-[26px] font-semibold text-[#bfd3e7]">{{ loading ? '…' : jobCategoryCount }}<span class="ml-1 text-[10px] font-normal text-[#929fac]">类</span></div>
+        <div class="mt-1 text-[10px]"><span class="text-[#8f9ca9]">按岗位名称分组统计</span></div>
       </div>
-      <div class="rounded-md border border-[#dce5ef] bg-white p-4">
-        <div class="flex items-center justify-between"><span class="text-[11px] text-[#677b8f]">平均招聘周期</span><iconify-icon class="text-[18px] text-[#b14f3f]" icon="solar:clock-circle-bold-duotone"></iconify-icon></div>
-        <div class="num mt-2 text-[26px] font-semibold text-[#122d49]">23.6<span class="ml-1 text-[10px] font-normal text-[#8191a2]">天</span></div>
-        <div class="mt-1 text-[10px]"><span class="text-[#b05b3c]">紧缺岗位 +4.2 天</span><span class="ml-2 text-[#8998a7]">整体持平</span></div>
+      <div class="rounded-md border border-[#243649] bg-[#101c30e6] p-4">
+        <div class="flex items-center justify-between"><span class="text-[11px] text-[#9eabb7]">城市覆盖</span><iconify-icon class="text-[18px] text-[#d09389]" icon="solar:map-point-bold-duotone"></iconify-icon></div>
+        <div class="num mt-2 text-[26px] font-semibold text-[#bfd3e7]">{{ loading ? '…' : cityDistribution.length }}<span class="ml-1 text-[10px] font-normal text-[#929fac]">城</span></div>
+        <div class="mt-1 text-[10px]"><span class="text-[#8f9ca9]">TOP {{ cityDistribution.length }} 需求城市</span></div>
       </div>
-      <div class="rounded-md border border-[#dce5ef] bg-white p-4">
-        <div class="flex items-center justify-between"><span class="text-[11px] text-[#677b8f]">人才供需比</span><iconify-icon class="text-[18px] text-[#218376]" icon="solar:users-group-rounded-bold-duotone"></iconify-icon></div>
-        <div class="num mt-2 text-[26px] font-semibold text-[#122d49]">1 : 2.4</div>
-        <div class="mt-1 text-[10px]"><span class="text-[#b05b3c]">供给缺口扩大</span><span class="ml-2 text-[#8998a7]">AI 岗位达 1 : 3.1</span></div>
+      <div class="rounded-md border border-[#243649] bg-[#101c30e6] p-4">
+        <div class="flex items-center justify-between"><span class="text-[11px] text-[#9eabb7]">技能标签热度</span><iconify-icon class="text-[18px] text-[#a4dcd5]" icon="solar:users-group-rounded-bold-duotone"></iconify-icon></div>
+        <div class="num mt-2 text-[26px] font-semibold text-[#bfd3e7]">{{ loading ? '…' : skillHotnessItems.length }}<span class="ml-1 text-[10px] font-normal text-[#929fac]">项</span></div>
+        <div class="mt-1 text-[10px]"><span class="text-[#8f9ca9]">技能热度排行 TOP {{ skillHotnessItems.length }}</span></div>
       </div>
     </section>
 
-    <!-- Tab 条（原型 switchAnalysis；第 4 Tab 课程匹配分析、第 5 Tab 报告编制） -->
-    <div class="mt-4 border-b border-[#d8e2ec]">
+    <!-- Tab 条（原型 switchAnalysis；课程匹配分析、报告编制 Tab） -->
+    <div class="mt-4 border-b border-[#243749]">
       <div class="flex items-center gap-0" role="tablist" aria-label="岗位与技能分析视图">
         <button
           v-for="tab in TABS"
@@ -183,74 +239,75 @@ function gotoAdjustments(): void {
         >
           {{ tab.label }}
         </button>
-        <span class="ml-3 hidden items-center gap-1 text-[9px] text-[#99a7b5] sm:flex"><iconify-icon class="text-[12px]" icon="solar:refresh-line-duotone"></iconify-icon>自动分析于 02:31 完成</span>
       </div>
     </div>
 
     <!-- 岗位需求结构 -->
     <section v-show="activeTab === 'demand'" class="mt-4">
       <div class="grid grid-cols-12 gap-4">
-        <article class="col-span-12 rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)] xl:col-span-8">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf2f7] px-4 py-3.5">
-            <div><h3 class="text-[13px] font-semibold text-[#17344f]">岗位需求规模与薪酬走势</h3><p class="mt-0.5 text-[10px] text-[#8b9aa9]">季度有效职位数（柱）与平均月薪（折线），2025 Q1 — 2026 Q3</p></div>
-            <div class="flex items-center gap-3 text-[10px] text-[#6b7e91]"><span class="flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#bdd7e9]"></span>岗位需求</span><span class="flex items-center gap-1"><span class="h-0.5 w-3 bg-[#1d8574]"></span>平均月薪</span></div>
+        <article class="col-span-12 rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)] xl:col-span-8">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#243749] px-4 py-3.5">
+            <div><h3 class="text-[13px] font-semibold text-[#bbd1e5]">岗位需求分布</h3><p class="mt-0.5 text-[10px] text-[#8d9ba8]">按岗位名称分组的需求数量，来自数据库真实统计</p></div>
           </div>
-          <div class="px-4 pb-2 pt-3">
-            <svg aria-label="2025Q1至2026Q3岗位需求与平均月薪走势" class="h-[250px] w-full" role="img" viewBox="0 0 800 250">
-              <g stroke="#e8eef4"><line x1="60" x2="774" y1="26" y2="26"></line><line x1="60" x2="774" y1="74" y2="74"></line><line x1="60" x2="774" y1="122" y2="122"></line><line x1="60" x2="774" y1="170" y2="170"></line><line x1="60" x2="774" y1="218" y2="218"></line></g>
-              <g fill="#8999a9" font-size="9" text-anchor="end"><text x="50" y="29">160k</text><text x="50" y="77">120k</text><text x="50" y="125">80k</text><text x="50" y="173">40k</text><text x="50" y="221">0</text></g>
-              <g fill="#8999a9" font-size="9" text-anchor="start"><text x="782" y="29">26k</text><text x="782" y="77">22k</text><text x="782" y="125">18k</text><text x="782" y="173">14k</text><text x="782" y="221">10k</text></g>
-              <g fill="#7890a5" font-size="9" text-anchor="middle">
-                <text x="110" y="239">25Q1</text><text x="212" y="239">25Q2</text><text x="314" y="239">25Q3</text><text x="416" y="239">25Q4</text><text x="518" y="239">26Q1</text><text x="620" y="239">26Q2</text><text x="722" y="239">26Q3</text>
-              </g>
-              <g fill="#c8dce9">
-                <rect height="110" rx="2" width="48" x="86" y="108"></rect><rect height="118" rx="2" width="48" x="188" y="100"></rect><rect height="126" rx="2" width="48" x="290" y="92"></rect><rect height="136" rx="2" width="48" x="392" y="82"></rect><rect height="149" rx="2" width="48" x="494" y="69"></rect><rect height="161" rx="2" width="48" x="596" y="57"></rect>
-              </g>
-              <rect fill="#2f7dab" height="171" rx="2" width="48" x="698" y="47"></rect>
-              <g fill="#58758c" font-size="8.5" text-anchor="middle"><text x="110" y="101">80.6k</text><text x="212" y="93">86.2k</text><text x="314" y="85">91.8k</text><text x="416" y="75">98.4k</text><text x="518" y="62">107.2k</text><text x="620" y="50">115.8k</text></g>
-              <text fill="#1d6290" font-size="9" font-weight="600" text-anchor="middle" x="722" y="40">128.6k</text>
-              <path d="M110 184 L212 178 L314 172 L416 162 L518 156 L620 147 L722 136" fill="none" stroke="#1d8574" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              <g fill="#ffffff" stroke="#1d8574" stroke-width="1.8"><circle cx="110" cy="184" r="3"></circle><circle cx="212" cy="178" r="3"></circle><circle cx="314" cy="172" r="3"></circle><circle cx="416" cy="162" r="3"></circle><circle cx="518" cy="156" r="3"></circle><circle cx="620" cy="147" r="3"></circle><circle cx="722" cy="136" r="3"></circle></g>
-              <g fill="#1e7d6c" font-size="8.5" text-anchor="middle"><text x="110" y="197">15.2k</text><text x="212" y="191">15.8k</text><text x="314" y="185">16.1k</text><text x="416" y="175">16.9k</text><text x="518" y="169">17.4k</text><text x="620" y="160">18.2k</text><text x="722" y="149">19.4k</text></g>
-            </svg>
+          <div class="px-4 pb-3 pt-4">
+            <template v-if="jobNameDistribution.length > 0">
+              <div class="space-y-2.5">
+                <div v-for="(item, idx) in jobNameDistribution" :key="item.key" class="flex items-center gap-3">
+                  <div class="w-[140px] shrink-0 truncate text-right text-[10px] text-[#acbdcc]">{{ item.key }}</div>
+                  <div class="flex-1">
+                    <div class="h-5 overflow-hidden rounded-sm bg-[#1d2c38]">
+                      <div
+                        class="flex h-full items-center rounded-sm px-2 text-[9px] font-medium text-white transition-all"
+                        :class="idx === 0 ? 'bg-[#417fae]' : idx === 1 ? 'bg-[#2a86c6]' : idx === 2 ? 'bg-[#3c83b4]' : idx === 3 ? 'bg-[#2a8ac6]' : idx === 4 ? 'bg-[#427fae]' : 'bg-[#4780a9]'"
+                        :style="{ width: jobNameDistribution[0] ? Math.max(8, item.count / jobNameDistribution[0].count * 100) + '%' : '8%' }"
+                      >{{ item.count }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <p v-else-if="loading" class="py-8 text-center text-[11px] text-[#8f9ca9]">加载中…</p>
+            <p v-else class="py-8 text-center text-[11px] text-[#8f9ca9]">暂无岗位需求数据</p>
           </div>
-          <div class="mx-4 mb-3 grid grid-cols-3 divide-x divide-[#e7edf4] rounded bg-[#f8fafc] py-2.5">
-            <div class="px-3"><div class="text-[9px] text-[#8493a3]">2026 Q3 需求</div><div class="num mt-1 text-[14px] font-semibold text-[#173650]">128,640</div></div>
-            <div class="px-3"><div class="text-[9px] text-[#8493a3]">平均月薪</div><div class="num mt-1 text-[14px] font-semibold text-[#173650]">¥19,420</div></div>
-            <div class="px-3"><div class="text-[9px] text-[#8493a3]">同比增速</div><div class="num mt-1 text-[14px] font-semibold text-[#17805b]">+12.8%</div></div>
+          <div class="mx-4 mb-3 grid grid-cols-3 divide-x divide-[#243549] rounded bg-[#142230] py-2.5">
+            <div class="px-3"><div class="text-[9px] text-[#919dab]">当前需求总量</div><div class="num mt-1 text-[14px] font-semibold text-[#bbd2e5]">{{ loading ? '…' : jobDemandTotal.toLocaleString() }}</div></div>
+            <div class="px-3"><div class="text-[9px] text-[#919dab]">岗位类别数</div><div class="num mt-1 text-[14px] font-semibold text-[#bbd2e5]">{{ loading ? '…' : jobCategoryCount }}</div></div>
+            <div class="px-3"><div class="text-[9px] text-[#919dab]">同比</div><div class="num mt-1 text-[14px] font-semibold text-[#a8decb]">{{ loading ? '…' : (jobDemandYoY.rate ?? '暂无') }}</div></div>
           </div>
         </article>
-        <article class="col-span-12 rounded-md border border-[#dbe5ef] bg-white p-4 shadow-[0_1px_2px_rgba(15,40,70,0.03)] xl:col-span-4">
-          <div class="flex items-center justify-between"><div><h3 class="text-[13px] font-semibold text-[#17344f]">城市需求分布</h3><p class="mt-0.5 text-[10px] text-[#8b9aa9]">按有效职位数占比</p></div><span class="rounded-sm border border-[#dbe7f2] bg-[#f8fbfe] px-2 py-1 text-[9px] text-[#5f7b92]">TOP 6</span></div>
+        <article class="col-span-12 rounded-md border border-[#243749] bg-[#101c30e6] p-4 shadow-[0_12px_28px_rgba(2,8,23,0.45)] xl:col-span-4">
+          <div class="flex items-center justify-between"><div><h3 class="text-[13px] font-semibold text-[#bbd1e5]">城市需求分布</h3><p class="mt-0.5 text-[10px] text-[#8d9ba8]">按有效职位数占比</p></div><span class="rounded-sm border border-[#243749] bg-[#0f2235] px-2 py-1 text-[9px] text-[#9cadbc]">TOP 6</span></div>
           <div class="mt-4 space-y-3">
-            <div><div class="flex items-center justify-between text-[10px]"><span class="text-[#425b71]">上海</span><span class="num text-[#607588]">46,820 · 36.4%</span></div><div class="mt-1.5 h-2 overflow-hidden rounded-sm bg-[#eef3f7]"><div class="h-full w-[100%] rounded-sm bg-[#155d94]"></div></div></div>
-            <div><div class="flex items-center justify-between text-[10px]"><span class="text-[#425b71]">杭州</span><span class="num text-[#607588]">31,540 · 24.5%</span></div><div class="mt-1.5 h-2 overflow-hidden rounded-sm bg-[#eef3f7]"><div class="h-full w-[67%] rounded-sm bg-[#2b75a9]"></div></div></div>
-            <div><div class="flex items-center justify-between text-[10px]"><span class="text-[#425b71]">苏州</span><span class="num text-[#607588]">24,780 · 19.3%</span></div><div class="mt-1.5 h-2 overflow-hidden rounded-sm bg-[#eef3f7]"><div class="h-full w-[53%] rounded-sm bg-[#4689b6]"></div></div></div>
-            <div class="rounded-sm bg-[#f2f8fe] px-1 py-1"><div class="flex items-center justify-between text-[10px]"><span class="font-medium text-[#165783]">南京 <span class="rounded-sm bg-[#dceefc] px-1 text-[8px] font-normal">本地</span></span><span class="num font-semibold text-[#165783]">21,360 · 16.6%</span></div><div class="mt-1.5 h-2 overflow-hidden rounded-sm bg-[#dceaf4]"><div class="h-full w-[46%] rounded-sm bg-[#2382bd]"></div></div></div>
-            <div><div class="flex items-center justify-between text-[10px]"><span class="text-[#425b71]">宁波</span><span class="num text-[#607588]">12,460 · 9.7%</span></div><div class="mt-1.5 h-2 overflow-hidden rounded-sm bg-[#eef3f7]"><div class="h-full w-[27%] rounded-sm bg-[#6e9ec2]"></div></div></div>
-            <div><div class="flex items-center justify-between text-[10px]"><span class="text-[#425b71]">合肥</span><span class="num text-[#607588]">9,840 · 7.6%</span></div><div class="mt-1.5 h-2 overflow-hidden rounded-sm bg-[#eef3f7]"><div class="h-full w-[21%] rounded-sm bg-[#8aafc9]"></div></div></div>
-          </div>
-          <div class="mt-4 grid grid-cols-2 gap-2 border-t border-[#edf2f6] pt-3">
-            <div><div class="text-[9px] text-[#8998a7]">最高薪酬城市</div><div class="mt-1 text-[11px] font-medium text-[#324d64]">上海 · ¥21,860</div></div>
-            <div><div class="text-[9px] text-[#8998a7]">最高增速城市</div><div class="mt-1 text-[11px] font-medium text-[#324d64]">合肥 · +18.2%</div></div>
+            <template v-if="cityDistribution.length > 0">
+              <div v-for="(item, idx) in cityDistribution" :key="item.city">
+                <div class="flex items-center justify-between text-[10px]"><span class="text-[#acbdcc]">{{ item.city }}</span><span class="num text-[#a2afbb]">{{ item.count.toLocaleString() }} · {{ item.percent }}</span></div>
+                <div class="mt-1.5 h-2 overflow-hidden rounded-sm bg-[#1d2c38]"><div class="h-full rounded-sm" :class="idx === 0 ? 'bg-[#182e3f]' : idx === 1 ? 'bg-[#132e41]' : idx === 2 ? 'bg-[#152e3f]' : idx === 3 ? 'bg-[#132f41]' : idx === 4 ? 'bg-[#172d3d]' : 'bg-[#192e3d]'" :style="{ width: cityDistribution[0] ? (item.count / cityDistribution[0].count * 100) + '%' : '0%' }"></div></div>
+              </div>
+            </template>
+            <p v-else-if="loading" class="text-[10px] text-[#8f9ca9]">加载中…</p>
+            <p v-else class="text-[10px] text-[#8f9ca9]">暂无城市数据</p>
           </div>
         </article>
       </div>
-      <article class="mt-4 overflow-hidden rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)]">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2f7] px-4 py-3.5">
-          <div><h3 class="text-[13px] font-semibold text-[#17344f]">岗位需求明细</h3><p class="mt-0.5 text-[10px] text-[#8b9aa9]">按需求量排序 · 支持岗位与技能双向下钻</p></div>
-          <div class="flex items-center gap-2"><span class="flex items-center gap-1 text-[9px] text-[#7d8e9e]"><span class="h-1.5 w-1.5 rounded-full bg-[#c35a3e]"></span>紧缺指数 ≥ 80</span><button type="button" class="rounded border border-[#d6e2ec] px-2 py-1 text-[10px] text-[#315c7f] hover:bg-[#f7fafc]" @click="onExportJobs">导出明细</button></div>
+      <article class="mt-4 overflow-hidden rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#243749] px-4 py-3.5">
+          <div><h3 class="text-[13px] font-semibold text-[#bbd1e5]">岗位需求明细</h3><p class="mt-0.5 text-[10px] text-[#8d9ba8]">按需求量排序 · 支持岗位与技能双向下钻</p></div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full min-w-[920px] border-collapse text-left">
-            <thead class="bg-[#f7f9fb] text-[10px] text-[#718396]"><tr><th class="px-4 py-2.5 font-medium">岗位名称</th><th class="px-3 py-2.5 text-right font-medium">需求量</th><th class="px-3 py-2.5 text-right font-medium">同比</th><th class="px-3 py-2.5 text-right font-medium">平均月薪</th><th class="px-3 py-2.5 font-medium">核心技能</th><th class="px-3 py-2.5 font-medium">紧缺指数</th><th class="px-4 py-2.5 font-medium">需求判断</th></tr></thead>
-            <tbody class="divide-y divide-[#edf2f6] text-[10.5px] text-[#43586c]">
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="font-medium text-[#253f56]">AI 应用开发工程师</div><div class="mt-0.5 text-[9px] text-[#97a4b1]">技术研发 · 数据与 AI</div></td><td class="num px-3 py-2.5 text-right font-semibold text-[#1d3b55]">18,420</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+24.6%</td><td class="num px-3 py-2.5 text-right">¥23,680</td><td class="px-3 py-2.5"><div class="flex flex-wrap gap-1"><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">Python</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">大模型</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">RAG</span></div></td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[92%] rounded-full bg-[#c45738]"></div></div><span class="num text-[9px]">92</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#f0c8bf] bg-[#fff4f1] px-2 py-0.5 text-[9px] text-[#ab4d35]">持续紧缺</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="font-medium text-[#253f56]">云原生开发工程师</div><div class="mt-0.5 text-[9px] text-[#97a4b1]">技术研发 · 基础架构</div></td><td class="num px-3 py-2.5 text-right font-semibold text-[#1d3b55]">15,780</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+13.8%</td><td class="num px-3 py-2.5 text-right">¥21,460</td><td class="px-3 py-2.5"><div class="flex flex-wrap gap-1"><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">K8s</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">Go</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">微服务</span></div></td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[86%] rounded-full bg-[#c97a41]"></div></div><span class="num text-[9px]">86</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#f0c8bf] bg-[#fff4f1] px-2 py-0.5 text-[9px] text-[#ab4d35]">持续紧缺</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="font-medium text-[#253f56]">数据治理工程师</div><div class="mt-0.5 text-[9px] text-[#97a4b1]">数据工程 · 数据管理</div></td><td class="num px-3 py-2.5 text-right font-semibold text-[#1d3b55]">11,260</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+11.4%</td><td class="num px-3 py-2.5 text-right">¥18,920</td><td class="px-3 py-2.5"><div class="flex flex-wrap gap-1"><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">SQL</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">数据标准</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">血缘</span></div></td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[81%] rounded-full bg-[#b98b48]"></div></div><span class="num text-[9px]">81</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#f0ddb8] bg-[#fff9ed] px-2 py-0.5 text-[9px] text-[#96661e]">重点关注</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="font-medium text-[#253f56]">软件测试开发工程师</div><div class="mt-0.5 text-[9px] text-[#97a4b1]">测试运维 · 质量保障</div></td><td class="num px-3 py-2.5 text-right font-semibold text-[#1d3b55]">10,940</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+5.2%</td><td class="num px-3 py-2.5 text-right">¥16,340</td><td class="px-3 py-2.5"><div class="flex flex-wrap gap-1"><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">自动化</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">性能</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">安全</span></div></td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[68%] rounded-full bg-[#4c92b5]"></div></div><span class="num text-[9px]">68</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#d3e2ed] bg-[#f6fafc] px-2 py-0.5 text-[9px] text-[#4d7087]">总体平稳</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="font-medium text-[#253f56]">前端体验工程师</div><div class="mt-0.5 text-[9px] text-[#97a4b1]">技术研发 · 终端开发</div></td><td class="num px-3 py-2.5 text-right font-semibold text-[#1d3b55]">9,860</td><td class="num px-3 py-2.5 text-right text-[#a5683f]">-1.8%</td><td class="num px-3 py-2.5 text-right">¥17,820</td><td class="px-3 py-2.5"><div class="flex flex-wrap gap-1"><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">TypeScript</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">跨端</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">可视化</span></div></td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[54%] rounded-full bg-[#5b93af]"></div></div><span class="num text-[9px]">54</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#d3e2ed] bg-[#f6fafc] px-2 py-0.5 text-[9px] text-[#4d7087]">结构优化</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="font-medium text-[#253f56]">智能体应用工程师</div><div class="mt-0.5 text-[9px] text-[#97a4b1]">数据与 AI · 新兴岗位</div></td><td class="num px-3 py-2.5 text-right font-semibold text-[#1d3b55]">7,460</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+38.2%</td><td class="num px-3 py-2.5 text-right">¥25,140</td><td class="px-3 py-2.5"><div class="flex flex-wrap gap-1"><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">Agent</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">工具调用</span><span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[9px] text-[#34668a]">评测</span></div></td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[89%] rounded-full bg-[#bf5e3d]"></div></div><span class="num text-[9px]">89</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#f0c8bf] bg-[#fff4f1] px-2 py-0.5 text-[9px] text-[#ab4d35]">快速上升</span></td></tr>
+          <table class="w-full min-w-[720px] border-collapse text-left">
+            <thead class="bg-[#1d2a37] text-[10px] text-[#9aa6b2]"><tr><th class="px-4 py-2.5 font-medium">岗位名称</th><th class="px-3 py-2.5 text-right font-medium">需求量</th><th class="px-3 py-2.5 text-right font-medium">同比</th><th class="px-3 py-2.5 text-right font-medium">累计需求</th><th class="px-3 py-2.5 font-medium">最近数据</th></tr></thead>
+            <tbody class="divide-y divide-[#243949] text-[10.5px] text-[#afbdcb]">
+              <template v-if="jobDetails.length > 0">
+                <tr v-for="job in jobDetails" :key="job.name" class="hover:bg-[#203953]">
+                  <td class="px-4 py-2.5"><div class="font-medium text-[#b8ccdd]">{{ job.name }}</div></td>
+                  <td class="num px-3 py-2.5 text-right font-semibold text-[#b7cfe3]">{{ job.count.toLocaleString() }}</td>
+                  <td class="num px-3 py-2.5 text-right" :class="job.yearOnYear.comparisonAvailable && job.yearOnYear.rate?.startsWith('-') ? 'text-[#cfa98f]' : 'text-[#a8decb]'">{{ job.yearOnYear.comparisonAvailable ? (job.yearOnYear.rate ?? '—') : '暂无对比' }}</td>
+                  <td class="num px-3 py-2.5 text-right">{{ job.total.toLocaleString() }}</td>
+                  <td class="px-3 py-2.5 text-[9px] text-[#8f9ca9]">{{ job.latest ?? '—' }}</td>
+                </tr>
+              </template>
+              <tr v-else-if="loading"><td colspan="5" class="px-4 py-6 text-center text-[10px] text-[#8f9ca9]">加载中…</td></tr>
+              <tr v-else><td colspan="5" class="px-4 py-6 text-center text-[10px] text-[#8f9ca9]">暂无岗位需求数据</td></tr>
             </tbody>
           </table>
         </div>
@@ -260,120 +317,61 @@ function gotoAdjustments(): void {
     <!-- 技能热度趋势 -->
     <section v-show="activeTab === 'skill'" class="mt-4">
       <div class="grid grid-cols-12 gap-4">
-        <article class="col-span-12 rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)] xl:col-span-12">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf2f7] px-4 py-3.5">
-            <div><h3 class="text-[13px] font-semibold text-[#17344f]">核心技能热度变化</h3><p class="mt-0.5 text-[10px] text-[#8b9aa9]">技能热度指数 0—100，综合需求频次、薪资溢价与岗位覆盖度</p></div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] text-[#6b7e91]">
-              <span class="flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[#165d94]"></span>大模型应用</span><span class="flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[#23897a]"></span>云原生</span><span class="flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[#b58438]"></span>数据治理</span><span class="flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[#657b92]"></span>Python 工程化</span>
-            </div>
+        <article class="col-span-12 rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)] xl:col-span-12">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#243749] px-4 py-3.5">
+            <div><h3 class="text-[13px] font-semibold text-[#bbd1e5]">技能热度排行</h3><p class="mt-0.5 text-[10px] text-[#8d9ba8]">综合评分来自数据库真实统计（频次+增长+薪资溢价）</p></div>
           </div>
-          <div class="px-3 pb-2 pt-3">
-            <svg aria-label="2025Q1至2026Q3核心技能热度变化折线图" class="h-[255px] w-full" role="img" viewBox="0 0 800 255">
-              <g stroke="#e8eef4"><line x1="58" x2="770" y1="26" y2="26"></line><line x1="58" x2="770" y1="68" y2="68"></line><line x1="58" x2="770" y1="110" y2="110"></line><line x1="58" x2="770" y1="152" y2="152"></line><line x1="58" x2="770" y1="194" y2="194"></line><line x1="58" x2="770" y1="232" y2="232"></line></g>
-              <g fill="#8999a9" font-size="9" text-anchor="end"><text x="48" y="29">100</text><text x="48" y="71">80</text><text x="48" y="113">60</text><text x="48" y="155">40</text><text x="48" y="197">20</text><text x="48" y="235">0</text></g>
-              <g fill="#7890a5" font-size="9" text-anchor="middle"><text x="100" y="247">25Q1</text><text x="212" y="247">25Q2</text><text x="324" y="247">25Q3</text><text x="436" y="247">25Q4</text><text x="548" y="247">26Q1</text><text x="660" y="247">26Q2</text><text x="772" y="247">26Q3</text></g>
-              <path d="M100 142 L212 130 L324 116 L436 92 L548 74 L660 58 L772 38" fill="none" stroke="#165d94" stroke-linecap="round" stroke-width="2.3"></path>
-              <path d="M100 80 L212 76 L324 70 L436 66 L548 56 L660 46 L772 32" fill="none" stroke="#23897a" stroke-linecap="round" stroke-width="2"></path>
-              <path d="M100 94 L212 88 L324 84 L436 78 L548 66 L660 52 L772 44" fill="none" stroke="#b58438" stroke-linecap="round" stroke-width="1.8"></path>
-              <path d="M100 84 L212 80 L324 74 L436 68 L548 64 L660 54 L772 56" fill="none" stroke="#657b92" stroke-dasharray="5 4" stroke-linecap="round" stroke-width="1.8"></path>
-              <g fill="#ffffff" stroke="#165d94" stroke-width="1.8"><circle cx="100" cy="142" r="3"></circle><circle cx="324" cy="116" r="3"></circle><circle cx="548" cy="74" r="3"></circle><circle cx="772" cy="38" r="3"></circle></g>
-              <g fill="#165d94" font-size="8.5" text-anchor="middle"><text x="100" y="155">62.4</text><text x="548" y="87">83.1</text></g>
-              <g fill="#165d94" font-size="9" font-weight="600"><text x="762" y="30">92.4</text></g>
-              <g fill="#23897a" font-size="9" font-weight="600" text-anchor="end"><text x="762" y="24">88.7</text></g>
-            </svg>
-          </div>
-          <div class="mx-4 mb-3 flex items-center gap-6 rounded bg-[#f8fafc] px-4 py-2.5 text-[9px] text-[#708297]"><span>整体热度均值 <strong class="num text-[#2b526f]">77.6</strong></span><span>季度上升技能 <strong class="num text-[#167f5b]">196 项</strong></span><span>下降技能 <strong class="num text-[#a3623d]">42 项</strong></span><span class="ml-auto">数据点：2025Q1—2026Q3</span></div>
-        </article>
-      </div>
-      <article class="mt-4 overflow-hidden rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)]">
-        <div class="flex items-center justify-between border-b border-[#edf2f7] px-4 py-3.5"><div><h3 class="text-[13px] font-semibold text-[#17344f]">技能热度明细与课程覆盖</h3><p class="mt-0.5 text-[10px] text-[#8b9aa9]">热度、变化、课程覆盖度三维对照，辅助识别教学供给缺口</p></div><button type="button" class="rounded border border-[#d6e2ec] px-2.5 py-1.5 text-[10px] text-[#315c7f] hover:bg-[#f7fafc]" @click="onExportSkills">导出技能清单</button></div>
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[920px] border-collapse text-left">
-            <thead class="bg-[#f7f9fb] text-[10px] text-[#718396]"><tr><th class="px-4 py-2.5 font-medium">技能标签</th><th class="px-3 py-2.5 text-right font-medium">热度指数</th><th class="px-3 py-2.5 text-right font-medium">同比变化</th><th class="px-3 py-2.5 text-right font-medium">关联岗位</th><th class="px-3 py-2.5 font-medium">主要岗位</th><th class="px-3 py-2.5 font-medium">课程覆盖率</th><th class="px-4 py-2.5 font-medium">更新提示</th></tr></thead>
-            <tbody class="divide-y divide-[#edf2f6] text-[10.5px] text-[#43586c]">
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-sm bg-[#1d659b]"></span><span class="font-medium text-[#253f56]">大模型应用开发</span></div></td><td class="num px-3 py-2.5 text-right font-semibold">92.4</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+18.6%</td><td class="num px-3 py-2.5 text-right">42 类</td><td class="px-3 py-2.5 text-[#5b7083]">AI 应用开发、算法工程</td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[38%] rounded-full bg-[#c07e35]"></div></div><span class="num text-[9px]">38%</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#f0ddb8] bg-[#fff9ed] px-2 py-0.5 text-[9px] text-[#96661e]">建议增补</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-sm bg-[#1d659b]"></span><span class="font-medium text-[#253f56]">云原生架构</span></div></td><td class="num px-3 py-2.5 text-right font-semibold">88.7</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+11.2%</td><td class="num px-3 py-2.5 text-right">31 类</td><td class="px-3 py-2.5 text-[#5b7083]">云原生开发、SRE</td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[72%] rounded-full bg-[#3486ad]"></div></div><span class="num text-[9px]">72%</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#cfe3d9] bg-[#f2fbf7] px-2 py-0.5 text-[9px] text-[#177f59]">基本匹配</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-sm bg-[#1d659b]"></span><span class="font-medium text-[#253f56]">数据治理</span></div></td><td class="num px-3 py-2.5 text-right font-semibold">84.3</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+9.8%</td><td class="num px-3 py-2.5 text-right">26 类</td><td class="px-3 py-2.5 text-[#5b7083]">数据治理、数据仓库</td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[61%] rounded-full bg-[#4e90af]"></div></div><span class="num text-[9px]">61%</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#f0ddb8] bg-[#fff9ed] px-2 py-0.5 text-[9px] text-[#96661e]">课程补强</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-sm bg-[#1d659b]"></span><span class="font-medium text-[#253f56]">Python 工程化</span></div></td><td class="num px-3 py-2.5 text-right font-semibold">82.1</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+6.4%</td><td class="num px-3 py-2.5 text-right">54 类</td><td class="px-3 py-2.5 text-[#5b7083]">后端开发、数据开发</td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[89%] rounded-full bg-[#3f9b8e]"></div></div><span class="num text-[9px]">89%</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#cfe3d9] bg-[#f2fbf7] px-2 py-0.5 text-[9px] text-[#177f59]">覆盖充分</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-sm bg-[#1d659b]"></span><span class="font-medium text-[#253f56]">智能体（Agent）开发</span></div></td><td class="num px-3 py-2.5 text-right font-semibold">79.8</td><td class="num px-3 py-2.5 text-right text-[#16815b]">+22.4%</td><td class="num px-3 py-2.5 text-right">18 类</td><td class="px-3 py-2.5 text-[#5b7083]">智能体应用、AI 产品</td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[32%] rounded-full bg-[#c25f3f]"></div></div><span class="num text-[9px]">32%</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#f0c8bf] bg-[#fff4f1] px-2 py-0.5 text-[9px] text-[#ab4d35]">优先新增</span></td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5"><div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-sm bg-[#1d659b]"></span><span class="font-medium text-[#253f56]">低代码平台</span></div></td><td class="num px-3 py-2.5 text-right font-semibold">74.6</td><td class="num px-3 py-2.5 text-right text-[#a5623d]">-2.1%</td><td class="num px-3 py-2.5 text-right">21 类</td><td class="px-3 py-2.5 text-[#5b7083]">企业数字化、实施顾问</td><td class="px-3 py-2.5"><div class="flex items-center gap-2"><div class="h-1.5 w-[64px] overflow-hidden rounded-full bg-[#edf1f5]"><div class="h-full w-[54%] rounded-full bg-[#7d95a8]"></div></div><span class="num text-[9px]">54%</span></div></td><td class="px-4 py-2.5"><span class="rounded-sm border border-[#d3e2ed] bg-[#f6fafc] px-2 py-0.5 text-[9px] text-[#4d7087]">维持现状</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
-    </section>
-
-    <!-- 技能—岗位关联 -->
-    <section v-show="activeTab === 'link'" class="mt-4">
-      <div class="grid grid-cols-12 gap-4">
-        <article class="col-span-12 rounded-md border border-[#dbe5ef] bg-white p-4 shadow-[0_1px_2px_rgba(15,40,70,0.03)] xl:col-span-8">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div><h3 class="text-[13px] font-semibold text-[#17344f]">技能—岗位关联矩阵</h3><p class="mt-0.5 text-[10px] text-[#8b9aa9]">数值表示共现强度与岗位覆盖度综合系数，范围 0—1</p></div>
-            <div class="flex items-center gap-1.5 text-[9px] text-[#7f8f9f]"><span>弱</span><span class="h-2 w-4 rounded-sm bg-[#edf4f8]"></span><span class="h-2 w-4 rounded-sm bg-[#c4dceb]"></span><span class="h-2 w-4 rounded-sm bg-[#7fb2d1]"></span><span class="h-2 w-4 rounded-sm bg-[#2f79a7]"></span><span class="h-2 w-4 rounded-sm bg-[#0e507f]"></span><span>强</span></div>
-          </div>
-          <div class="mt-4 overflow-x-auto">
-            <div class="min-w-[680px]">
-              <div class="grid grid-cols-[132px_repeat(6,1fr)] gap-1 text-center">
-                <div></div>
-                <div class="pb-2 text-[9px] font-medium text-[#577086]">AI应用开发</div><div class="pb-2 text-[9px] font-medium text-[#577086]">云原生开发</div><div class="pb-2 text-[9px] font-medium text-[#577086]">数据治理</div><div class="pb-2 text-[9px] font-medium text-[#577086]">测试开发</div><div class="pb-2 text-[9px] font-medium text-[#577086]">前端体验</div><div class="pb-2 text-[9px] font-medium text-[#577086]">智能体应用</div>
-                <div class="flex items-center text-[9px] font-medium text-[#4f677d]">Python 工程化</div><div class="grid h-9 place-items-center rounded-sm bg-[#1b6396] text-[10px] font-medium text-white">0.91</div><div class="grid h-9 place-items-center rounded-sm bg-[#81b3cf] text-[10px] text-[#174663]">0.62</div><div class="grid h-9 place-items-center rounded-sm bg-[#b5d5e5] text-[10px] text-[#2d546e]">0.43</div><div class="grid h-9 place-items-center rounded-sm bg-[#8cbcd6] text-[10px] text-[#1e4c69]">0.58</div><div class="grid h-9 place-items-center rounded-sm bg-[#d8e8f1] text-[10px] text-[#4c6c80]">0.27</div><div class="grid h-9 place-items-center rounded-sm bg-[#2a75a4] text-[10px] text-white">0.84</div>
-                <div class="flex items-center text-[9px] font-medium text-[#4f677d]">大模型应用</div><div class="grid h-9 place-items-center rounded-sm bg-[#0e507f] text-[10px] font-medium text-white">0.95</div><div class="grid h-9 place-items-center rounded-sm bg-[#dcebf3] text-[10px] text-[#4c6c80]">0.22</div><div class="grid h-9 place-items-center rounded-sm bg-[#c2dde9] text-[10px] text-[#3b6078]">0.36</div><div class="grid h-9 place-items-center rounded-sm bg-[#cce2ed] text-[10px] text-[#3b6078]">0.31</div><div class="grid h-9 place-items-center rounded-sm bg-[#e4eef4] text-[10px] text-[#5c7889]">0.18</div><div class="grid h-9 place-items-center rounded-sm bg-[#155d8e] text-[10px] font-medium text-white">0.93</div>
-                <div class="flex items-center text-[9px] font-medium text-[#4f677d]">RAG 工程</div><div class="grid h-9 place-items-center rounded-sm bg-[#1d6a9d] text-[10px] font-medium text-white">0.88</div><div class="grid h-9 place-items-center rounded-sm bg-[#e3edf4] text-[10px] text-[#5c7889]">0.17</div><div class="grid h-9 place-items-center rounded-sm bg-[#85b6d0] text-[10px] text-[#1e4c69]">0.61</div><div class="grid h-9 place-items-center rounded-sm bg-[#d9e9f2] text-[10px] text-[#4c6c80]">0.26</div><div class="grid h-9 place-items-center rounded-sm bg-[#e8f1f6] text-[10px] text-[#5c7889]">0.13</div><div class="grid h-9 place-items-center rounded-sm bg-[#236f9f] text-[10px] font-medium text-white">0.86</div>
-                <div class="flex items-center text-[9px] font-medium text-[#4f677d]">云原生 / K8s</div><div class="grid h-9 place-items-center rounded-sm bg-[#d7e8f1] text-[10px] text-[#4c6c80]">0.28</div><div class="grid h-9 place-items-center rounded-sm bg-[#0f5384] text-[10px] font-medium text-white">0.94</div><div class="grid h-9 place-items-center rounded-sm bg-[#90bfd7] text-[10px] text-[#1e4c69]">0.56</div><div class="grid h-9 place-items-center rounded-sm bg-[#b1d1e2] text-[10px] text-[#2d546e]">0.45</div><div class="grid h-9 place-items-center rounded-sm bg-[#e3eef4] text-[10px] text-[#5c7889]">0.18</div><div class="grid h-9 place-items-center rounded-sm bg-[#c8e0ec] text-[10px] text-[#3b6078]">0.33</div>
-                <div class="flex items-center text-[9px] font-medium text-[#4f677d]">数据治理 / SQL</div><div class="grid h-9 place-items-center rounded-sm bg-[#b4d4e4] text-[10px] text-[#2d546e]">0.44</div><div class="grid h-9 place-items-center rounded-sm bg-[#d9e9f2] text-[10px] text-[#4c6c80]">0.25</div><div class="grid h-9 place-items-center rounded-sm bg-[#0f5384] text-[10px] font-medium text-white">0.94</div><div class="grid h-9 place-items-center rounded-sm bg-[#8ebdd5] text-[10px] text-[#1e4c69]">0.57</div><div class="grid h-9 place-items-center rounded-sm bg-[#e2edf4] text-[10px] text-[#5c7889]">0.16</div><div class="grid h-9 place-items-center rounded-sm bg-[#a8ccdf] text-[10px] text-[#2d546e]">0.49</div>
-                <div class="flex items-center text-[9px] font-medium text-[#4f677d]">自动化 / 测试框架</div><div class="grid h-9 place-items-center rounded-sm bg-[#cbe1ec] text-[10px] text-[#3b6078]">0.32</div><div class="grid h-9 place-items-center rounded-sm bg-[#9bc5da] text-[10px] text-[#1e4c69]">0.53</div><div class="grid h-9 place-items-center rounded-sm bg-[#d7e8f1] text-[10px] text-[#4c6c80]">0.28</div><div class="grid h-9 place-items-center rounded-sm bg-[#0f5384] text-[10px] font-medium text-white">0.95</div><div class="grid h-9 place-items-center rounded-sm bg-[#b1d1e2] text-[10px] text-[#2d546e]">0.45</div><div class="grid h-9 place-items-center rounded-sm bg-[#c5dee9] text-[10px] text-[#3b6078]">0.35</div>
-                <div class="flex items-center text-[9px] font-medium text-[#4f677d]">TypeScript / 跨端</div><div class="grid h-9 place-items-center rounded-sm bg-[#e5eff5] text-[10px] text-[#5c7889]">0.15</div><div class="grid h-9 place-items-center rounded-sm bg-[#e4eef4] text-[10px] text-[#5c7889]">0.19</div><div class="grid h-9 place-items-center rounded-sm bg-[#e9f2f7] text-[10px] text-[#5c7889]">0.11</div><div class="grid h-9 place-items-center rounded-sm bg-[#d3e5ef] text-[10px] text-[#4c6c80]">0.29</div><div class="grid h-9 place-items-center rounded-sm bg-[#0f5384] text-[10px] font-medium text-white">0.96</div><div class="grid h-9 place-items-center rounded-sm bg-[#d8e8f1] text-[10px] text-[#4c6c80]">0.24</div>
+          <div class="px-4 pb-3 pt-4">
+            <template v-if="skillHotnessItems.length > 0">
+              <div class="space-y-2.5">
+                <div v-for="(item, idx) in skillHotnessItems" :key="item.tagId" class="flex items-center gap-3">
+                  <div class="w-[140px] shrink-0 truncate text-right text-[10px] text-[#acbdcc]">{{ item.tagName }}</div>
+                  <div class="flex-1">
+                    <div class="h-5 overflow-hidden rounded-sm bg-[#1d2c38]">
+                      <div
+                        class="flex h-full items-center rounded-sm px-2 text-[9px] font-medium text-white transition-all"
+                        :class="idx === 0 ? 'bg-[#417fae]' : idx === 1 ? 'bg-[#2a86c6]' : idx === 2 ? 'bg-[#3c83b4]' : idx === 3 ? 'bg-[#2a8ac6]' : 'bg-[#427fae]'"
+                        :style="{ width: Math.max(8, (parseFloat(item.score) || 0)) + '%' }"
+                      >{{ item.score }}</div>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
+            </template>
+            <p v-else-if="loading" class="py-8 text-center text-[11px] text-[#8f9ca9]">加载中…</p>
+            <p v-else class="py-8 text-center text-[11px] text-[#8f9ca9]">暂无技能热度数据</p>
           </div>
-          <div class="mt-3 border-t border-[#edf2f6] pt-2 text-[9px] text-[#93a1af]">系数算法：招聘文本共现频次 45% + 岗位覆盖率 35% + 技能要求权重 20%。</div>
-        </article>
-        <article class="col-span-12 rounded-md border border-[#dbe5ef] bg-white p-4 shadow-[0_1px_2px_rgba(15,40,70,0.03)] xl:col-span-4">
-          <div class="flex items-center gap-2"><div class="h-4 w-1 rounded-full bg-[#1b659f]"></div><h3 class="text-[13px] font-semibold text-[#17344f]">关联洞察</h3></div>
-          <div class="mt-3 space-y-2.5">
-            <div class="rounded-sm border border-[#dce9f3] bg-[#f7fbfe] p-3">
-              <div class="flex items-center justify-between"><span class="text-[10px] font-medium text-[#24516f]">最强技能组合</span><span class="num text-[10px] font-semibold text-[#155d8e]">0.95</span></div>
-              <div class="mt-1.5 text-[11px] font-semibold text-[#173a54]">大模型应用 + Python 工程化</div>
-              <p class="mt-1 text-[9px] leading-4 text-[#718495]">覆盖 92% 的 AI 应用开发岗位，建议在《Python 程序设计》中前置模型调用与工程化规范。</p>
-            </div>
-            <div class="rounded-sm border border-[#dce9f3] bg-[#f7fbfe] p-3">
-              <div class="flex items-center justify-between"><span class="text-[10px] font-medium text-[#24516f]">课程联动优先级</span><span class="text-[9px] text-[#a26a2b]">高</span></div>
-              <div class="mt-1.5 text-[11px] font-semibold text-[#173a54]">RAG 工程 + 数据治理</div>
-              <p class="mt-1 text-[9px] leading-4 text-[#718495]">关联系数 0.61，企业级知识库项目同时覆盖数据清洗、向量化与评测环节。</p>
-            </div>
-            <div class="rounded-sm border border-[#e6edf3] bg-[#fafcfd] p-3">
-              <div class="flex items-center justify-between"><span class="text-[10px] font-medium text-[#24516f]">弱关联提示</span><span class="text-[9px] text-[#1e7c62]">可解耦</span></div>
-              <div class="mt-1.5 text-[11px] font-semibold text-[#173a54]">TypeScript 与 AI 应用开发</div>
-              <p class="mt-1 text-[9px] leading-4 text-[#718495]">当前关联度仅 0.15，不建议将前端技术栈作为 AI 方向的核心先修要求。</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            class="mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded bg-[#0f5b95] text-[10px] font-medium text-white hover:bg-[#0b4c7e]"
-            @click="gotoAdjustments"
-          >
-            将关联洞察转为调整建议<iconify-icon class="text-[12px]" icon="solar:alt-arrow-right-linear"></iconify-icon>
-          </button>
         </article>
       </div>
-      <article class="mt-4 overflow-hidden rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)]">
-        <div class="border-b border-[#edf2f7] px-4 py-3.5"><h3 class="text-[13px] font-semibold text-[#17344f]">高关联能力组合清单</h3><p class="mt-0.5 text-[10px] text-[#8b9aa9]">优先用于课程模块重构与实践项目设计</p></div>
+      <article class="mt-4 overflow-hidden rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)]">
+        <div class="flex items-center justify-between border-b border-[#243749] px-4 py-3.5"><div><h3 class="text-[13px] font-semibold text-[#bbd1e5]">技能热度明细</h3><p class="mt-0.5 text-[10px] text-[#8d9ba8]">技能热度指数来自数据库真实统计</p></div></div>
         <div class="overflow-x-auto">
-          <table class="w-full min-w-[820px] border-collapse text-left">
-            <thead class="bg-[#f7f9fb] text-[10px] text-[#718396]"><tr><th class="px-4 py-2.5 font-medium">能力组合</th><th class="px-3 py-2.5 font-medium">主要岗位</th><th class="px-3 py-2.5 text-right font-medium">关联度</th><th class="px-3 py-2.5 text-right font-medium">岗位覆盖</th><th class="px-3 py-2.5 font-medium">能力层级</th><th class="px-4 py-2.5 font-medium">建设建议</th></tr></thead>
-            <tbody class="divide-y divide-[#edf2f6] text-[10.5px] text-[#43586c]">
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5 font-medium text-[#253f56]">大模型应用 + Python 工程化</td><td class="px-3 py-2.5">AI 应用开发工程师</td><td class="num px-3 py-2.5 text-right font-semibold text-[#1c5f90]">0.91</td><td class="num px-3 py-2.5 text-right">92%</td><td class="px-3 py-2.5"><span class="rounded-sm bg-[#eef4fa] px-1.5 py-0.5 text-[9px] text-[#386b8c]">核心能力</span></td><td class="px-4 py-2.5 text-[#5d7285]">融入专业核心课与综合实践</td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5 font-medium text-[#253f56]">RAG 工程 + 数据治理</td><td class="px-3 py-2.5">智能体应用工程师</td><td class="num px-3 py-2.5 text-right font-semibold text-[#1c5f90]">0.86</td><td class="num px-3 py-2.5 text-right">84%</td><td class="px-3 py-2.5"><span class="rounded-sm bg-[#f8f1e6] px-1.5 py-0.5 text-[9px] text-[#8c6428]">进阶能力</span></td><td class="px-4 py-2.5 text-[#5d7285]">新增项目案例与模块化课程</td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5 font-medium text-[#253f56]">云原生 + 微服务架构</td><td class="px-3 py-2.5">云原生开发工程师</td><td class="num px-3 py-2.5 text-right font-semibold text-[#1c5f90]">0.94</td><td class="num px-3 py-2.5 text-right">88%</td><td class="px-3 py-2.5"><span class="rounded-sm bg-[#eef4fa] px-1.5 py-0.5 text-[9px] text-[#386b8c]">核心能力</span></td><td class="px-4 py-2.5 text-[#5d7285]">强化《软件体系结构》实验环节</td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5 font-medium text-[#253f56]">自动化测试 + 质量工程</td><td class="px-3 py-2.5">软件测试开发工程师</td><td class="num px-3 py-2.5 text-right font-semibold text-[#1c5f90]">0.95</td><td class="num px-3 py-2.5 text-right">91%</td><td class="px-3 py-2.5"><span class="rounded-sm bg-[#eef4fa] px-1.5 py-0.5 text-[9px] text-[#386b8c]">核心能力</span></td><td class="px-4 py-2.5 text-[#5d7285]">维持课程，更新自动化工具链</td></tr>
-              <tr class="hover:bg-[#fafcfe]"><td class="px-4 py-2.5 font-medium text-[#253f56]">TypeScript + 跨端体验</td><td class="px-3 py-2.5">前端体验工程师</td><td class="num px-3 py-2.5 text-right font-semibold text-[#1c5f90]">0.96</td><td class="num px-3 py-2.5 text-right">76%</td><td class="px-3 py-2.5"><span class="rounded-sm bg-[#f0f4f7] px-1.5 py-0.5 text-[9px] text-[#577287]">专业能力</span></td><td class="px-4 py-2.5 text-[#5d7285]">作为前端方向选修课保留</td></tr>
+          <table class="w-full min-w-[720px] border-collapse text-left">
+            <thead class="bg-[#1d2a37] text-[10px] text-[#9aa6b2]"><tr><th class="px-4 py-2.5 font-medium">技能标签</th><th class="px-3 py-2.5 text-right font-medium">综合评分</th><th class="px-3 py-2.5 text-right font-medium">频次得分</th><th class="px-3 py-2.5 text-right font-medium">增长得分</th><th class="px-3 py-2.5 text-right font-medium">薪资溢价</th><th class="px-4 py-2.5 font-medium">备注</th></tr></thead>
+            <tbody class="divide-y divide-[#243949] text-[10.5px] text-[#afbdcb]">
+              <template v-if="skillHotnessItems.length > 0">
+                <tr v-for="item in skillHotnessItems" :key="item.tagId" class="hover:bg-[#203953]">
+                  <td class="px-4 py-2.5"><div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-sm bg-[#182e3f]"></span><span class="font-medium text-[#b8ccdd]">{{ item.tagName }}</span></div></td>
+                  <td class="num px-3 py-2.5 text-right font-semibold">{{ item.score }}</td>
+                  <td class="num px-3 py-2.5 text-right">{{ item.frequencyScore }}</td>
+                  <td class="num px-3 py-2.5 text-right">{{ item.growthScore }}</td>
+                  <td class="num px-3 py-2.5 text-right">{{ item.salaryPremiumScore ?? '—' }}</td>
+                  <td class="px-4 py-2.5">
+                    <span v-if="item.comparabilityWeak" class="rounded-sm border border-[#493d24] bg-[#362910] px-2 py-0.5 text-[9px] text-[#dac29e]">可比性弱</span>
+                    <span v-else-if="!item.salaryFactorAvailable" class="rounded-sm border border-[#243a49] bg-[#112834] px-2 py-0.5 text-[9px] text-[#a1b7c6]">薪资因子不可用</span>
+                    <span v-else class="rounded-sm border border-[#244937] bg-[#103525] px-2 py-0.5 text-[9px] text-[#a9decb]">正常</span>
+                  </td>
+                </tr>
+              </template>
+              <tr v-else-if="loading"><td colspan="6" class="px-4 py-6 text-center text-[10px] text-[#8f9ca9]">加载中…</td></tr>
+              <tr v-else><td colspan="6" class="px-4 py-6 text-center text-[10px] text-[#8f9ca9]">暂无技能热度数据</td></tr>
             </tbody>
           </table>
         </div>
       </article>
     </section>
 
-    <!-- 课程匹配分析（差异裁决③：第 4 个 Tab，REQ-27/AC-35） -->
+    <!-- 课程匹配分析（差异裁决③：REQ-27/AC-35） -->
     <div v-if="activated.course" v-show="activeTab === 'course'">
       <CourseMatchingPanel />
     </div>
@@ -383,7 +381,7 @@ function gotoAdjustments(): void {
       <ReportPanel />
     </div>
 
-    <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#dde6ef] pt-3 text-[9px] text-[#8b99a7]">
+    <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#243749] pt-3 text-[9px] text-[#8f9ba7]">
       <span>产业数据库与人才需求预测系统 · 岗位与技能分析</span><span>分析结果仅供专业建设决策参考 · 数据周期 2026 Q3</span>
     </footer>
   </section>

@@ -12,6 +12,7 @@ import com.jLu.dto.CompanyInput;
 import com.jLu.dto.EnterpriseMarkingRequest;
 import com.jLu.dto.MarkedCompany;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.service.support.ModelCallRetry;
 import com.jLu.service.support.ModelResponseValidator;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,8 +47,8 @@ public class EnterpriseMarkingAiController {
             }
         }
         String prompt = prompts.getEnterpriseMarking().replace("{dynamicJson}", writeJson(request.getCompanies()));
-        String rawResponse = adapter.complete(prompt);
-        return validator.validateAiFlags(rawResponse, request.getCompanies());
+        return ModelCallRetry.callWithRetry(adapter, prompt, "enterprise-markings",
+                rawResponse -> validator.validateAiFlags(rawResponse, request.getCompanies()));
     }
 
     private static String writeJson(Object value) {

@@ -5,8 +5,8 @@ import com.jLu.exception.ApiErrors;
 // Implements: [REQ-22][AC-27][AC-28][INV-06] tasks.md T131/T132 — 技能知识点维护 API
 // plan.md#3.3：GET/POST /courses/{id}/knowledge-points（编码、模块、单一名称、目标、tagIds）、
 //   PUT /knowledge-points/{id}（知识点资料、版本）；对外路由套 /api/v1 前缀。
-// 维护→建议→审批链路（plan.md#3.3 附注）：新建/修改仅生成课程更新建议（PENDING）进入审批流，
-//   不修改已正式生效内容，审批后生效（T141/T142）。
+// 保存即生效〔2026-12-11 裁决：课程更新免审批〕：新建/修改直接写正式实体表与标签关联并即时生效
+//   （AC-27），不再生成课程更新建议（维护→建议→审批链路裁撤）；标签关联按 tagIds 整体替换。
 // 关联标签不存在显式提示（用户裁决 2026-12-04 选项 B）：tagIds 经数据服务存在性校验，
 //   不存在/已停用 → 422 点名无效 ID；标签服务不可用 → 503 显式报错，不静默保存（plan.md#1.5）。
 // 错误口径（plan.md#3.6，错误体 {"error":msg}）：400 参数格式；401 未登录；403 越权；404 对象不存在；
@@ -60,7 +60,7 @@ public class KnowledgePointController {
         }
     }
 
-    /** 新建技能知识点及标签关联（=课程更新建议，待审批）。 */
+    /** 新建技能知识点及标签关联（保存即生效）。 */
     @PostMapping("/courses/{id}/knowledge-points")
     public ResponseEntity<?> create(@PathVariable("id") Long id,
                                     @RequestBody KnowledgePointSaveRequest request,
@@ -85,7 +85,7 @@ public class KnowledgePointController {
         }
     }
 
-    /** 修改未正式生效知识点及关联（=课程更新建议，待审批；版本不匹配 409）。 */
+    /** 修改技能知识点及关联（保存即生效；版本不匹配 409）。 */
     @PutMapping("/knowledge-points/{id}")
     public ResponseEntity<?> update(@PathVariable("id") Long id,
                                     @RequestBody KnowledgePointSaveRequest request,
@@ -116,6 +116,9 @@ public class KnowledgePointController {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
         }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
+        }
         if (!hasRole(userRoles, ROLE_TEACHER)) {
             return error(403, "越权维护技能知识点：仅教师可维护全校课程（REQ-22、INV-15/16）");
         }
@@ -125,6 +128,9 @@ public class KnowledgePointController {
     private ResponseEntity<?> authorizeRead(Long userId, String userRoles) {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
+        }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
         }
         if (hasRole(userRoles, "SYSTEM_ADMIN")) {
             return error(403, "越权访问课程数据：系统管理员数据范围为系统配置数据（INV-15/16）");

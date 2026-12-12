@@ -173,13 +173,14 @@ public class AdminJobBackupController {
         return null;
     }
 
-    /** 网关注入的角色串（逗号分隔），仅 ADMIN 可维护（plan.md#2.2）。 */
+    /** 网关注入的角色串（逗号分隔），仅 ADMIN 可维护（plan.md#2.2；SUPER_ADMIN 豁免角色门，spec.md#用户与角色）。 */
     private static boolean isAdmin(String userRoles) {
         if (userRoles == null) {
             return false;
         }
         for (String role : userRoles.split(",")) {
-            if (RoleCode.SYSTEM_ADMIN.getCode().equals(role.trim())) {
+            if (RoleCode.SYSTEM_ADMIN.getCode().equals(role.trim())
+                    || RoleCode.SUPER_ADMIN.getCode().equals(role.trim())) {
                 return true;
             }
         }

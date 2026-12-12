@@ -186,6 +186,22 @@ public interface RawRecruitmentRecordMapper {
     List<Map<String, Object>> findResultJobPage(@Param("taskId") Long taskId,
                                                 @Param("offset") int offset, @Param("limit") int limit);
 
+    /** 有效记录发布日期范围（ImportResultView.publishRange，2026-12-11 用户裁决）：
+     *  有效记录（is_duplicate=0 AND is_discarded=0）publish_time min/max（yyyy-MM-dd）；无有效发布日期返回 NULL。 */
+    @Select("SELECT DATE_FORMAT(MIN(publish_time), '%Y-%m-%d') AS min_publish, "
+            + "DATE_FORMAT(MAX(publish_time), '%Y-%m-%d') AS max_publish FROM raw_recruitment_record "
+            + "WHERE task_id = #{taskId} AND is_duplicate = 0 AND is_discarded = 0 AND publish_time IS NOT NULL")
+    Map<String, Object> findValidPublishRangeByTask(@Param("taskId") Long taskId);
+
+    /** 批次分析范围内公司清单（ImportResultView.analysisCompanies，REQ-24 分析范围仅限软数智云企业数据；2026-12-11 用户裁决）：
+     *  有效记录（is_duplicate=0 AND is_discarded=0）中软数智云企业（enterprise_track=1，未判定 NULL 不计入）的
+     *  清洗后企业名称精确去重（数据覆盖企业口径，不合并别名），按名称升序。 */
+    @Select("SELECT DISTINCT cleaned_company_name FROM raw_recruitment_record "
+            + "WHERE task_id = #{taskId} AND is_duplicate = 0 AND is_discarded = 0 "
+            + "AND enterprise_track = 1 AND cleaned_company_name IS NOT NULL "
+            + "ORDER BY cleaned_company_name")
+    List<String> findAnalysisCompaniesByTask(@Param("taskId") Long taskId);
+
     // ===== tasks.md T071：人工确认单事务判重（[REQ-06][AC-08][INV-01]） =====
     // 判重范围（2026-12-03 裁决，依据 INV-02"同一岗位需求在清洗口径下仅应形成一条有效记录"+"先出现者有效"）：
     // 仅有效记录参与判重——校验废弃行不占先出现者、历史废弃/重复行不立键，历史先出现者=最早有效记录

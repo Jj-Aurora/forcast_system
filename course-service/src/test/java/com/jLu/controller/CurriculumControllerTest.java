@@ -1,24 +1,23 @@
 package com.jLu.controller;
 
-// Implements: [REQ-21][AC-27][INV-12] tasks.md T129 — 课程体系/课程/模块维护 API 测试（红→绿 TDD）
+// Implements: [REQ-21][AC-27] tasks.md T129 — 课程体系/课程/模块维护 API 测试（红→绿 TDD）
 // plan.md#3.3：GET/POST /curricula、GET/POST /curricula/{id}/courses、GET/PUT /courses/{id}、
 //   POST /courses/{id}/modules（对外路由套 /api/v1 前缀，对齐 data-service SkillTagController 既有约定）。
-// 维护→建议→审批链路（db-design.md#ENTITY-19 R-I 裁决、plan.md#3.3 附注）：
-//   基础维护端点不得修改已正式生效内容——新建/修改仅生成课程更新建议
-//   （course_update_suggestion status=PENDING + course_update_item INSERT/UPDATE 变更项），
-//   专业负责人审批（T141/T142）后才写入正式实体表；本测试以实体表行数/内容不变做负向断言（AC-27/INV-12）。
-// 必填校验 422（AC-27"不完整不静默保存为正式内容"负向断言：断言无任何写入）；
-// 唯一键重复/重复提交 409（plan.md#3.6；uk_curriculum 三元组、uk_course_code）。
+// 保存即生效〔2026-12-11 裁决：课程更新免审批〕：新建/修改直接写正式实体表并即时生效（AC-27），
+//   不再生成课程更新建议（维护→建议→审批链路裁撤）；本测试以实体表落库内容做正向断言（AC-27），
+//   400/409/422 以无任何写入做负向断言（AC-27"不完整不静默保存"）。
+// 缓存失效时机④（spec.md#术语表-查询结果缓存）：内容写入成功后失效数据服务查询结果缓存，
+//   失效失败只记日志不阻断保存（plan.md#3.4）。
+// 唯一键重复 409（plan.md#3.6；uk_curriculum 三元组、uk_course_code）。
 // 角色门（spec.md 用户与角色、INV-15/16）：写=TEACHER；读=TEACHER/PROGRAM_DIRECTOR/AUDITOR（自裁）；
 //   未登录 401、SYSTEM_ADMIN→403；错误体 ApiError 契约体（T406-⑧）。
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jLu.client.CacheInvalidateClient;
 import com.jLu.dto.CourseModuleSaveRequest;
 import com.jLu.dto.CourseSaveRequest;
 import com.jLu.dto.CurriculumSaveRequest;
-import com.jLu.mapper.CourseUpdateSuggestionMapper;
 import com.jLu.mapper.CurriculumMapper;
-import com.jLu.service.CourseUpdateSuggestionService;
 import com.jLu.service.CurriculumService;
 import com.jLu.support.MySqlIntegrationTestBase;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
@@ -33,6 +32,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.http.ResponseEntity;
 
 import java.nio.charset.StandardCharsets;
@@ -57,6 +57,7 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private SqlSession session;
+    private CacheInvalidateClient cacheInvalidateClient;
     private CurriculumController controller;
 
     @BeforeAll
@@ -69,15 +70,14 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
                 .replace("${MYSQL_SVC_PASSWORD}", "curriculum-controller-test-password");
         try (Connection c = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DROP DATABASE IF EXISTS course_db");
-            s.execute(sql);
+            s.execute("DROP DATABASE IF EXISTS " + TEST_SCHEMA);
+            s.execute(sql.replace("course_db", TEST_SCHEMA));
         }
         Configuration configuration = new Configuration(new Environment(
                 "curriculum-controller-test", new JdbcTransactionFactory(),
                 new UnpooledDataSource("com.mysql.cj.jdbc.Driver", courseDbUrl(), USERNAME, PASSWORD)));
         configuration.setMapUnderscoreToCamelCase(true);
         configuration.addMapper(CurriculumMapper.class);
-        configuration.addMapper(CourseUpdateSuggestionMapper.class);
         sqlSessionFactory = new SqlSessionFactoryBuilder().build(configuration);
     }
 
@@ -85,15 +85,13 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
         int query = JDBC_URL.indexOf('?');
         String base = query >= 0 ? JDBC_URL.substring(0, query) : JDBC_URL;
         String suffix = query >= 0 ? JDBC_URL.substring(query) : "";
-        return base.substring(0, base.lastIndexOf('/') + 1) + "course_db" + suffix;
+        return base.substring(0, base.lastIndexOf('/') + 1) + TEST_SCHEMA + suffix;
     }
 
     @BeforeEach
     void setup() throws Exception {
         try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DELETE FROM course_update_item");
-            s.execute("DELETE FROM course_update_suggestion");
             s.execute("DELETE FROM knowledge_point_tag_rel");
             s.execute("DELETE FROM skill_knowledge_point");
             s.execute("DELETE FROM course_module");
@@ -101,10 +99,9 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
             s.execute("DELETE FROM curriculum");
         }
         session = sqlSessionFactory.openSession(true);
-        CourseUpdateSuggestionService suggestionService =
-                new CourseUpdateSuggestionService(session.getMapper(CourseUpdateSuggestionMapper.class));
+        cacheInvalidateClient = Mockito.mock(CacheInvalidateClient.class);
         controller = new CurriculumController(new CurriculumService(
-                session.getMapper(CurriculumMapper.class), suggestionService));
+                session.getMapper(CurriculumMapper.class), cacheInvalidateClient));
     }
 
     @AfterEach
@@ -137,34 +134,30 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("[REQ-21][AC-27] POST /curricula 新建课程体系=CURRICULUM/INSERT 课程更新建议（PENDING），不触碰正式内容")
-    void createCurriculum_shouldCreatePendingSuggestion_withoutTouchingFormalContent() throws Exception {
+    @DisplayName("[REQ-21][AC-27] POST /curricula 新建课程体系保存即生效，直接落 curriculum 正式表")
+    void createCurriculum_shouldSaveFormalCurriculumDirectly() throws Exception {
         ResponseEntity<?> response = controller.create(
                 curriculumRequest("软件工程", "2026-2027", "V1", "备注"), 7L, "TEACHER");
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
-        assertThat(body.path("status").asText()).isEqualTo("PENDING");
-        assertThat(body.path("suggestionId").asText()).isNotEmpty();
-        // 建议（PENDING）+变更项落库
-        List<Map<String, Object>> suggestions = queryRows(
-                "SELECT id, status, created_by FROM course_update_suggestion");
-        assertThat(suggestions).hasSize(1);
-        assertThat(String.valueOf(suggestions.get(0).get("status"))).isEqualTo("PENDING");
-        assertThat(String.valueOf(suggestions.get(0).get("created_by"))).isEqualTo("7");
-        List<Map<String, Object>> items = queryRows(
-                "SELECT change_type, target_type, target_id, change_payload FROM course_update_item");
-        assertThat(items).hasSize(1);
-        assertThat(String.valueOf(items.get(0).get("change_type"))).isEqualTo("INSERT");
-        assertThat(String.valueOf(items.get(0).get("target_type"))).isEqualTo("CURRICULUM");
-        assertThat(items.get(0).get("target_id")).isNull();
-        JsonNode payload = OBJECT_MAPPER.readTree(String.valueOf(items.get(0).get("change_payload")));
-        assertThat(payload.path("majorName").asText()).isEqualTo("软件工程");
-        assertThat(payload.path("academicYear").asText()).isEqualTo("2026-2027");
-        assertThat(payload.path("versionNo").asText()).isEqualTo("V1");
-        assertThat(payload.path("remark").asText()).isEqualTo("备注");
-        // AC-27/INV-12：未触碰已正式生效内容
-        assertThat(countTable("curriculum")).isZero();
+        // 返回实体视图（保存即生效，无建议回执）
+        assertThat(body.path("id").asText()).isNotEmpty();
+        assertThat(body.path("majorName").asText()).isEqualTo("软件工程");
+        assertThat(body.path("academicYear").asText()).isEqualTo("2026-2027");
+        assertThat(body.path("versionNo").asText()).isEqualTo("V1");
+        assertThat(body.path("remark").asText()).isEqualTo("备注");
+        // AC-27：正式表直接落库
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT major_name, academic_year, version_no, remark, created_by FROM curriculum");
+        assertThat(rows).hasSize(1);
+        assertThat(String.valueOf(rows.get(0).get("major_name"))).isEqualTo("软件工程");
+        assertThat(String.valueOf(rows.get(0).get("academic_year"))).isEqualTo("2026-2027");
+        assertThat(String.valueOf(rows.get(0).get("version_no"))).isEqualTo("V1");
+        assertThat(String.valueOf(rows.get(0).get("remark"))).isEqualTo("备注");
+        assertThat(String.valueOf(rows.get(0).get("created_by"))).isEqualTo("7");
+        // 缓存失效时机④：内容生效 → 失效查询结果缓存
+        Mockito.verify(cacheInvalidateClient).invalidate();
     }
 
     @Test
@@ -186,12 +179,12 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
             assertThat(response.getStatusCodeValue()).isEqualTo(422);
             assertThat(body.path("message").asText()).isNotEmpty();
         }
-        // AC-27 负向断言：不完整内容不得静默保存（正式表与建议表均无写入）
+        // AC-27 负向断言：不完整内容不得静默保存（正式表无写入）
         assertNoWrites(baseline);
     }
 
     @Test
-    @DisplayName("[REQ-21][AC-27] POST /curricula 唯一组合（专业+学年+版本）已存在 → 409，不产生建议")
+    @DisplayName("[REQ-21][AC-27] POST /curricula 唯一组合（专业+学年+版本）已存在 → 409，不产生写入")
     void createCurriculum_duplicateUniqueKey_shouldReturn409() throws Exception {
         insertCurriculum("软件工程", "2026-2027", "V1");
 
@@ -200,22 +193,8 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
 
         assertThat(response.getStatusCodeValue()).isEqualTo(409);
         assertThat(OBJECT_MAPPER.valueToTree(response.getBody()).path("message").asText()).isNotEmpty();
-        assertThat(countTable("course_update_suggestion")).isZero();
-        assertThat(countTable("course_update_item")).isZero();
         assertThat(countTable("curriculum")).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("[plan.md#3.6] POST /curricula 重复提交（同组合已有 PENDING 建议）→ 409，不产生重复建议")
-    void createCurriculum_duplicateSubmission_shouldReturn409() throws Exception {
-        controller.create(curriculumRequest("软件工程", "2026-2027", "V1", null), 7L, "TEACHER");
-
-        ResponseEntity<?> response = controller.create(
-                curriculumRequest("软件工程", "2026-2027", "V1", null), 7L, "TEACHER");
-
-        assertThat(response.getStatusCodeValue()).isEqualTo(409);
-        assertThat(countTable("course_update_suggestion")).isEqualTo(1);
-        assertThat(countTable("course_update_item")).isEqualTo(1);
+        Mockito.verify(cacheInvalidateClient, Mockito.never()).invalidate();
     }
 
     // ================= 课程（REQ-21、AC-27） =================
@@ -241,8 +220,8 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("[REQ-21][AC-27] POST /curricula/{id}/courses 新建课程=COURSE/INSERT 建议，不触碰正式内容")
-    void createCourse_shouldCreatePendingSuggestion_withoutTouchingFormalContent() throws Exception {
+    @DisplayName("[REQ-21][AC-27] POST /curricula/{id}/courses 新建课程保存即生效，直接落 course 正式表（is_new=1）")
+    void createCourse_shouldSaveFormalCourseDirectly() throws Exception {
         long curriculumId = insertCurriculum("软件工程", "2026-2027", "V1");
         CourseSaveRequest request = courseRequest("软件测试", "TSE001");
         request.setObjective("课程定位与能力目标");
@@ -254,17 +233,22 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
-        assertThat(body.path("status").asText()).isEqualTo("PENDING");
-        List<Map<String, Object>> items = queryRows(
-                "SELECT change_type, target_type, target_id, change_payload FROM course_update_item");
-        assertThat(items).hasSize(1);
-        assertThat(String.valueOf(items.get(0).get("change_type"))).isEqualTo("INSERT");
-        assertThat(String.valueOf(items.get(0).get("target_type"))).isEqualTo("COURSE");
-        JsonNode payload = OBJECT_MAPPER.readTree(String.valueOf(items.get(0).get("change_payload")));
-        assertThat(payload.path("courseCode").asText()).isEqualTo("TSE001");
-        assertThat(payload.path("objective").asText()).isEqualTo("课程定位与能力目标");
-        assertThat(payload.path("syllabus").asText()).isEqualTo("课程大纲");
-        assertThat(countTable("course")).isZero();
+        // 返回实体视图（保存即生效，无建议回执）
+        assertThat(body.path("id").asText()).isNotEmpty();
+        assertThat(body.path("courseName").asText()).isEqualTo("软件测试");
+        assertThat(body.path("courseCode").asText()).isEqualTo("TSE001");
+        assertThat(body.path("objective").asText()).isEqualTo("课程定位与能力目标");
+        assertThat(body.path("syllabus").asText()).isEqualTo("课程大纲");
+        assertThat(body.path("isNew").asBoolean()).isTrue();
+        // AC-27：正式表直接落库（AC-34 新增标记 is_new=1）
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT course_name, course_code, objective, syllabus, is_new FROM course");
+        assertThat(rows).hasSize(1);
+        assertThat(String.valueOf(rows.get(0).get("course_code"))).isEqualTo("TSE001");
+        assertThat(String.valueOf(rows.get(0).get("objective"))).isEqualTo("课程定位与能力目标");
+        assertThat(String.valueOf(rows.get(0).get("syllabus"))).isEqualTo("课程大纲");
+        assertThat(flagOf(rows.get(0).get("is_new"))).isTrue();
+        Mockito.verify(cacheInvalidateClient).invalidate();
     }
 
     @Test
@@ -299,7 +283,7 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
                 curriculumId, courseRequest("测试进阶", "TSE001"), 7L, "TEACHER");
 
         assertThat(response.getStatusCodeValue()).isEqualTo(409);
-        assertThat(countTable("course_update_suggestion")).isZero();
+        assertThat(countTable("course")).isEqualTo(1);
     }
 
     @Test
@@ -320,8 +304,8 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("[REQ-21][AC-27][INV-12] PUT /courses/{id}=COURSE/UPDATE 建议（target_id 定位对象），不修改正式内容")
-    void updateCourse_shouldCreateUpdateSuggestion_withoutTouchingFormalContent() throws Exception {
+    @DisplayName("[REQ-21][AC-27] PUT /courses/{id} 修改课程保存即生效，直接改 course 正式表（不置 is_new）")
+    void updateCourse_shouldApplyFormalCourseUpdateDirectly() throws Exception {
         long curriculumId = insertCurriculum("软件工程", "2026-2027", "V1");
         long courseId = insertCourse(curriculumId, "软件测试", "TSE001", "旧目标", "旧大纲");
         String version = OBJECT_MAPPER.valueToTree(controller.getCourse(courseId, 1L, "TEACHER").getBody())
@@ -332,22 +316,19 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
         request.setSyllabus("新大纲");
         request.setVersion(version);
         ResponseEntity<?> response = controller.updateCourse(courseId, request, 7L, "TEACHER");
+        JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
-        List<Map<String, Object>> items = queryRows(
-                "SELECT change_type, target_type, target_id, change_payload FROM course_update_item");
-        assertThat(items).hasSize(1);
-        assertThat(String.valueOf(items.get(0).get("change_type"))).isEqualTo("UPDATE");
-        assertThat(String.valueOf(items.get(0).get("target_type"))).isEqualTo("COURSE");
-        assertThat(String.valueOf(items.get(0).get("target_id"))).isEqualTo(String.valueOf(courseId));
-        JsonNode payload = OBJECT_MAPPER.readTree(String.valueOf(items.get(0).get("change_payload")));
-        assertThat(payload.path("objective").asText()).isEqualTo("新目标");
-        assertThat(payload.path("syllabus").asText()).isEqualTo("新大纲");
-        // INV-12：正式课程内容保持不变
+        // 返回实体视图（保存即生效）
+        assertThat(body.path("objective").asText()).isEqualTo("新目标");
+        assertThat(body.path("syllabus").asText()).isEqualTo("新大纲");
+        // AC-27：正式表直接更新（AC-34 既有内容不置"已更新"）
         List<Map<String, Object>> rows = queryRows(
-                "SELECT course_name, objective, syllabus FROM course WHERE id = " + courseId);
-        assertThat(String.valueOf(rows.get(0).get("objective"))).isEqualTo("旧目标");
-        assertThat(String.valueOf(rows.get(0).get("syllabus"))).isEqualTo("旧大纲");
+                "SELECT course_name, objective, syllabus, is_new FROM course WHERE id = " + courseId);
+        assertThat(String.valueOf(rows.get(0).get("objective"))).isEqualTo("新目标");
+        assertThat(String.valueOf(rows.get(0).get("syllabus"))).isEqualTo("新大纲");
+        assertThat(flagOf(rows.get(0).get("is_new"))).isFalse();
+        Mockito.verify(cacheInvalidateClient).invalidate();
     }
 
     @Test
@@ -377,8 +358,8 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
     // ================= 课程模块（REQ-21、AC-27） =================
 
     @Test
-    @DisplayName("[REQ-21][AC-27] POST /courses/{id}/modules 新建模块=COURSE_MODULE/INSERT 建议（模块为课程内技能知识点分组）")
-    void createModule_shouldCreatePendingSuggestion_withoutTouchingFormalContent() throws Exception {
+    @DisplayName("[REQ-21][AC-27] POST /courses/{id}/modules 新建模块保存即生效，直接落 course_module 正式表（is_new=1）")
+    void createModule_shouldSaveFormalModuleDirectly() throws Exception {
         long curriculumId = insertCurriculum("软件工程", "2026-2027", "V1");
         long courseId = insertCourse(curriculumId, "软件测试", "TSE001", null, null);
         CourseModuleSaveRequest request = new CourseModuleSaveRequest();
@@ -389,16 +370,19 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
         JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
 
         assertThat(response.getStatusCodeValue()).isEqualTo(200);
-        assertThat(body.path("status").asText()).isEqualTo("PENDING");
-        List<Map<String, Object>> items = queryRows(
-                "SELECT change_type, target_type, target_id, change_payload FROM course_update_item");
-        assertThat(items).hasSize(1);
-        assertThat(String.valueOf(items.get(0).get("change_type"))).isEqualTo("INSERT");
-        assertThat(String.valueOf(items.get(0).get("target_type"))).isEqualTo("COURSE_MODULE");
-        JsonNode payload = OBJECT_MAPPER.readTree(String.valueOf(items.get(0).get("change_payload")));
-        assertThat(payload.path("moduleName").asText()).isEqualTo("测试设计");
-        assertThat(payload.path("sortNo").asInt()).isEqualTo(1);
-        assertThat(countTable("course_module")).isZero();
+        // 返回实体视图（保存即生效，无建议回执）
+        assertThat(body.path("id").asText()).isNotEmpty();
+        assertThat(body.path("courseId").asText()).isEqualTo(String.valueOf(courseId));
+        assertThat(body.path("moduleName").asText()).isEqualTo("测试设计");
+        assertThat(body.path("sortNo").asInt()).isEqualTo(1);
+        assertThat(body.path("isNew").asBoolean()).isTrue();
+        // AC-27：正式表直接落库（AC-34 新增标记 is_new=1）
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT module_name, sort_no, is_new FROM course_module");
+        assertThat(rows).hasSize(1);
+        assertThat(String.valueOf(rows.get(0).get("module_name"))).isEqualTo("测试设计");
+        assertThat(flagOf(rows.get(0).get("is_new"))).isTrue();
+        Mockito.verify(cacheInvalidateClient).invalidate();
     }
 
     @Test
@@ -415,6 +399,28 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
                 .getStatusCodeValue()).isEqualTo(422);
         assertThat(controller.createModule(999L, blank, 7L, "TEACHER").getStatusCodeValue()).isEqualTo(404);
         assertNoWrites(baseline);
+    }
+
+    @Test
+    @DisplayName("[REQ-21] GET /courses/{id}/modules 查询课程内模块列表（采纳后模块可见性）；课程不存在 → 404")
+    void listModules_shouldReturnModulesOfCourse_or404() throws Exception {
+        long curriculumId = insertCurriculum("软件工程", "2026-2027", "V1");
+        long courseId = insertCourse(curriculumId, "大模型应用开发", "AI-101", null, null);
+        insertCourseModule(courseId, "大模型基础与提示词工程", 1);
+        insertCourseModule(courseId, "RAG与Agent应用工程", 2);
+
+        ResponseEntity<?> response = controller.listModules(courseId, 1L, "TEACHER");
+        JsonNode body = OBJECT_MAPPER.valueToTree(response.getBody());
+
+        assertThat(response.getStatusCodeValue()).isEqualTo(200);
+        assertThat(body.size()).isEqualTo(2);
+        assertThat(body.get(0).path("moduleName").asText()).isEqualTo("大模型基础与提示词工程");
+        assertThat(body.get(0).path("sortNo").asInt()).isEqualTo(1);
+        assertThat(body.get(0).path("courseId").asText()).isEqualTo(String.valueOf(courseId));
+        assertThat(body.get(1).path("moduleName").asText()).isEqualTo("RAG与Agent应用工程");
+        assertThat(body.get(1).path("sortNo").asInt()).isEqualTo(2);
+
+        assertThat(controller.listModules(999L, 1L, "TEACHER").getStatusCodeValue()).isEqualTo(404);
     }
 
     // ================= 角色门（INV-15/16） =================
@@ -441,6 +447,19 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
         assertNoWrites(baseline);
     }
 
+    @Test
+    @DisplayName("[spec.md#术语表-查询结果缓存-时机④] 缓存失效调用失败只记日志，不阻断保存生效")
+    void cacheInvalidateFailure_shouldNotBlockSave() throws Exception {
+        Mockito.doThrow(new RuntimeException("data-service connection refused"))
+                .when(cacheInvalidateClient).invalidate();
+
+        ResponseEntity<?> response = controller.create(
+                curriculumRequest("软件工程", "2026-2027", "V1", null), 7L, "TEACHER");
+
+        assertThat(response.getStatusCodeValue()).isEqualTo(200);
+        assertThat(countTable("curriculum")).isEqualTo(1);
+    }
+
     // ================= 夹具与断言辅助 =================
 
     private static CurriculumSaveRequest curriculumRequest(String majorName, String academicYear,
@@ -464,8 +483,7 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
     private Map<String, Long> tableCountsSnapshot() throws Exception {
         Map<String, Long> counts = new LinkedHashMap<String, Long>();
         String[] tables = new String[] {
-                "course_update_suggestion", "course_update_item", "curriculum",
-                "course", "course_module", "skill_knowledge_point"
+                "curriculum", "course", "course_module", "skill_knowledge_point"
         };
         for (String table : tables) {
             counts.put(table, countTable(table));
@@ -473,7 +491,7 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
         return counts;
     }
 
-    /** AC-27 负向断言：正式实体表与建议表均无任何写入（与基线行数一致）。 */
+    /** AC-27 负向断言：正式实体表无任何写入（与基线行数一致）。 */
     private void assertNoWrites(Map<String, Long> baseline) throws Exception {
         assertThat(tableCountsSnapshot()).isEqualTo(baseline);
     }
@@ -481,6 +499,14 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
     private long countTable(String table) throws Exception {
         List<Map<String, Object>> rows = queryRows("SELECT COUNT(*) AS cnt FROM " + table);
         return ((Number) rows.get(0).get("cnt")).longValue();
+    }
+
+    /** TINYINT(1) 取值归一（MySQL 驱动可能回 Boolean 或 Number）。 */
+    private static boolean flagOf(Object value) {
+        if (value instanceof Boolean) {
+            return ((Boolean) value).booleanValue();
+        }
+        return value != null && ((Number) value).intValue() == 1;
     }
 
     private List<Map<String, Object>> queryRows(String sql) throws Exception {
@@ -527,6 +553,21 @@ class CurriculumControllerTest extends MySqlIntegrationTestBase {
             ps.setString(3, courseCode);
             ps.setString(4, objective);
             ps.setString(5, syllabus);
+            ps.executeUpdate();
+            ResultSet keys = ps.getGeneratedKeys();
+            keys.next();
+            return keys.getLong(1);
+        }
+    }
+
+    private long insertCourseModule(long courseId, String moduleName, int sortNo) throws Exception {
+        try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO course_module (course_id, module_name, sort_no, is_new) VALUES (?, ?, ?, 1)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, courseId);
+            ps.setString(2, moduleName);
+            ps.setInt(3, sortNo);
             ps.executeUpdate();
             ResultSet keys = ps.getGeneratedKeys();
             keys.next();

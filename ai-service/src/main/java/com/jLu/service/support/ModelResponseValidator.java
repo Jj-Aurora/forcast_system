@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.dto.AdjustmentSuggestionItem;
+import com.jLu.dto.AdjustmentSuggestionRequest;
 import com.jLu.dto.AiJobInput;
 import com.jLu.dto.CompanyInput;
 import com.jLu.dto.FieldMappingItem;
@@ -17,6 +18,7 @@ import com.jLu.dto.TagMappingItem;
 import com.jLu.exception.DownstreamServiceException;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -131,7 +133,7 @@ public class ModelResponseValidator {
         LEVEL_TO_DB_CODE = Collections.unmodifiableMap(levelCodes);
     }
 
-    // 专业调整建议输出契约五字段固定结构（plan.md#3.4 专业调整建议生成提示词契约）
+    // 专业调整建议输出契约六字段固定结构（plan.md#3.4 专业调整建议生成提示词契约，2026-12-12 修订：changeItems AI 直出）
     private static final Set<String> ADJUSTMENT_SUGGESTION_KEYS = new HashSet<String>();
     static {
         ADJUSTMENT_SUGGESTION_KEYS.add("recommendedType");
@@ -139,6 +141,55 @@ public class ModelResponseValidator {
         ADJUSTMENT_SUGGESTION_KEYS.add("title");
         ADJUSTMENT_SUGGESTION_KEYS.add("desc");
         ADJUSTMENT_SUGGESTION_KEYS.add("accordingTo");
+        ADJUSTMENT_SUGGESTION_KEYS.add("changeItems");
+    }
+
+    // 变更明细元素固定三字段（plan.md#3.4 changeItems 规则 1）
+    private static final Set<String> CHANGE_ITEM_KEYS = new HashSet<String>();
+    static {
+        CHANGE_ITEM_KEYS.add("targetType");
+        CHANGE_ITEM_KEYS.add("targetId");
+        CHANGE_ITEM_KEYS.add("changePayload");
+    }
+
+    /** 变更对象类型词表（plan.md#3.4 changeItems 规则 2，落 major_suggestion_item.target_type）。 */
+    public static final String TARGET_CURRICULUM = "CURRICULUM";
+    public static final String TARGET_COURSE = "COURSE";
+    public static final String TARGET_MODULE = "COURSE_MODULE";
+    public static final String TARGET_KNOWLEDGE_POINT = "SKILL_KNOWLEDGE_POINT";
+    private static final Set<String> TARGET_TYPE_VOCAB = new HashSet<String>();
+    static {
+        TARGET_TYPE_VOCAB.add(TARGET_CURRICULUM);
+        TARGET_TYPE_VOCAB.add(TARGET_COURSE);
+        TARGET_TYPE_VOCAB.add(TARGET_MODULE);
+        TARGET_TYPE_VOCAB.add(TARGET_KNOWLEDGE_POINT);
+    }
+
+    /** INSERT 载荷必填字段（plan.md#3.4 changeItems 规则 4，与采纳回放 SuggestionReviewService.validateItems 对齐）。 */
+    private static final Map<String, String[]> INSERT_REQUIRED_FIELDS;
+    static {
+        Map<String, String[]> required = new LinkedHashMap<String, String[]>();
+        required.put(TARGET_CURRICULUM, new String[]{"majorName", "academicYear", "versionNo"});
+        required.put(TARGET_COURSE, new String[]{"curriculumId", "courseName", "courseCode"});
+        required.put(TARGET_MODULE, new String[]{"courseId", "moduleName"});
+        required.put(TARGET_KNOWLEDGE_POINT, new String[]{"moduleId", "skillPointCode", "name", "abilityGoal"});
+        INSERT_REQUIRED_FIELDS = Collections.unmodifiableMap(required);
+    }
+
+    /**
+     * changePayload 键白名单（plan.md#3.4 行字段名，与采纳侧 SuggestionReviewService 白名单一致，2026-12-12 用户裁决 A）：
+     * 上下文词汇（outline/positioning/spName/goal/skills 等）是输入侧描述字段，不得落行字段键，
+     * 违规显式失败触发重试，禁止混入契约外字段流到采纳侧。
+     */
+    private static final Map<String, List<String>> PAYLOAD_ALLOWED_KEYS;
+    static {
+        Map<String, List<String>> allowed = new LinkedHashMap<String, List<String>>();
+        allowed.put(TARGET_CURRICULUM, Arrays.asList("majorName", "academicYear", "versionNo", "remark"));
+        allowed.put(TARGET_COURSE, Arrays.asList("curriculumId", "courseName", "courseCode", "catalog", "semester",
+                "credit", "hours", "ownerUserId", "objective", "syllabus"));
+        allowed.put(TARGET_MODULE, Arrays.asList("courseId", "moduleName", "sortNo"));
+        allowed.put(TARGET_KNOWLEDGE_POINT, Arrays.asList("moduleId", "skillPointCode", "name", "abilityGoal", "tagIds"));
+        PAYLOAD_ALLOWED_KEYS = Collections.unmodifiableMap(allowed);
     }
 
     /** 专业调整建议每次产出条数下限/上限（用户裁决 2026-11-27：10~14 条，不足或超范围显式暴露，不静默裁剪或补齐）。 */
@@ -431,13 +482,18 @@ public class ModelResponseValidator {
     }
 
     /**
-     * 专业调整建议响应结构校验与落库衔接翻译（plan.md#3.4 专业调整建议生成提示词契约）：
-     * 五字段固定结构、recommendedType 必带（三类之一，缺失即结构校验失败）、level 为高/中/低优先级；
+     * 专业调整建议响应结构校验与落库衔接翻译（plan.md#3.4 专业调整建议生成提示词契约，2026-12-12 修订）：
+     * 六字段固定结构、recommendedType 必带（三类之一，缺失即结构校验失败）、level 为高/中/低优先级；
      * 每次产出 10~14 条，不足或超范围（recommendedType 超出三类/不在勾选范围）显式失败，不静默裁剪（AC-30）；
-     * accordingTo 为非空依据数组（INV-11 依据可追溯）；译文按落库翻译表输出 recommendedTypeCode/level。
+     * accordingTo 为非空依据数组（INV-11 依据可追溯）；译文按落库翻译表输出 recommendedTypeCode/level；
+     * changeItems 变更明细（2026-12-12 裁决方案 A）：固定三字段、targetType 四类词表、targetId 非空必须
+     * 取自输入清单且与 targetType 匹配（禁止编造，同 databseFieldKey 校验先例）、INSERT 载荷必填字段齐全、
+     * tagIds 取自输入标准技能标签 ID；允许空数组=无自动落地变更（采纳仅记录决策）。
      */
     public List<AdjustmentSuggestionItem> validateAdjustmentSuggestions(String rawResponse,
-                                                                        List<String> requestedTypes) {
+                                                                        AdjustmentSuggestionRequest request) {
+        List<String> requestedTypes = request == null ? null : request.getRecommendedTypes();
+        ChangeInventory inventory = ChangeInventory.of(request);
         JsonNode array = parseArray(rawResponse);
         if (array.size() < SUGGESTION_MIN_COUNT || array.size() > SUGGESTION_MAX_COUNT) {
             fail("每次生成 10~14 条建议，实际 " + array.size() + " 条（不足或超范围显式暴露，不静默裁剪或补齐）");
@@ -448,7 +504,7 @@ public class ModelResponseValidator {
             String where = "第" + (i + 1) + "条";
             Set<String> keys = fieldNames(node, where);
             if (!keys.equals(ADJUSTMENT_SUGGESTION_KEYS)) {
-                fail(where + "：必须为五字段固定结构 recommendedType/level/title/desc/accordingTo");
+                fail(where + "：必须为六字段固定结构 recommendedType/level/title/desc/accordingTo/changeItems");
             }
             // recommendedType 必带（三类之一）：缺失即结构校验失败（plan.md#3.4 落库衔接表）
             String recommendedType = textual(node, "recommendedType", where);
@@ -456,7 +512,7 @@ public class ModelResponseValidator {
                 fail(where + "：recommendedType 越界词表 \"" + recommendedType
                         + "\"（三类：专业方向/课程内容/知识技能点）");
             }
-            if (!requestedTypes.contains(recommendedType)) {
+            if (requestedTypes == null || !requestedTypes.contains(recommendedType)) {
                 fail(where + "：recommendedType \"" + recommendedType + "\" 不在勾选范围（建议范围）内，显式失败不静默裁剪");
             }
             String level = textual(node, "level", where);
@@ -484,9 +540,190 @@ public class ModelResponseValidator {
             item.setTitle(title);
             item.setDesc(desc);
             item.setAccordingTo(accordingTo);
+            item.setChangeItems(validateChangeItems(node.get("changeItems"), inventory, where));
             items.add(item);
         }
         return items;
+    }
+
+    /** changeItems 校验（plan.md#3.4 changeItems 规则，2026-12-12 裁决方案 A）；允许空数组=无自动落地变更。 */
+    private static List<AdjustmentSuggestionItem.ChangeItem> validateChangeItems(JsonNode changeItemsNode,
+                                                                                 ChangeInventory inventory,
+                                                                                 String where) {
+        if (changeItemsNode == null || !changeItemsNode.isArray()) {
+            fail(where + "：changeItems 必须为变更明细数组（允许空数组=无自动落地变更）");
+        }
+        List<AdjustmentSuggestionItem.ChangeItem> changeItems = new ArrayList<AdjustmentSuggestionItem.ChangeItem>();
+        for (int c = 0; c < changeItemsNode.size(); c++) {
+            JsonNode changeNode = changeItemsNode.get(c);
+            String changeWhere = where + " changeItems第" + (c + 1) + "项";
+            Set<String> changeKeys = fieldNames(changeNode, changeWhere);
+            if (!changeKeys.equals(CHANGE_ITEM_KEYS)) {
+                fail(changeWhere + "：必须为固定三字段 targetType/targetId/changePayload");
+            }
+            String targetType = textual(changeNode, "targetType", changeWhere);
+            if (!TARGET_TYPE_VOCAB.contains(targetType)) {
+                fail(changeWhere + "：targetType 越界词表 \"" + targetType
+                        + "\"（CURRICULUM/COURSE/COURSE_MODULE/SKILL_KNOWLEDGE_POINT）");
+            }
+            String targetId = textual(changeNode, "targetId", changeWhere);
+            JsonNode payloadNode = changeNode.get("changePayload");
+            if (payloadNode == null || !payloadNode.isObject()) {
+                fail(changeWhere + "：changePayload 必须为行字段对象");
+            }
+            // changePayload 键白名单（plan.md#3.4 行字段名）：上下文词汇（outline/positioning 等）不得落行字段键
+            List<String> allowedKeys = PAYLOAD_ALLOWED_KEYS.get(targetType);
+            List<String> illegalKeys = new ArrayList<String>();
+            for (String payloadKey : fieldNames(payloadNode, changeWhere)) {
+                if (!allowedKeys.contains(payloadKey)) {
+                    illegalKeys.add(payloadKey);
+                }
+            }
+            if (!illegalKeys.isEmpty()) {
+                fail(changeWhere + "：changePayload 含契约外字段：" + String.join("、", illegalKeys)
+                        + "（plan.md#3.4 " + targetType + " 允许字段：" + String.join("/", allowedKeys)
+                        + "；上下文字段名如 outline/positioning/spName/goal 不得作为行字段键）");
+            }
+            if (!targetId.isEmpty()) {
+                // 修改现有对象：targetId 必须取自输入清单且与 targetType 匹配（禁止编造，plan.md#3.4 规则 3）
+                if (!inventory.containsTarget(targetType, targetId)) {
+                    if (inventory.containsAnyTarget(targetId)) {
+                        fail(changeWhere + "：targetId \"" + targetId + "\" 与 targetType " + targetType
+                                + " 不匹配（必须取该类型对应的输入清单 ID）");
+                    }
+                    fail(changeWhere + "：targetId \"" + targetId + "\" 不在输入清单中（类型 " + targetType
+                            + " 对应 ID），禁止编造");
+                }
+            } else {
+                // 新增对象：INSERT 载荷必填字段（plan.md#3.4 规则 4，与采纳回放对齐）
+                for (String required : INSERT_REQUIRED_FIELDS.get(targetType)) {
+                    JsonNode value = payloadNode.get(required);
+                    if (value == null || (value.isTextual() && value.asText().trim().isEmpty())) {
+                        fail(changeWhere + "：新增" + targetType + " 缺少必填字段 " + required + "（INSERT 载荷必填）");
+                    }
+                }
+            }
+            if (TARGET_KNOWLEDGE_POINT.equals(targetType)) {
+                validateTagIds(payloadNode.get("tagIds"), targetId.isEmpty(), inventory, changeWhere);
+            }
+            AdjustmentSuggestionItem.ChangeItem changeItem = new AdjustmentSuggestionItem.ChangeItem();
+            changeItem.setTargetType(targetType);
+            changeItem.setTargetId(targetId);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> payload = STRICT.convertValue(payloadNode, Map.class);
+            changeItem.setChangePayload(payload);
+            changeItems.add(changeItem);
+        }
+        return changeItems;
+    }
+
+    /** 技能点 tagIds：新增必带非空数组；给出时元素必须取自输入标准技能标签 ID（禁止编造，REL-18 采纳侧再校验存在性）。 */
+    private static void validateTagIds(JsonNode tagIdsNode, boolean insert, ChangeInventory inventory, String where) {
+        if (tagIdsNode == null || !tagIdsNode.isArray() || tagIdsNode.size() == 0) {
+            if (insert) {
+                fail(where + "：新增技能点 tagIds 必须为非空数组（AC-27/REL-18）");
+            }
+            return;
+        }
+        for (int t = 0; t < tagIdsNode.size(); t++) {
+            JsonNode tagNode = tagIdsNode.get(t);
+            if (tagNode == null || !tagNode.isTextual() || tagNode.asText().trim().isEmpty()) {
+                fail(where + "：tagIds 元素必须为非空字符串");
+            }
+            if (!inventory.tagIds.contains(tagNode.asText().trim())) {
+                fail(where + "：tagIds \"" + tagNode.asText().trim() + "\" 不在输入标准技能标签 ID 中，禁止编造");
+            }
+        }
+    }
+
+    /** 输入清单（changeItems 的 targetId/tagIds 取值域，plan.md#3.4 规则 3/4；同 databseFieldKey「禁止编造」先例）。 */
+    private static final class ChangeInventory {
+        final Set<String> curriculumIds = new HashSet<String>();
+        final Set<String> courseIds = new HashSet<String>();
+        final Set<String> moduleIds = new HashSet<String>();
+        final Set<String> skillPointIds = new HashSet<String>();
+        final Set<String> tagIds = new HashSet<String>();
+
+        static ChangeInventory of(AdjustmentSuggestionRequest request) {
+            ChangeInventory inventory = new ChangeInventory();
+            if (request == null) {
+                return inventory;
+            }
+            if (request.getTagVocabulary() != null) {
+                for (AdjustmentSuggestionRequest.TagVocabulary tag : request.getTagVocabulary()) {
+                    addTrimmed(inventory.tagIds, tag == null ? null : tag.getTagId());
+                }
+            }
+            if (request.getJobs() != null) {
+                for (AdjustmentSuggestionRequest.Job job : request.getJobs()) {
+                    if (job != null && job.getSkills() != null) {
+                        for (String tagId : job.getSkills()) {
+                            addTrimmed(inventory.tagIds, tagId);
+                        }
+                    }
+                }
+            }
+            AdjustmentSuggestionRequest.CourseSystem courseSystem = request.getCourseSystem();
+            if (courseSystem == null) {
+                return inventory;
+            }
+            addTrimmed(inventory.curriculumIds, courseSystem.getCourseSystemId());
+            if (courseSystem.getCourses() == null) {
+                return inventory;
+            }
+            for (AdjustmentSuggestionRequest.Course course : courseSystem.getCourses()) {
+                if (course == null) {
+                    continue;
+                }
+                addTrimmed(inventory.courseIds, course.getCourseId());
+                if (course.getModules() != null) {
+                    for (AdjustmentSuggestionRequest.Module module : course.getModules()) {
+                        addTrimmed(inventory.moduleIds, module == null ? null : module.getModuleId());
+                    }
+                }
+                if (course.getSkillPoints() != null) {
+                    for (AdjustmentSuggestionRequest.SkillPoint skillPoint : course.getSkillPoints()) {
+                        if (skillPoint == null) {
+                            continue;
+                        }
+                        addTrimmed(inventory.skillPointIds, skillPoint.getSpId());
+                        addTrimmed(inventory.moduleIds, skillPoint.getModuleId());
+                        if (skillPoint.getSkills() != null) {
+                            for (String tagId : skillPoint.getSkills()) {
+                                addTrimmed(inventory.tagIds, tagId);
+                            }
+                        }
+                    }
+                }
+            }
+            return inventory;
+        }
+
+        boolean containsTarget(String targetType, String targetId) {
+            String id = targetId.trim();
+            if (TARGET_CURRICULUM.equals(targetType)) {
+                return curriculumIds.contains(id);
+            }
+            if (TARGET_COURSE.equals(targetType)) {
+                return courseIds.contains(id);
+            }
+            if (TARGET_MODULE.equals(targetType)) {
+                return moduleIds.contains(id);
+            }
+            return skillPointIds.contains(id);
+        }
+
+        boolean containsAnyTarget(String targetId) {
+            String id = targetId.trim();
+            return curriculumIds.contains(id) || courseIds.contains(id)
+                    || moduleIds.contains(id) || skillPointIds.contains(id);
+        }
+
+        private static void addTrimmed(Set<String> target, String value) {
+            if (value != null && !value.trim().isEmpty()) {
+                target.add(value.trim());
+            }
+        }
     }
 
     private static void checkJobIdentity(JsonNode node, AiJobInput job, String where) {

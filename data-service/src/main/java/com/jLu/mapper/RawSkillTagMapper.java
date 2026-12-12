@@ -22,6 +22,21 @@ public interface RawSkillTagMapper {
     @Select("SELECT id, record_id, tag_text FROM raw_skill_tag WHERE record_id = #{recordId} ORDER BY id")
     List<Map<String, Object>> findByRecordId(@Param("recordId") Long recordId);
 
+    /** 批量回读原文技能标签（结果面板 jobs.items.skills，INV-03 原文保留、按 id 升序）。 */
+    @Select("<script>SELECT id, record_id, tag_text FROM raw_skill_tag WHERE record_id IN "
+            + "<foreach collection='recordIds' item='rid' open='(' separator=',' close=')'>#{rid}</foreach> "
+            + "ORDER BY id</script>")
+    List<Map<String, Object>> findByRecordIds(@Param("recordIds") List<Long> recordIds);
+
+    /** 已映射标准技能标签名（岗位分类/AI 协同输入 skills 参考，plan.md#3.4；按 record_id,标准标签 id 升序）。 */
+    @Select("<script>SELECT t.record_id, s.tag_name FROM raw_skill_tag t "
+            + "JOIN skill_tag_mapping m ON m.raw_tag_id = t.id "
+            + "JOIN standard_skill_tag s ON s.id = m.standard_tag_id "
+            + "WHERE t.record_id IN "
+            + "<foreach collection='recordIds' item='rid' open='(' separator=',' close=')'>#{rid}</foreach> "
+            + "ORDER BY t.record_id, s.id</script>")
+    List<Map<String, Object>> findStandardTagNamesByRecordIds(@Param("recordIds") List<Long> recordIds);
+
     /** 已有原始标签成果的记录（重试复用成功结果依据，AC-45）。 */
     @Select("SELECT DISTINCT t.record_id FROM raw_skill_tag t "
             + "JOIN raw_recruitment_record r ON r.id = t.record_id WHERE r.task_id = #{taskId}")

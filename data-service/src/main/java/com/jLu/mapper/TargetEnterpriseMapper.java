@@ -32,9 +32,10 @@ public interface TargetEnterpriseMapper {
     /** 清单查询（keyword=企业名模糊，可空；动态 SQL 见同包 XML）。 */
     List<Map<String, Object>> findTargets(@Param("keyword") String keyword);
 
-    /** 按 ID 读取单行（含 version 乐观锁）。 */
-    @Select("SELECT id, enterprise_name, source, status, created_by, is_soft_data_intel_cloud, version, "
-            + "created_at, updated_at FROM target_enterprise WHERE id = #{id}")
+    /** 按 ID 读取单行（含 version 乐观锁）。列别名驼峰，规避 map-underscore-to-camel-case 差异。 */
+    @Select("SELECT id, enterprise_name AS enterpriseName, source, status, created_by AS createdBy, "
+            + "is_soft_data_intel_cloud AS isSoftDataIntelCloud, version, "
+            + "created_at AS createdAt, updated_at AS updatedAt FROM target_enterprise WHERE id = #{id}")
     Map<String, Object> findById(@Param("id") Long id);
 
     /** 按基础清洗后企业名查 ID（uk_target_enterprise 重名校验）。 */

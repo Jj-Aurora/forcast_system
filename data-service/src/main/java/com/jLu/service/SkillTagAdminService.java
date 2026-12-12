@@ -1,9 +1,9 @@
 package com.jLu.service;
 
 // Implements: [REQ-19][AC-25][AC-46][AC-03][INV-18] tasks.md T120 — 标准技能标签维护服务
-// spec.md#REQ-19（数据分析员可新增或合并标准技能标签；标签分类为 AI 工程、基础架构与云服务、
-//   数据工程、测试与质量、安全合规与其他）；
-// spec.md#AC-25（标准标签为具体技能标签并归入五类已定义标签分类——分类限五类，出界显式拒绝）；
+// spec.md#REQ-19（数据分析员可新增或合并标准技能标签；标签分类为 AI 工程、软件研发、基础架构与云服务、
+//   数据工程、测试与质量、安全合规与其他——2026-12-11 用户裁决增设「软件研发」）；
+// spec.md#AC-25（标准标签为具体技能标签并归入六类已定义标签分类——分类限六类，出界显式拒绝）；
 // spec.md#INV-18/AC-46（标签维护与合并写本地审计；合并最终提交：岗位映射归并保留标签、
 //   源标签停用，原始技能标签文本不动）；
 // plan.md#3.3（新增/修改；版本不匹配 → 409 防覆盖；重名 409）。
@@ -11,9 +11,12 @@ package com.jLu.service;
 // 乐观版本（自裁，db-design.md#ENTITY-14 无 version 列且不改表结构）：版本令牌=行内容指纹
 //   （tag_name|category_name|status|updated_at 的 SHA-256 摘要）；他人修改后令牌失配 → 409 防覆盖。
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jLu.dto.SkillTagSaveRequest;
 import com.jLu.dto.SkillTagView;
+import com.jLu.dto.TagAuditTraceView;
+import com.jLu.dto.TagMappingTraceView;
 import com.jLu.entity.SkillTagCategory;
 import com.jLu.exception.BusinessValidationException;
 import com.jLu.exception.ResourceNotFoundException;
@@ -56,6 +59,7 @@ public class SkillTagAdminService {
     private static final Logger log = LoggerFactory.getLogger(SkillTagAdminService.class);
 
     private final SkillTagAdminMapper skillTagAdminMapper;
+    private final DataAuditRecordMapper dataAuditRecordMapper;
     private final AuditRecorder auditRecorder;
     private final Clock clock;
     private final QueryResultCache queryResultCache;
@@ -65,6 +69,7 @@ public class SkillTagAdminService {
                                 Clock clock,
                                 QueryResultCache queryResultCache) {
         this.skillTagAdminMapper = skillTagAdminMapper;
+        this.dataAuditRecordMapper = dataAuditRecordMapper;
         this.auditRecorder = new AuditRecorder(dataAuditRecordMapper);
         this.clock = clock;
         this.queryResultCache = queryResultCache;
@@ -105,11 +110,99 @@ public class SkillTagAdminService {
         }
         Long categoryId = requireCategoryId(categoryName);
         skillTagAdminMapper.insertTag(tagName, categoryId, userId);
+        Long tagId = skillTagAdminMapper.findIdByName(tagName);
+        // REQ-19「由数据分析员新增后再映射」（2026-12-08 裁决）：说法一致（忽略大小写与首尾空格）
+        // 的待映射原始标签自动建立 MANUAL 映射（AI 无法判定的「语义相同」仍留待映射，不编造关联）；
+        // 已映射行不改写（uk_tag_mapping_raw 多对一裁决），原始标签原文保留（INV-03）
+        for (Long rawTagId : skillTagAdminMapper.findPendingRawTagIdsByName(tagName)) {
+            skillTagAdminMapper.insertTagMapping(rawTagId, tagId);
+        }
         auditRecorder.record(userId, null, AUDIT_CREATE, TARGET_TYPE_SKILL_TAG, null,
                 auditDetail(tagName, categoryName), LocalDateTime.now(clock));
         // 失效时机②（spec.md#术语表-查询结果缓存）：标准技能标签新增 → 立即失效看板/查询结果缓存
         invalidateQueryResultCache("标准技能标签新增（tagName=" + tagName + "）");
-        return viewOf(requireRow(skillTagAdminMapper.findIdByName(tagName)));
+        return viewOf(requireRow(tagId));
+    }
+
+    /** 映射追溯（plan.md#3.3 GET /skills/tags/mappings）：原始标签→标准标签映射行，含待映射（AC-25 显式，不以默认标签掩盖）。 */
+    public List<TagMappingTraceView> listTagMappings() {
+        List<TagMappingTraceView> views = new ArrayList<TagMappingTraceView>();
+        for (Map<String, Object> row : skillTagAdminMapper.findTagMappingTrace()) {
+            TagMappingTraceView view = new TagMappingTraceView();
+            view.setRawTagId(String.valueOf(((Number) row.get("raw_tag_id")).longValue()));
+            view.setRawTagText((String) row.get("raw_tag_text"));
+            String standardTagName = (String) row.get("standard_tag_name");
+            if (standardTagName == null) {
+                view.setStatus(SkillTagResultService.STATUS_UNMAPPED);
+            } else {
+                view.setStatus(SkillTagResultService.STATUS_MAPPED);
+                view.setStandardTagName(standardTagName);
+                view.setMappedBy((String) row.get("mapped_by"));
+            }
+            views.add(view);
+        }
+        return views;
+    }
+
+    /** 审计留痕（plan.md#3.3 GET /skills/tags/audit）：标签治理操作审计行（target_type=SKILL_TAG，INV-18）。 */
+    public List<TagAuditTraceView> listTagAuditRecords() {
+        Map<Long, String> tagNames = new LinkedHashMap<Long, String>();
+        for (Map<String, Object> row : skillTagAdminMapper.findTags(null, null)) {
+            tagNames.put(((Number) row.get("id")).longValue(), (String) row.get("tag_name"));
+        }
+        List<TagAuditTraceView> views = new ArrayList<TagAuditTraceView>();
+        for (Map<String, Object> row : dataAuditRecordMapper.selectFiltered(
+                null, null, TARGET_TYPE_SKILL_TAG, null, null)) {
+            views.add(auditViewOf(row, tagNames));
+        }
+        return views;
+    }
+
+    private static TagAuditTraceView auditViewOf(Map<String, Object> row, Map<Long, String> tagNames) {
+        String detail = (String) row.get("detail");
+        TagAuditTraceView view = new TagAuditTraceView();
+        view.setAuditId(String.valueOf(((Number) row.get("id")).longValue()));
+        view.setCreatedAt(formatTime(row.get("created_at")));
+        // operator：用户名快照缺失时回退用户 ID（不静默置空）；标签治理写入恒有操作用户（角色门保证）
+        Object username = row.get("username");
+        view.setOperator(username != null ? String.valueOf(username) : String.valueOf(row.get("user_id")));
+        view.setAction((String) row.get("action"));
+        view.setDetail(detail);
+        JsonNode detailJson = parseDetail(detail);
+        if (detailJson.has("mergeId")) {
+            view.setMergeId(detailJson.path("mergeId").asText());
+            view.setTarget(mergeTargetOf(detailJson, tagNames));
+        } else {
+            view.setTarget(detailJson.path("tagName").asText()
+                    + "（" + detailJson.path("categoryName").asText() + "）");
+        }
+        return view;
+    }
+
+    /** 合并审计对象展示：「源标签 → 保留标签」（名称按当前标签行解析；合并仅停用不删行，INV-18）。 */
+    private static String mergeTargetOf(JsonNode detail, Map<Long, String> tagNames) {
+        StringBuilder target = new StringBuilder();
+        for (JsonNode sourceId : detail.path("sourceTagIds")) {
+            if (target.length() > 0) {
+                target.append("、");
+            }
+            target.append(tagNameOf(tagNames, sourceId));
+        }
+        return target.append(" → ").append(tagNameOf(tagNames, detail.path("targetTagId"))).toString();
+    }
+
+    private static String tagNameOf(Map<Long, String> tagNames, JsonNode idNode) {
+        String tagName = tagNames.get(idNode.asLong());
+        // 名称缺失显式回退标签 ID，不静默置空
+        return tagName != null ? tagName : "#" + idNode.asText();
+    }
+
+    private static JsonNode parseDetail(String detail) {
+        try {
+            return OBJECT_MAPPER.readTree(detail);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("审计明细 JSON 不可解析：" + detail, e);
+        }
     }
 
     /** 失效看板/查询结果缓存（键前缀 dash:）；失败显式记录，不放大为业务故障（plan.md#1.5）。 */
@@ -192,20 +285,20 @@ public class SkillTagAdminService {
 
     // ---------- 校验与派生 ----------
 
-    /** 五类固定分类限界（AC-25）：出界显式拒绝。 */
+    /** 六类固定分类限界（AC-25，2026-12-11 用户裁决增设「软件研发」）：出界显式拒绝。 */
     private static String requireFixedCategory(String categoryName) {
         if (categoryName == null || categoryName.isEmpty()) {
-            throw new IllegalArgumentException("标签分类必填（五类：AI 工程、基础架构与云服务、数据工程、测试与质量、安全合规与其他）");
+            throw new IllegalArgumentException("标签分类必填（六类：AI 工程、软件研发、基础架构与云服务、数据工程、测试与质量、安全合规与其他）");
         }
         for (SkillTagCategory category : SkillTagCategory.values()) {
             if (category.getDisplayName().equals(categoryName)) {
                 return categoryName;
             }
         }
-        throw new IllegalArgumentException("标签分类必须为五类之一：" + categoryName);
+        throw new IllegalArgumentException("标签分类必须为六类之一：" + categoryName);
     }
 
-    /** 五类固定分类字典（db-design.md#ENTITY-15 uk_category_name）：缺失即初始化，不静默失败。 */
+    /** 六类固定分类字典（db-design.md#ENTITY-15 uk_category_name）：缺失即初始化，不静默失败。 */
     private Long requireCategoryId(String categoryName) {
         Long categoryId = skillTagAdminMapper.findCategoryId(categoryName);
         if (categoryId == null) {

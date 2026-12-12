@@ -71,13 +71,21 @@ export interface ImportTaskView {
   version: number;
 }
 
-/** 结果面板岗位条目（plan.md#3.5 ImportResultView.jobs 条目；REQ-07 结果面板字段） */
+/** 结果面板岗位条目（plan.md#3.5 ImportResultView.jobs 条目；REQ-07 结果面板字段；skills=AI 抽取原文技能标签 INV-03） */
 export interface ImportResultJobItem {
   rawRecordId: string;
   enterpriseName: string;
   jobName: string;
   status: string;
   diagnostic?: string | null;
+  skills: string[];
+}
+
+/** 批次有效记录发布日期范围（plan.md#3.5 ImportResultView.publishRange，2026-12-11 用户裁决）：
+ *  口径=有效记录（is_duplicate=0 AND is_discarded=0）publish_time min/max（yyyy-MM-dd）；无有效发布日期=null */
+export interface ImportPublishRange {
+  min: string;
+  max: string;
 }
 
 /** 导入结果面板（REQ-07/AC-43；plan.md#3.5 ImportResultView；契约样例 contracts/import-result-view.sample.json） */
@@ -91,5 +99,9 @@ export interface ImportResultView {
     softwareImport: RatioValue;
     aiTaggingSuccess: RatioValue;
   };
+  publishRange: ImportPublishRange | null;
+  /** 批次分析范围内公司清单（plan.md#3.5，2026-12-11 用户裁决，REQ-24/INV-11）：
+   *  有效记录中软数智云企业（enterprise_track=1）清洗后企业名称精确去重升序（数据覆盖企业口径，不合并别名）；无=空数组 */
+  analysisCompanies: string[];
   jobs: Page<ImportResultJobItem>;
 }

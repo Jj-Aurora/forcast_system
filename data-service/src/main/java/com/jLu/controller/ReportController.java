@@ -69,6 +69,9 @@ public class ReportController {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
         }
+        if (hasAnyRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
+        }
         // 报告编制=数据分析员职责（spec.md 用户与角色，AC-03 越权导出服务端 403）
         if (!hasAnyRole(userRoles, "DATA_ANALYST")) {
             return error(403, hasAnyRole(userRoles, "SYSTEM_ADMIN")

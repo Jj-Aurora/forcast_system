@@ -26,20 +26,6 @@ vi.mock('../../services/auditClient', async (importOriginal) => {
   };
 });
 
-// DemoFailureToggle 依赖 Mock 数据层装配（../mocks 含其他域 handler），组件测试以替身断言失败态开关放置
-vi.mock('../../components/DemoFailureToggle.vue', async () => {
-  const { defineComponent, h } = await import('vue');
-  return {
-    default: defineComponent({
-      props: { feature: { type: String, required: true }, label: { type: String, default: '' } },
-      setup(props: { feature: string; label: string }) {
-        return () =>
-          h('p', { 'data-test': 'demo-failure-toggle', 'data-feature': props.feature, 'data-label': props.label });
-      },
-    }),
-  };
-});
-
 const queryMock = vi.mocked(queryAuditLogs);
 const exportMock = vi.mocked(exportAuditReport);
 
@@ -208,14 +194,5 @@ describe('审计页 [REQ-29] [REQ-30] [AC-37] [AC-38] [AC-39]（tasks.md T319/T3
     expect(rows[0].get('[data-test="log-username"]').text()).toContain('数据分析员张三');
     expect(rows[0].get('[data-test="log-action"]').text()).toContain('标签合并');
     expect(rows[0].get('[data-test="log-created-at"]').text()).toContain('2026-12-03');
-  });
-
-  it('STATE-23 失败态演示开关放置：查询区 audit-logs、导出区 audit-export（REQ-29、AC-39）', async () => {
-    const wrapper = mountView();
-    await flushPromises();
-
-    const toggles = wrapper.findAll('[data-test="demo-failure-toggle"]');
-    expect(toggles.map((item) => item.attributes('data-feature'))).toEqual(['audit-logs', 'audit-export']);
-    expect(toggles.map((item) => item.attributes('data-label'))).toEqual(['模拟日志不可用', '模拟导出失败']);
   });
 });

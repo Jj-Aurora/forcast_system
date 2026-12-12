@@ -1,8 +1,8 @@
 package com.jLu.entity;
 
 // Implements: [REQ-01][REQ-02][REQ-03][INV-05][INV-15][INV-16] tasks.md T404-① — 用户与权限枚举测试
-// spec.md#用户与角色（职责表）、plan.md#3.5 Role 词表（T406-① 词汇对齐：SYSTEM_ADMIN/TEACHER/DATA_ANALYST/
-// PROGRAM_DIRECTOR/AUDITOR 逐字映射 spec 角色名，权限矩阵按 spec 职责重锚）
+// spec.md#用户与角色（职责表）、plan.md#3.5 Role 词表（T406-① 词汇对齐：SYSTEM_ADMIN/SUPER_ADMIN/TEACHER/
+// DATA_ANALYST/PROGRAM_DIRECTOR/AUDITOR 逐字映射 spec 角色名，权限矩阵按 spec 职责重锚）
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -11,8 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 角色 / 权限 / 数据范围枚举测试。
  * <p>
- * 五类固定角色（plan.md#3.5 Role 词表，spec.md#用户与角色）：
- * SYSTEM_ADMIN（系统管理员）/ TEACHER（教师）/ DATA_ANALYST（数据分析员）/
+ * 六类固定角色（plan.md#3.5 Role 词表，spec.md#用户与角色）：
+ * SYSTEM_ADMIN（系统管理员）/ SUPER_ADMIN（超级管理员）/ TEACHER（教师）/ DATA_ANALYST（数据分析员）/
  * PROGRAM_DIRECTOR（专业负责人）/ AUDITOR（审计员）
  */
 class RolePermissionEnumTest {
@@ -20,12 +20,13 @@ class RolePermissionEnumTest {
     // ---------- 角色枚举 ----------
 
     @Test
-    @DisplayName("REQ-01：五类固定角色枚举与 plan.md#3.5 Role 词表逐字一致")
-    void shouldHaveFiveFixedRoles() {
+    @DisplayName("REQ-01：六类固定角色枚举与 plan.md#3.5 Role 词表逐字一致")
+    void shouldHaveSixFixedRoles() {
         RoleCode[] values = RoleCode.values();
-        assertThat(values).hasSize(5);
+        assertThat(values).hasSize(6);
         assertThat(values).containsExactlyInAnyOrder(
             RoleCode.SYSTEM_ADMIN,
+            RoleCode.SUPER_ADMIN,
             RoleCode.TEACHER,
             RoleCode.DATA_ANALYST,
             RoleCode.PROGRAM_DIRECTOR,
@@ -35,6 +36,13 @@ class RolePermissionEnumTest {
         for (RoleCode role : RoleCode.values()) {
             assertThat(role.getCode()).isEqualTo(role.name());
         }
+    }
+
+    @Test
+    @DisplayName("spec#用户与角色：超级管理员不受角色功能划分限制，拥有全部权限与全校数据")
+    void superAdminShouldHaveAllPermissions() {
+        assertThat(RoleCode.SUPER_ADMIN.getPermissions())
+            .containsExactlyInAnyOrder(PermissionCode.values());
     }
 
     @Test

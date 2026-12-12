@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -41,7 +42,44 @@ public final class ImportRecordProjector {
             "subordinate_count", "experience", "age_requirement", "language_requirement",
             "job_type", "education", "major_requirement", "gender_requirement", "publish_time"));
 
-    /** 发布时间可解析格式（spec.md#REQ-07：填写时须格式正确；不可解析按 2026-12-01 裁决建列即废弃） */
+    /**
+     * 标准系统字段词表（db-design 来源字段映射规范）：key=可建列系统字段码（=DIRECT_COLUMNS）、value=规范中文名。
+     * plan.md#3.4 字段映射请求 databaseFields 的取值域（映射目标仅限可建列字段，派生列不参与映射）。
+     */
+    public static final Map<String, String> SYSTEM_FIELD_DICTIONARY = buildSystemFieldDictionary();
+
+    private static Map<String, String> buildSystemFieldDictionary() {
+        Map<String, String> dictionary = new LinkedHashMap<>();
+        dictionary.put("company_name", "公司名称");
+        dictionary.put("company_intro", "公司简介");
+        dictionary.put("company_size", "公司规模");
+        dictionary.put("company_address", "公司地址");
+        dictionary.put("industry", "行业");
+        dictionary.put("related_company_name", "关联公司名称");
+        dictionary.put("city", "工作地点");
+        dictionary.put("work_region", "工作地点所在区域");
+        dictionary.put("position_name", "岗位");
+        dictionary.put("jd_text", "职位描述");
+        dictionary.put("recruitment_req", "招聘需求");
+        dictionary.put("job_status", "职位状态");
+        dictionary.put("department", "所属部门");
+        dictionary.put("salary_text", "待遇");
+        dictionary.put("welfare", "福利");
+        dictionary.put("subordinate_count", "下属人数");
+        dictionary.put("experience", "工作年限");
+        dictionary.put("age_requirement", "年龄要求");
+        dictionary.put("language_requirement", "语言要求");
+        dictionary.put("job_type", "职位类型");
+        dictionary.put("education", "学历要求");
+        dictionary.put("major_requirement", "专业要求");
+        dictionary.put("gender_requirement", "性别要求");
+        dictionary.put("publish_time", "发布日期");
+        return Collections.unmodifiableMap(dictionary);
+    }
+
+    /** 发布时间可解析格式（spec.md#REQ-07：填写时须格式正确；不可解析按 2026-12-01 裁决建列即废弃）。
+     *  2026-12-10 补 Excel 美式短日期（M/d/yy、M/d/yyyy）：POI DataFormatter 对内置日期格式 14 的渲染结果，
+     *  此前因仅接受 4 位年份导致合法 Excel 日期整行废弃（用户实证 16 行全废弃）。 */
     private static final DateTimeFormatter[] PUBLISH_TIME_FORMATS = {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"),
@@ -49,6 +87,8 @@ public final class ImportRecordProjector {
             DateTimeFormatter.ofPattern("yyyy/M/d H:mm:ss"),
             DateTimeFormatter.ofPattern("yyyy/M/d H:mm"),
             DateTimeFormatter.ofPattern("yyyy/M/d"),
+            DateTimeFormatter.ofPattern("M/d/yy"),
+            DateTimeFormatter.ofPattern("M/d/yyyy"),
     };
 
     private ImportRecordProjector() {

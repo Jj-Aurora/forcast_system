@@ -4,7 +4,8 @@ package com.jLu.controller;
 // spec.md#REQ-31（模型用量查看）、spec.md#AC-51、spec.md#术语表"模型用量"（8 字段）、
 // spec.md#外部依赖与约束 9（大模型套餐余量接口，接口参考 mimo credits-get）。
 // 端点：GET /api/model-usage（plan.md#3.3 路由原文，勿加 /v1；实时透传不落库不缓存，异常 401、403、503）。
-// 角色门与其他端点相反：仅 SYSTEM_ADMIN 放行；其他任何角色 403、未登录 401（spec.md#REQ-31 非系统管理员不得访问）。
+// 角色门与其他端点相反：仅 SYSTEM_ADMIN 放行；其他任何角色 403、未登录 401（spec.md#REQ-31 非系统管理员不得访问；
+//   SUPER_ADMIN 豁免角色门，spec.md#用户与角色 2026-12-08 裁决）。
 // WireMock 模拟大模型套餐余量接口（GET /v1/platform/token_plan，Token Plan API Key 鉴权），
 // 细节封装在 TokenPlanUpstreamStub（controller 包不得依赖 ..client..，PackageDependencyTest）；
 // 错误体 ApiError 契约体（T406-⑧）；超时/上游失败/响应结构非法 → 503 显式，不展示空值或伪造数值（AC-51）。
@@ -170,7 +171,7 @@ class ModelUsageControllerTest {
                 .isEqualTo(8500000L);
     }
 
-    // ================= 角色门（AC-51：仅系统管理员，其他任何角色 403、未登录 401） =================
+    // ================= 角色门（AC-51：仅系统管理员，其他任何角色 403、未登录 401；SUPER_ADMIN 豁免） =================
 
     @Test
     @DisplayName("[REQ-31][AC-51] 仅系统管理员可查看：其他任何角色 403、未登录 401，且不触达套餐余量接口")
@@ -185,6 +186,19 @@ class ModelUsageControllerTest {
         assertThat(unauthenticated.getResponse().getStatus()).isEqualTo(401);
         assertOnlyErrorWithoutFallback(bodyOf(unauthenticated));
         upstream.verifyRequestCount(0);
+    }
+
+    @Test
+    @DisplayName("[spec.md#用户与角色 2026-12-08 裁决] SUPER_ADMIN 豁免角色门：可查看模型用量（200），未登录仍 401")
+    void roleGate_shouldExemptSuperAdmin() throws Exception {
+        upstream.stubJson(validUpstream());
+
+        MvcResult superAdmin = query(mockMvc(3000), 66L, "SUPER_ADMIN");
+        assertThat(superAdmin.getResponse().getStatus()).isEqualTo(200);
+        assertThat(bodyOf(superAdmin).get("planCode").asText()).isEqualTo("pro");
+
+        MvcResult unauthenticated = query(mockMvc(3000), null, "SUPER_ADMIN");
+        assertThat(unauthenticated.getResponse().getStatus()).isEqualTo(401);
     }
 
     // ================= 失败显式（AC-51：超时/失败 → 503，不展示空值或伪造数值） =================

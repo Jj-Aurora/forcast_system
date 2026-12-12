@@ -6,6 +6,8 @@ package com.jLu.dto;
 //   状态 PENDING_UPDATE/EFFECTIVE/NOT_ADOPTED、乐观锁 version、评审意见与评审人/时刻。
 // 依据充分性（spec.md#REQ-25 异常分支）：ai_diagnostic 非空或 snapshot_json 缺失时
 //   basisSufficient=false + basisInsufficientReason 显式标注，不得以完整依据状态展示。
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /** 专业调整建议视图（列表条目与详情同形）。 */
@@ -31,6 +33,8 @@ public class MajorSuggestionView {
     private String aiDiagnostic;
     private boolean basisSufficient;
     private String basisInsufficientReason;
+    /** 变更明细（2026-12-12 方案 A：采纳回放载荷可查看；空列表=无变更明细，plan.md#3.5 契约）。 */
+    private List<ChangeItem> changeItems = new ArrayList<ChangeItem>();
     private int version;
     private String reviewComment;
     private String reviewedBy;
@@ -100,6 +104,9 @@ public class MajorSuggestionView {
         this.basisInsufficientReason = basisInsufficientReason;
     }
 
+    public List<ChangeItem> getChangeItems() { return changeItems; }
+    public void setChangeItems(List<ChangeItem> changeItems) { this.changeItems = changeItems; }
+
     public int getVersion() { return version; }
     public void setVersion(int version) { this.version = version; }
 
@@ -117,4 +124,20 @@ public class MajorSuggestionView {
 
     public String getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(String updatedAt) { this.updatedAt = updatedAt; }
+
+    /** 变更明细元素（targetType 对象类型、targetId 空=新增/非空=修改、changePayload 行字段载荷）。 */
+    public static class ChangeItem {
+        private String targetType;
+        private String targetId;
+        private Map<String, Object> changePayload;
+
+        public String getTargetType() { return targetType; }
+        public void setTargetType(String targetType) { this.targetType = targetType; }
+
+        public String getTargetId() { return targetId; }
+        public void setTargetId(String targetId) { this.targetId = targetId; }
+
+        public Map<String, Object> getChangePayload() { return changePayload; }
+        public void setChangePayload(Map<String, Object> changePayload) { this.changePayload = changePayload; }
+    }
 }

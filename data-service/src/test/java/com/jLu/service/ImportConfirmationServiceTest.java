@@ -12,6 +12,7 @@ import com.jLu.client.AiFieldMappingClient;
 import com.jLu.config.FileStorage;
 import com.jLu.config.ImportProperties;
 import com.jLu.dto.ImportMappingItem;
+import com.jLu.exception.BusinessValidationException;
 import com.jLu.exception.ForbiddenOperationException;
 import com.jLu.exception.ResourceNotFoundException;
 import com.jLu.exception.StateConflictException;
@@ -490,6 +491,28 @@ class ImportConfirmationServiceTest extends MySqlIntegrationTestBase {
 
         assertThatThrownBy(() -> runConfirm(999999L, csv, CSV_HEADERS, standardItems(), null, 777L, "DATA_ANALYST"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("[PD-14][plan.md#3.6] 确认提交重复映射显式拒绝：422 指明重复系统字段与来源列，不以 500 掩盖（失败显式）")
+    void confirmShouldRejectDuplicateTargetFieldExplicitly() throws Exception {
+        long taskId = seedTask(409L, "T071CONF00000000409", 509L, "jobs.csv");
+        String csv = "公司名称,岗位名称,待遇,发布时间\nACME,Java开发,10K,2026-01-01\n";
+        // 「待遇」与「岗位名称」同映射 position_name：PD-14 裁决确认提交重复映射显式拒绝（不静默择一）
+        List<ImportMappingItem> duplicates = Arrays.asList(
+                mapped("公司名称", "company_name"),
+                mapped("岗位名称", "position_name"),
+                mapped("待遇", "position_name"),
+                mapped("发布时间", "publish_time"));
+
+        assertThatThrownBy(() -> runConfirm(taskId, csv, CSV_HEADERS, duplicates, null, 777L, "DATA_ANALYST"))
+                .isInstanceOf(BusinessValidationException.class)
+                .hasMessageContaining("系统字段重复映射：position_name")
+                .hasMessageContaining("请人工指定唯一来源字段");
+
+        // 失败不产生半成品：任务保持待处理、记录未落库（单事务）
+        assertThat(fetchTask(taskId).get("status")).isEqualTo("PENDING");
+        assertThat(fetchValidationRows(taskId)).isEmpty();
     }
 
     @Test

@@ -107,9 +107,10 @@ public final class TokenStore {
 
         Instant issuedAt = Instant.now(clock);
         Map<String, Object> payload = new java.util.HashMap<>();
-        payload.put("userId", userId);
+        // plan.md#2.6 身份上下文契约：值 JSON {"userId":…,"roles":[…],"scope":"…"}（userId 为数字；网关 Identity.parse 同口径）
+        payload.put("userId", Long.valueOf(userId));
         payload.put("roles", new LinkedHashSet<>(roles));
-        payload.put("dataScope", dataScope);
+        payload.put("scope", dataScope);
         payload.put("orgCode", orgCode);   // 允许 null
         payload.put("issuedAt", issuedAt.toString());
         String json;
@@ -205,9 +206,9 @@ public final class TokenStore {
             return new Session(
                 plainToken,
                 key,
-                (String) map.get("userId"),
+                String.valueOf(map.get("userId")),   // plan.md#2.6：payload userId 为数字，会话 API 保持 String（DTO 口径）
                 roles,
-                (String) map.get("dataScope"),
+                (String) map.get("scope"),           // plan.md#2.6：字段名为 scope
                 orgCode,
                 Instant.parse((String) map.get("issuedAt"))
             );

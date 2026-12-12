@@ -150,14 +150,32 @@ class AdminUserControllerTest {
         verify(mockService, never()).createUser(any(), any(), any());
     }
 
-    // Implements: [REQ-03] 角色分配仅限五类固定角色：词表外 → 400
+    // Implements: [spec.md#用户与角色 2026-12-08 裁决] 超级管理员不受角色功能划分限制：SUPER_ADMIN 放行用户管理
+    @Test
+    void createUser_superAdmin_returns200_andUnauthenticatedStill401() {
+        Map<String, Object> body = new HashMap<>();
+        body.put("username", "alice");
+        body.put("roles", Arrays.asList("TEACHER"));
+        Map<String, Object> detail = new HashMap<>();
+        detail.put("id", "42");
+        when(mockService.createUser(eq("alice"), eq(Arrays.asList("TEACHER")), eq(7L))).thenReturn(detail);
+
+        ResponseEntity<Map<String, Object>> unauthenticated = controller.createUser(body, null, "SUPER_ADMIN");
+        ResponseEntity<Map<String, Object>> resp = controller.createUser(body, 7L, "SUPER_ADMIN");
+
+        assertEquals(401, unauthenticated.getStatusCodeValue());
+        assertEquals(200, resp.getStatusCodeValue());
+        verify(mockService).createUser("alice", Arrays.asList("TEACHER"), 7L);
+    }
+
+    // Implements: [REQ-03] 角色分配仅限六类固定角色：词表外 → 400
     @Test
     void createUser_roleOutOfVocabulary_viaService_returns400() {
         Map<String, Object> body = new HashMap<>();
         body.put("username", "alice");
         body.put("roles", Arrays.asList("TALENT_ADMIN"));
         when(mockService.createUser(eq("alice"), eq(Arrays.asList("TALENT_ADMIN")), eq(7L)))
-                .thenThrow(new BusinessValidationException("角色仅限五类固定角色：TALENT_ADMIN"));
+                .thenThrow(new BusinessValidationException("角色仅限六类固定角色：TALENT_ADMIN"));
 
         ResponseEntity<Map<String, Object>> resp = controller.createUser(body, 7L, "SYSTEM_ADMIN");
 
@@ -198,14 +216,14 @@ class AdminUserControllerTest {
         body.put("username", "alice");
         body.put("roles", Arrays.asList("TALENT_ADMIN"));
         when(mockService.createUser(any(), any(), any()))
-                .thenThrow(new BusinessValidationException("角色仅限五类固定角色：TALENT_ADMIN"));
+                .thenThrow(new BusinessValidationException("角色仅限六类固定角色：TALENT_ADMIN"));
 
         ResponseEntity<Map<String, Object>> resp = controller.createUser(body, 7L, "SYSTEM_ADMIN");
 
         assertEquals(400, resp.getStatusCodeValue());
         Map<String, Object> err = resp.getBody();
         assertEquals("INVALID_ARGUMENT", err.get("code"));
-        assertTrue(err.get("message").toString().contains("五类固定角色"));
+        assertTrue(err.get("message").toString().contains("六类固定角色"));
         assertTrue(err.get("requestId") != null && !err.get("requestId").toString().isEmpty());
         assertEquals("user-service", err.get("service"));
     }

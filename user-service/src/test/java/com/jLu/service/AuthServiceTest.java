@@ -13,7 +13,6 @@ import java.lang.reflect.Constructor;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -186,12 +185,13 @@ class AuthServiceTest {
         when(mockUserMapper.countByUsername("newuser")).thenReturn(0);
         when(mockHasher.hash("P@ssw0rd")).thenReturn("$2a$10$newhash");
 
-        AtomicLong holder = new AtomicLong();
         doAnswer(inv -> {
-            // 设置 AuthService 里创建的那个 AtomicLong（不是测试 holder）
-            ((AtomicLong) inv.getArguments()[2]).set(99L);
-            return null;
-        }).when(mockUserMapper).insert(eq("newuser"), eq("$2a$10$newhash"), any());
+            // 设置 AuthService 传入的那个 Map（不是测试 holder）
+            @SuppressWarnings("unchecked")
+            Map<String, Object> params = (Map<String, Object>) inv.getArguments()[0];
+            params.put("id", 99L);
+            return 1;
+        }).when(mockUserMapper).insert(any());
 
         Long userId = authService.register("newuser", "P@ssw0rd");
 

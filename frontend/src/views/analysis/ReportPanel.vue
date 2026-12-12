@@ -17,7 +17,6 @@ import {
   type JobDemandView,
   type ReportFormat,
 } from '../../services/analysisClient';
-import DemoFailureToggle from '../../components/DemoFailureToggle.vue';
 
 const PAGE_SIZE = 10;
 
@@ -157,68 +156,68 @@ onMounted(() => {
 <template>
   <!-- Implements: [REQ-09] [AC-11] 组合条件：时间、企业、区域、岗位、技能（spec.md#SCN-03） -->
   <section
-    class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-[#dbe5ef] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,40,70,0.03)]"
+    class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-[#243749] bg-[#101c30e6] px-4 py-3 shadow-[0_12px_28px_rgba(2,8,23,0.45)]"
     data-test="filter-section"
   >
-    <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#506477]">
-      <iconify-icon class="text-[15px] text-[#1d659c]" icon="solar:filter-bold-duotone"></iconify-icon>组合条件
+    <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#aab7c4]">
+      <iconify-icon class="text-[15px] text-[#9cbfd9]" icon="solar:filter-bold-duotone"></iconify-icon>组合条件
     </div>
-    <span class="h-4 w-px bg-[#e3eaf1]"></span>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <span class="h-4 w-px bg-[#1d2a37]"></span>
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       开始时间
       <input
         v-model="filterForm.from"
         type="date"
-        class="h-7 rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-from"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       结束时间
       <input
         v-model="filterForm.to"
         type="date"
-        class="h-7 rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-to"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       企业（逗号分隔）
       <input
         v-model="filterForm.enterpriseNames"
-        class="h-7 w-[130px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[130px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-enterprises"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       区域（逗号分隔）
       <input
         v-model="filterForm.cities"
-        class="h-7 w-[110px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[110px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-cities"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       岗位（逗号分隔）
       <input
         v-model="filterForm.jobNames"
-        class="h-7 w-[110px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[110px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-jobs"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       标准标签 ID（逗号分隔）
       <input
         v-model="filterForm.standardTagIds"
-        class="h-7 w-[110px] rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 w-[110px] rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         data-test="filter-tags"
       />
     </label>
-    <label class="flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+    <label class="flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
       查询维度
       <select
         data-test="dimension-select"
-        class="h-7 rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+        class="h-7 rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
         :value="dimension"
         @change="onDimensionChange"
       >
@@ -227,7 +226,7 @@ onMounted(() => {
     </label>
     <button
       type="button"
-      class="h-7 rounded bg-[#0f5b95] px-3 text-[11px] font-medium text-white hover:bg-[#0c4a7b]"
+      class="h-7 rounded bg-[#427fad] px-3 text-[11px] font-medium text-white hover:bg-[#528dbc]"
       data-test="query-button"
       @click="onSearch"
     >
@@ -238,36 +237,36 @@ onMounted(() => {
   <div class="mt-4 grid grid-cols-12 gap-4">
     <!-- Implements: [REQ-09] [AC-11] 多维查询结果：无匹配数据明确显示不伪造（spec.md#REQ-09 异常场景） -->
     <section
-      class="col-span-12 rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)] xl:col-span-8"
+      class="col-span-12 rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)] xl:col-span-8"
       data-test="query-section"
     >
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf2f7] px-4 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#243749] px-4 py-3.5">
         <div>
-          <h3 class="text-[13px] font-semibold text-[#17344f]">查询结果</h3>
-          <p class="mt-0.5 text-[10px] text-[#8b9aa9]">按查询维度分组计数 · 无匹配数据明确显示不伪造</p>
+          <h3 class="text-[13px] font-semibold text-[#bbd1e5]">查询结果</h3>
+          <p class="mt-0.5 text-[10px] text-[#8d9ba8]">按查询维度分组计数 · 无匹配数据明确显示不伪造</p>
         </div>
       </div>
       <div class="px-4 py-3.5">
-        <p v-if="queryLoading" class="text-[11px] text-[#6b7e91]" role="status">加载中</p>
-        <p v-if="queryError !== ''" class="text-[11px] text-[#ab4d35]" role="alert" data-test="query-error">{{ queryError }}</p>
-        <p v-if="!queryLoading && queryError === '' && queryResult === null" class="text-[11px] text-[#6b7e91]" data-test="query-hint">
+        <p v-if="queryLoading" class="text-[11px] text-[#9da9b5]" role="status">加载中</p>
+        <p v-if="queryError !== ''" class="text-[11px] text-[#d49b8d]" role="alert" data-test="query-error">{{ queryError }}</p>
+        <p v-if="!queryLoading && queryError === '' && queryResult === null" class="text-[11px] text-[#9da9b5]" data-test="query-hint">
           设置组合条件后点击查询
         </p>
         <template v-if="queryResult !== null">
-          <p v-if="queryResult.items.length === 0" class="text-[11px] text-[#6b7e91]" data-test="query-empty">无匹配数据</p>
+          <p v-if="queryResult.items.length === 0" class="text-[11px] text-[#9da9b5]" data-test="query-empty">无匹配数据</p>
           <template v-else>
             <div class="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
               <div
                 v-for="item in queryResult.items"
                 :key="item.key"
-                class="rounded-sm bg-[#f8fafc] px-3 py-2.5"
+                class="rounded-sm bg-[#1b2a39] px-3 py-2.5"
                 data-test="query-row"
               >
-                <div class="text-[9px] text-[#8493a3]">{{ item.key }}</div>
-                <div class="num mt-1 text-[14px] font-semibold text-[#173650]">{{ item.count }}</div>
+                <div class="text-[9px] text-[#919dab]">{{ item.key }}</div>
+                <div class="num mt-1 text-[14px] font-semibold text-[#bbd2e5]">{{ item.count }}</div>
               </div>
             </div>
-            <p class="mt-2.5 text-[10px] text-[#8998a7]">共 {{ queryResult.totalCount }} 条</p>
+            <p class="mt-2.5 text-[10px] text-[#8f9ca9]">共 {{ queryResult.totalCount }} 条</p>
           </template>
         </template>
       </div>
@@ -275,16 +274,16 @@ onMounted(() => {
 
     <!-- Implements: [REQ-09] [AC-11] 固定分析报告模板导出 Word/PDF：失败显式不报成功（T310 完成判据） -->
     <section
-      class="col-span-12 rounded-md border border-[#dbe5ef] bg-white p-4 shadow-[0_1px_2px_rgba(15,40,70,0.03)] xl:col-span-4"
+      class="col-span-12 rounded-md border border-[#243749] bg-[#101c30e6] p-4 shadow-[0_12px_28px_rgba(2,8,23,0.45)] xl:col-span-4"
       data-test="report-section"
     >
-      <h3 class="text-[13px] font-semibold text-[#17344f]">报告导出</h3>
-      <p class="mt-0.5 text-[10px] text-[#8b9aa9]">固定分析报告模板导出 Word / PDF，内容按查询条件收窄</p>
-      <label class="mt-3 flex items-center gap-1.5 text-[11px] text-[#7a8a9b]">
+      <h3 class="text-[13px] font-semibold text-[#bbd1e5]">报告导出</h3>
+      <p class="mt-0.5 text-[10px] text-[#8d9ba8]">固定分析报告模板导出 Word / PDF，内容按查询条件收窄</p>
+      <label class="mt-3 flex items-center gap-1.5 text-[11px] text-[#97a2ae]">
         导出格式
         <select
           data-test="report-format"
-          class="h-7 rounded border border-[#d8e3ed] bg-[#fbfdff] px-2 text-[11px] text-[#2e485f] outline-none"
+          class="h-7 rounded border border-[#243849] bg-[#0f2234] px-2 text-[11px] text-[#b4c7d8] outline-none"
           :value="reportFormat"
           @change="onFormatChange"
         >
@@ -293,44 +292,42 @@ onMounted(() => {
       </label>
       <button
         type="button"
-        class="mt-3 h-7 rounded bg-[#0f5b95] px-3 text-[11px] font-medium text-white hover:bg-[#0c4a7b]"
+        class="mt-3 h-7 rounded bg-[#427fad] px-3 text-[11px] font-medium text-white hover:bg-[#528dbc]"
         data-test="export-button"
         :disabled="exporting"
         @click="onExport"
       >
         导出报告
       </button>
-      <p v-if="exporting" class="mt-2 text-[10px] text-[#6b7e91]" role="status">导出中</p>
-      <p v-if="exportSuccess !== ''" class="mt-2 text-[10px] text-[#177f59]" role="status" data-test="export-success">
+      <p v-if="exporting" class="mt-2 text-[10px] text-[#9da9b5]" role="status">导出中</p>
+      <p v-if="exportSuccess !== ''" class="mt-2 text-[10px] text-[#a9decb]" role="status" data-test="export-success">
         {{ exportSuccess }}
       </p>
-      <p v-if="exportError !== ''" class="mt-2 text-[10px] text-[#ab4d35]" role="alert" data-test="export-error">
+      <p v-if="exportError !== ''" class="mt-2 text-[10px] text-[#d49b8d]" role="alert" data-test="export-error">
         {{ exportError }}
       </p>
-      <!-- STATE-23 演示失败开关（PD-06）：模拟导出失败，失败显式不报成功 -->
-      <DemoFailureToggle feature="report-export" label="模拟导出失败" />
     </section>
   </div>
 
   <!-- Implements: [REQ-15] [AC-20] 岗位需求明细：精确分组降序、同比；AC-22 零基期“暂无对比” -->
   <section
-    class="mt-4 overflow-hidden rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)]"
+    class="mt-4 overflow-hidden rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)]"
     data-test="jobs-section"
   >
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2f7] px-4 py-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#243749] px-4 py-3.5">
       <div>
-        <h3 class="text-[13px] font-semibold text-[#17344f]">岗位需求明细</h3>
-        <p class="mt-0.5 text-[10px] text-[#8b9aa9]">精确分组降序 · 同比透传后端格式化结果</p>
+        <h3 class="text-[13px] font-semibold text-[#bbd1e5]">岗位需求明细</h3>
+        <p class="mt-0.5 text-[10px] text-[#8d9ba8]">精确分组降序 · 同比透传后端格式化结果</p>
       </div>
     </div>
     <div class="px-4 py-3.5">
-      <p v-if="jobsLoading" class="text-[11px] text-[#6b7e91]" role="status">加载中</p>
-      <p v-if="jobsError !== ''" class="text-[11px] text-[#ab4d35]" role="alert" data-test="jobs-error">{{ jobsError }}</p>
+      <p v-if="jobsLoading" class="text-[11px] text-[#9da9b5]" role="status">加载中</p>
+      <p v-if="jobsError !== ''" class="text-[11px] text-[#d49b8d]" role="alert" data-test="jobs-error">{{ jobsError }}</p>
       <template v-if="jobs !== null">
-        <p v-if="jobs.jobs.length === 0" class="text-[11px] text-[#6b7e91]" data-test="jobs-empty">暂无岗位数据</p>
+        <p v-if="jobs.jobs.length === 0" class="text-[11px] text-[#9da9b5]" data-test="jobs-empty">暂无岗位数据</p>
         <div v-else class="overflow-x-auto">
           <table class="w-full min-w-[820px] border-collapse text-left">
-            <thead class="bg-[#f7f9fb] text-[10px] text-[#718396]">
+            <thead class="bg-[#1d2a37] text-[10px] text-[#9aa6b2]">
               <tr>
                 <th class="px-4 py-2.5 font-medium">岗位名称</th>
                 <th class="px-3 py-2.5 text-right font-medium">需求数量</th>
@@ -339,29 +336,29 @@ onMounted(() => {
                 <th class="px-4 py-2.5 font-medium">同比</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-[#edf2f6] text-[10.5px] text-[#43586c]">
-              <tr v-for="row in jobRows(jobs)" :key="row.name" class="hover:bg-[#fafcfe]" data-test="job-row">
-                <td class="px-4 py-2.5"><div class="font-medium text-[#253f56]">{{ row.name }}</div></td>
-                <td class="num px-3 py-2.5 text-right font-semibold text-[#1d3b55]">需求数量：{{ row.count }}</td>
+            <tbody class="divide-y divide-[#243949] text-[10.5px] text-[#afbdcb]">
+              <tr v-for="row in jobRows(jobs)" :key="row.name" class="hover:bg-[#203953]" data-test="job-row">
+                <td class="px-4 py-2.5"><div class="font-medium text-[#b8ccdd]">{{ row.name }}</div></td>
+                <td class="num px-3 py-2.5 text-right font-semibold text-[#b7cfe3]">需求数量：{{ row.count }}</td>
                 <td class="num px-3 py-2.5 text-right">累计：{{ row.total }}</td>
                 <td class="num px-3 py-2.5">最近发布时间：{{ row.latest ?? '暂无' }}</td>
                 <td class="px-4 py-2.5">
                   <span
                     class="rounded-sm border px-2 py-0.5 text-[9px]"
                     :class="row.yearOnYear.state === 'COMPARABLE'
-                      ? 'border-[#cfe3d9] bg-[#f2fbf7] text-[#177f59]'
-                      : 'border-[#d3e2ed] bg-[#f6fafc] text-[#4d7087]'"
+                      ? 'border-[#244937] bg-[#103525] text-[#a9decb]'
+                      : 'border-[#243a49] bg-[#112834] text-[#a1b7c6]'"
                     >{{ yearOnYearText(row) }}</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="mt-3 text-[10px] text-[#8998a7]">第 {{ jobs.page }} 页（共 {{ jobs.totalCount }} 条）</p>
+        <p class="mt-3 text-[10px] text-[#8f9ca9]">第 {{ jobs.page }} 页（共 {{ jobs.totalCount }} 条）</p>
         <div class="mt-2 flex items-center gap-2">
           <button
             type="button"
-            class="rounded border border-[#d6e2ec] px-2 py-1 text-[10px] text-[#315c7f] hover:bg-[#f7fafc]"
+            class="rounded border border-[#243949] px-2 py-1 text-[10px] text-[#a2c0d7] hover:bg-[#132532]"
             data-test="jobs-prev"
             :disabled="jobs.page <= 1"
             @click="loadJobs(jobs.page - 1)"
@@ -370,7 +367,7 @@ onMounted(() => {
           </button>
           <button
             type="button"
-            class="rounded border border-[#d6e2ec] px-2 py-1 text-[10px] text-[#315c7f] hover:bg-[#f7fafc]"
+            class="rounded border border-[#243949] px-2 py-1 text-[10px] text-[#a2c0d7] hover:bg-[#132532]"
             data-test="jobs-next"
             :disabled="!jobs.hasMore"
             @click="loadJobs(jobs.page + 1)"

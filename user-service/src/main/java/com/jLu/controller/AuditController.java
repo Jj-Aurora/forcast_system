@@ -47,7 +47,7 @@ public class AuditController {
         if (userId == null) {
             return error(401, "缺少登录身份");
         }
-        if (!isAuditor(userRoles)) {
+        if (!isAuditor(userRoles) && !isSuperAdmin(userRoles)) {
             return error(403, "仅审计员可查看审计日志");
         }
         try {
@@ -73,7 +73,7 @@ public class AuditController {
         if (userId == null) {
             return error(401, "缺少登录身份");
         }
-        if (!isAuditor(userRoles)) {
+        if (!isAuditor(userRoles) && !isSuperAdmin(userRoles)) {
             return error(403, "仅审计员可导出审计报表");
         }
         try {
@@ -100,6 +100,19 @@ public class AuditController {
         }
         for (String role : userRoles.split(",")) {
             if (RoleCode.AUDITOR.getCode().equals(role.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）。 */
+    private static boolean isSuperAdmin(String userRoles) {
+        if (userRoles == null) {
+            return false;
+        }
+        for (String role : userRoles.split(",")) {
+            if (RoleCode.SUPER_ADMIN.getCode().equals(role.trim())) {
                 return true;
             }
         }

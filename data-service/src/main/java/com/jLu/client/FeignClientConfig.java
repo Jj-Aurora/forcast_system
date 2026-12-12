@@ -2,7 +2,7 @@ package com.jLu.client;
 
 // Implements: [ARCH-ADR-04] [AC-10] tasks.md T146 — plan.md#4.1 防御性策略（Fail-Fast）
 // 内部 Feign 客户端封装配置（写法对齐 config/AiFeignConfig.java）：
-//   * 连接/读取超时显式配置见 application.yml feign.client.config.*（禁隐式默认）；
+//   * 连接/读取超时显式配置见 application.yml feign.client.config.*（禁隐式默认；OpenFeign 按 contextId 查配置）；
 //   * 异常含服务名与 requestId（DownstreamErrorDecoder/DownstreamResponseDecoder/DownstreamNoRetryPolicy）；
 //   * 非幂等 POST 不自动盲目重试（Retryer=NO_RETRY 显式等价物）；
 //   * requestId 透传拦截器在 config/AiFeignConfig（全局，对所有下游客户端生效），此处不重复注册。

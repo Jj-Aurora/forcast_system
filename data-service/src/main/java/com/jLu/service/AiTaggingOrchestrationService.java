@@ -124,6 +124,22 @@ public class AiTaggingOrchestrationService {
     }
 
     /**
+     * 已处理任务自动启动分析（plan.md#2.7 自动启动、plan.md#3.3「分析任务由系统后续启动」）：
+     * 按创建顺序领取一个已处理任务，转分析中并创建四类打标子任务（幂等），供调度持续排空。
+     * 岗位标签抽取（SKILL_EXTRACT_MAP）等打标环节由 {@link #processNext()} 随后执行。
+     *
+     * @return true=本次启动了一个任务；false=无已处理任务
+     */
+    public boolean startNextAnalysis() {
+        Map<String, Object> row = importTaskMapper.findNextProcessed();
+        if (row == null) {
+            return false;
+        }
+        startAnalysis(((Number) row.get("id")).longValue());
+        return true;
+    }
+
+    /**
      * 领取并执行一个待执行打标子任务（plan.md#2.7 AI 批次领取）：
      * 条件状态迁移领取（PENDING→RUNNING），HTTP 调用在数据库事务外、逐批落库；
      * 成功→SUCCESS；失败→FAILED 保留诊断与成功成果，主任务转失败（plan.md#2.3）。
@@ -330,10 +346,28 @@ public class AiTaggingOrchestrationService {
         return job;
     }
 
-    private static List<AiJobInput> toJobInputs(List<Map<String, Object>> rows) {
+    private List<AiJobInput> toJobInputs(List<Map<String, Object>> rows) {
+        // plan.md#3.4 {dynamicJson} 元素 skills=已映射标准技能标签（参考）：按 record_id 批量回读，无映射给空数组
+        List<Long> recordIds = new ArrayList<Long>();
+        for (Map<String, Object> row : rows) {
+            recordIds.add(((Number) row.get("id")).longValue());
+        }
+        Map<Long, List<String>> skillsByRecord = new LinkedHashMap<Long, List<String>>();
+        for (Map<String, Object> tagRow : skillTagResultService.findStandardTagNamesByRecordIds(recordIds)) {
+            Long recordId = ((Number) tagRow.get("record_id")).longValue();
+            List<String> tags = skillsByRecord.get(recordId);
+            if (tags == null) {
+                tags = new ArrayList<String>();
+                skillsByRecord.put(recordId, tags);
+            }
+            tags.add((String) tagRow.get("tag_name"));
+        }
         List<AiJobInput> jobs = new ArrayList<AiJobInput>();
         for (Map<String, Object> row : rows) {
-            jobs.add(toJobInput(row));
+            AiJobInput job = toJobInput(row);
+            List<String> skills = skillsByRecord.get(Long.parseLong(job.getId()));
+            job.setSkills(skills == null ? new ArrayList<String>() : skills);
+            jobs.add(job);
         }
         return jobs;
     }

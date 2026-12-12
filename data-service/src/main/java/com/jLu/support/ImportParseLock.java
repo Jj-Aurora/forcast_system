@@ -6,6 +6,7 @@ package com.jLu.support;
 // 禁止整文件载入 JVM 的大文件解析串行化保障
 
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import java.util.UUID;
  *   <li>Redis 故障显式抛 RuntimeException，不静默降级并发</li>
  * </ul>
  */
+@Component
 public final class ImportParseLock {
 
     static final String KEY_PREFIX = "lock:import-parsing:";

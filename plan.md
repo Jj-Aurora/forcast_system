@@ -19,8 +19,8 @@
 
 ### 1.1 文档信息与上下文
 
-- **系统定位**：单一学校内部使用的人才智库系统，以手工招聘数据导入为起点，形成“分片上传与串行解析 → 导入人工确认/校验判重 → AI 异步分析与自动发布 → 课程匹配 → 建议采纳 → 课程更新审批”的闭环。（spec：背景与目标）
-- **核心路径**：导入任务与 AI 打标任务分离；只有有效、非重复、已正式发布的数据进入正式统计；AI 不替代导入人工确认和专业负责人采纳或审批。（spec：SCN-02、SCN-06、SCN-07）
+- **系统定位**：单一学校内部使用的人才智库系统，以手工招聘数据导入为起点，形成“分片上传与串行解析 → 导入人工确认/校验判重 → AI 异步分析与自动发布 → 课程匹配 → 建议采纳 → 课程维护（保存即生效）”的闭环〔2026-12-11 裁决：课程更新审批裁撤〕。（spec：背景与目标）
+- **核心路径**：导入任务与 AI 打标任务分离；只有有效、非重复、已正式发布的数据进入正式统计；AI 不替代导入人工确认和专业负责人采纳（课程更新审批已裁撤，2026-12-11）。（spec：SCN-02、SCN-06、SCN-07）
 - **容量目标**：10 万条原始记录、20 并发用户、普通查询不超过 3 秒；单文件默认上限 3GB、大文件默认阈值 500MB，均可配置；工作时间可用。（spec：非功能需求）
 - **后端技术栈（用户裁决）**：Java 8、Spring Boot 2.7.18、Spring MVC、Spring Security 5.7.x、Spring Cloud 2021.0.x、Spring Cloud Gateway 3.1.x、Spring Cloud Alibaba 2021.0.x（Nacos Discovery 2.x + Nacos Config 2.x）、Spring Cloud OpenFeign 3.1.x、Spring Data Redis（Lettuce）、MyBatis、MapStruct、Jackson、SLF4J/Logback。
 - **前端技术栈**：Vue 3、TypeScript、Vite、Vue Router、Pinia、统一 API Client；ECharts / AntV G2 仅用于图表展示。
@@ -52,7 +52,7 @@
 | 数据保留 | 原始记录与原始标签保留；废弃数据暂存 90 天；任务进入待处理后 2 小时未确认则删除，排队/上传/解析时间不计入 | INV-02/03/08、AC-40/41 |
 | AI 边界 | 模型 API 不指定供应商；失败显式暴露、保留成果、允许重试 | REQ-08、外部依赖 |
 | 统计口径 | 分母、去重、基础清洗、同比/环比/PP、零基期、技能热度及缺失薪资规则 | REQ-09～17 |
-| 课程闭环 | 课程体系/课程/模块/技能知识点层次；AI 建议采纳即生效，教师更新建议审批后生效 | REQ-21～27 |
+| 课程闭环 | 课程体系/课程/模块/技能知识点层次；AI 建议采纳即生效，教师维护保存即生效（2026-12-11 裁决：课程更新免审批） | REQ-21～27 |
 | 审计与可靠性 | 登录及关键操作留痕、日志至少 1 年、xlsx 审计报表、每日备份、RPO/RTO | REQ-03、REQ-29/30、非功能需求 |
 
 #### 阻塞项与待补充信息
@@ -86,7 +86,7 @@
 | INV-07/08 | 数据服务保存 AI 诊断和任务状态；AI 服务故障不回滚原始/人工成果；废弃记录独立标记到期时间 |
 | INV-09/10 | 数据服务在人工确认后持久化并启动 AI 打标子任务；自动发布前在本地事务中重新检查全部子任务成功，任一失败或未结束均不发布；除字段预映射同步外，AI 能力均为异步任务 |
 | INV-11 | 课程服务保存建议的数据快照、来源导入批次、岗位/技能/课程依据和 AI 诊断（建议分析范围仅限软数智云企业数据） |
-| INV-12 | 课程服务只由建议采纳与最终审批用例修改正式课程；草稿/驳回/未采纳不触碰正式内容 |
+| INV-12 | 课程服务由教师维护（保存即生效）与 AI 建议采纳用例修改正式课程（2026-12-11 裁决：课程更新审批裁撤）；未采纳建议不触碰正式内容 |
 | INV-13/14 | 数据服务以纯 Java 计算器处理零基期和不同分母，前端不重算 |
 | INV-15/16 | 用户服务定义固定角色权限；数据/课程服务在服务端执行，隐藏按钮不作为权限依据 |
 | INV-17 | 数据服务使用任务、环节、记录/批次幂等键；发布采用数据库条件状态迁移 |
@@ -113,7 +113,7 @@
 | 标签合并的跨服务步骤失败 | 合并状态为可重试失败，不报告完成；源标签在最终提交前不停用 | AC-46 |
 | 目标企业软数智云 AI 判定失败 | 归属标记保持未判定，显式暴露诊断并允许重试；不影响清单保存与审计 | INV-04/07、REQ-10（2026-11-26 补充） |
 | 越权导出、审计员写操作 | 服务端 403；不得只靠菜单控制 | AC-03/38/39 |
-| 建议未采纳、更新未审批或被驳回 | 正式课程不变；驳回稿可重提或放弃 | AC-32/33 |
+| 建议未采纳 | 正式课程不变（课程更新审批已裁撤，2026-12-11） | AC-32 |
 | 任一审计分片不可用 | 审计查询/导出显式失败，不返回伪造的完整空结果 | REQ-29/30 |
 | 备份、恢复或报告导出失败 | 显式失败并保留诊断，不生成成功的不完整产物 | REQ-03/09/30 |
 
@@ -148,7 +148,7 @@
 | 用户服务 | 账号、六类角色（含超级管理员）、固定权限、数据范围、登录令牌（签发/注销，存 Redis）；承接系统参数、调度协调、审计汇总 | 用户、角色分配、权限矩阵、令牌（Redis 键空间）、系统参数、登录/系统审计 | 不直接修改招聘或课程业务数据，不参与业务审批 |
 | AI 服务 | 模型供应商接入、超时/响应转换、结构化结果校验、字段映射/标签/分类/建议等模型能力封装、模型用量（ModelUsage）套餐余量查询（实时透传不落库） | 技术调用日志；不持有业务主数据 | 不决定发布/审批，不保存原始招聘或课程成果，不提供默认业务标签；模型用量不落库不缓存 |
 | 数据服务 | 手工采集、原始保存、映射、校验、判重、异步打标任务、标签治理、目标企业、正式分析、报告、数据质量 | 导入任务/记录、字段映射（映射缓存存 Redis）、打标任务、标签与岗位映射、企业清单、分析口径、数据操作审计 | 不直接修改课程表，不承载账号认证 |
-| 课程服务 | 课程体系、课程、模块、技能知识点、专业调整建议、课程更新与最终审批 | 课程及其关联、建议/审批、课程操作审计 | 不拥有标准技能标签主数据，不直接修改招聘数据 |
+| 课程服务 | 课程体系、课程、模块、技能知识点、专业调整建议（课程更新与最终审批已裁撤，2026-12-11） | 课程及其关联、建议/评审、课程操作审计 | 不拥有标准技能标签主数据，不直接修改招聘数据 |
 
 - 每个业务服务使用独立 MySQL schema；禁止跨服务数据库访问、共享 Mapper、跨库 Join。
 - AI 服务可以无业务数据库；调用方负责持久化业务任务、结果和诊断。
@@ -161,7 +161,7 @@
 | 用户服务 | User、Role、Permission、DataScope、TokenSession（Redis 令牌会话，不落关系库）、SystemConfig、AuditRecord | 固定权限矩阵、数据范围决策器 | 登录/注销、用户角色维护、参数维护、审计汇总 |
 | 数据服务 | UploadSession、UploadChunk、ImportTask、RawRecruitmentRecord、ImportFieldMapping、AiTaggingTask、RawSkillTag、StandardSkillTag、TargetEnterprise | BasicNameCleaner、RecordValidator、DuplicateRecordMatcher、ComparisonCalculator、SkillHotnessCalculator | 分片上传、串行解析、人工确认、校验判重、AI编排、自动发布、看板查询、报告、标签合并、目标企业维护（含 AI 软数智云归属判定） |
 | AI 服务 | 不建立业务聚合；CapabilityRequest/Response 为 DTO | 模型响应结构校验、供应商错误转换 | 字段预映射（同步任务）、技能抽取/映射、岗位分类、AI协同/企业标记、目标企业软数智云判定、建议生成（均异步任务）；模型用量查询（ModelUsage，同步实时透传，不落库不缓存） |
-| 课程服务 | Curriculum、Course、CourseModule、SkillKnowledgePoint、MajorSuggestionBatch、MajorAdjustmentSuggestion、CourseUpdateSuggestion | 课程完整性校验、课程覆盖计算器、建议/审批状态规则 | 课程维护、建议生成/采纳评审（仅基于软数智云企业分析）、课程更新审批、课程关联迁移 |
+| 课程服务 | Curriculum、Course、CourseModule、SkillKnowledgePoint、MajorSuggestionBatch、MajorAdjustmentSuggestion（CourseUpdateSuggestion 已裁撤，2026-12-11） | 课程完整性校验、课程覆盖计算器、建议/评审状态规则 | 课程维护（保存即生效）、建议生成/采纳评审（仅基于软数智云企业分析）、课程关联迁移 |
 
 - 大文件记录不装入 ImportTask 对象图；按任务 ID 流式分批处理。
 - Entity 用于持久化，DTO 用于服务契约，ViewModel 用于页面；三者不得混用。
@@ -203,26 +203,21 @@ stateDiagram-v2
     已成功 --> 已成功: 幂等重试复用结果
 ```
 
-#### 专业调整建议与课程更新建议（课程服务）
+#### 专业调整建议（课程服务；课程更新建议状态机随 2026-12-11 免审批裁决删除）
 
 ```mermaid
 stateDiagram-v2
     [*] --> 待更新: AI生成专业调整建议并保存依据
     待更新 --> 已生效: 专业负责人采纳，直接应用正式变更
     待更新 --> 不采纳: 专业负责人不采纳
-    [*] --> 待审批: 教师提交课程更新建议
-    待审批 --> 已生效: 专业负责人审批并应用正式变更
-    待审批 --> 已驳回: 专业负责人驳回
-    已驳回 --> 待审批: 教师修改后重新提交
-    已驳回 --> 已放弃: 教师放弃
     不采纳 --> [*]
-    已放弃 --> [*]
     已生效 --> [*]
 ```
 
-- 专业调整建议（MajorAdjustmentSuggestion）状态：待更新、已生效、不采纳；AI 生成后未被采纳前显示“待更新”，专业负责人采纳时直接应用正式课程变更，不再经教师落实。（用户裁决 2026-12-04：此处“直接应用正式课程变更”=专业调整决策正式生效——单事务状态条件更新（version 失配 409）+审计留痕，**不写课程四类实体**；is_new 新增标记仅由课程更新建议审批流承载。标注待评审）
-- 课程更新建议（CourseUpdateSuggestion）状态：待审批、已生效、已驳回、已放弃；教师维护全校课程体系、课程、模块与技能知识点，新建和修改均以课程更新建议提交，仍须专业负责人最终审批后才成为正式内容。
-- 新增内容采纳或审批生效后保留“新增”标记；既有课程变更不增加“已更新”业务标记。
+- 专业调整建议（MajorAdjustmentSuggestion）状态：待更新、已生效、不采纳；AI 生成后未被采纳前显示“待更新”，专业负责人采纳时直接应用正式课程变更，不再经教师落实。〔2026-12-11 裁决（推翻 2026-12-04「不写课程四类实体」，原“标注待评审”落定）：采纳=专业调整决策生效，且单事务内按建议项变更载荷直接写入课程四类实体——major_suggestion_item.target_id 空=INSERT 落新行（course/course_module/skill_knowledge_point 置 is_new=1），非空=UPDATE 合并行字段（不置 is_new）；skill_knowledge_point 变更带 tagIds 时整体替换 knowledge_point_tag_rel 并经标签存在性校验；无建议项的建议采纳仅生效决策状态+审计；失败显式（400/404/422）整单回滚不生效〕
+- 〔2026-12-12 裁决（方案 A，用户裁决）：建议项变更载荷由 AI 生成时直出——随建议落 `major_suggestion_item`（契约见 #3.4 专业调整建议生成提示词契约 2026-12-12 修订），采纳按上条回放课程四类实体；无变更明细（changeItems 空）的建议采纳仅生效决策状态+审计，前端显式标注“无变更明细”，不冒充课程已变更〕
+- 〔2026-12-11 裁决：课程更新免审批——CourseUpdateSuggestion 状态机（待审批/已生效/已驳回/已放弃）与提交/审批/驳回/重提/放弃流程整链裁撤，教师维护（体系/课程/模块/知识点）保存即生效〕
+- 新增内容采纳或保存生效后保留“新增”标记；既有课程变更不增加“已更新”业务标记〔2026-12-11：审批环节删除〕。
 
 ### 2.4 传统 MVC 包结构与依赖规则
 
@@ -317,16 +312,21 @@ user-service/ data-service/ ai-service/ course-service/
 | 多维查询与报告 | `/analysis/jobs`、`/analysis/reports` | 授权角色 | 组合查询、岗位分页、固定模板报告导出 |
 | 标签治理 | `/skills/tags` | 数据分析员 | 标准标签新增、合并、进度/失败状态与审计反馈 |
 | 目标企业清单 | `/enterprises/targets` | 数据分析员 | 手工/Excel维护、保存结果与审计反馈 |
-| 课程维护 | `/curricula`、`/courses/:id` | 教师 | 全校课程层次维护与技能关联（新建/修改经专业负责人审批后生效） |
+| 课程维护 | `/curricula`、`/courses/:id` | 教师 | 全校课程层次维护与技能关联（新建/修改保存即生效，2026-12-11 免审批裁决） |
 | 专业调整 | `/adjustments` | 专业负责人、教师 | 依据/影响/进度查看、采纳或不采纳与生效结果 |
-| 课程更新审批 | `/course-updates` | 教师、专业负责人 | 提交、驳回重提、放弃、审批与状态展示 |
+
 | 审计 | `/audit/logs` | 审计员 | 登录/操作日志查询和 xlsx 导出 |
-| 系统管理 | `/admin/*` | 系统管理员 | 用户角色、参数、学校城市、调度、备份恢复、模型用量展示 |
+| 系统管理 | `/admin/*` | 系统管理员 | 用户角色、参数、学校城市、调度、备份恢复、模型接入登记、模型用量展示 |
 
 - Store 仅保留 `authStore`、跨看板筛选和确需跨步骤共享的导入任务 ID；普通页面状态由 Composable 管理。
 - 每个异步区块具有独立 `loading/error/empty`；导入、AI、跨服务合并状态分别呈现。
 - 路由守卫和按钮隐藏只改善体验；网关与业务服务才是最终权限边界。
 - ECharts / AntV G2 只消费数据服务已计算指标；无数据、不可计算和远程失败必须区分。
+- **用户裁决 2026-12-10**：前端一律不保留无后端接口支撑的原型静态演示区块（假指标卡、假状态徽标/进度、假时间线、伪导出/演示按钮、恒空容器等），只展示真实 API 数据；对应接口缺失时直接删除该区块，不用假数据或「敬请期待」占位顶替。受影响页面（看板/分析/导入/课程/调整/报告/管理/外壳）已按此清理；AC 中依赖这些区块的可查看项（如 AC-31 调整影响评估面板）待对应后端接口落地后再恢复真实数据展示。
+- **用户裁决 2026-12-10**：「报告与成果」页（ReportsView、`/reports` 路由、侧边栏导航项，差异裁决⑥ 整页）整体删除，导出入口唯一归位到分析页「报告编制」Tab（ReportPanel→`analysisClient.exportReport`，REQ-09/AC-11 不变）。
+- **用户裁决 2026-12-10**：字段映射步采用「AI 先映射、失败转人工」：进入映射步后轮询等待解析队列完成缓存→AI 预映射（REQ-05/AC-05），AI 匹配结果自动呈现（五匹配方式/置信度/三处理状态），未匹配字段保留行内下拉转人工映射（AC-07 不静默忽略）；预映射失败显式诊断并允许人工全量映射（AC-44）；解析排队中显式等待态、轮询达上限显式超时+手动刷新，不渲染空映射表冒充结果；「自动匹配剩余字段」无后端接口假按钮删除（PD-11 引申），待确认警告横幅去重并移除虚构匹配结论文案。
+- **用户裁决 2026-12-10**：AI 预映射把多列映射到同一系统字段（系统字段重复映射）时不判死任务，仅冲突行转人工：撞车各行全部置 UNMAPPED 并带行级诊断（"系统字段重复映射：xxx，请人工指定唯一来源字段"，落 `import_field_mapping.diagnostic` 并经任务详情回传行内展示），其余列 AI 自动匹配全部保留（承接上条 AI 先映射），任务正常进入映射步人工指定唯一来源字段；确认提交重复映射仍显式失败（`ImportConfirmationService` 行为不变，intentional rejection）。
+- **用户裁决 2026-12-10**：数据校验步展示 AI 岗位标签抽取结果：`GET /imports/{id}/results` 自人工确认（已处理）起可查（PROCESSED/ANALYZING/COMPLETED；AC-43 完成后可查不变，仅提前可读；未人工确认与失败仍 409），`jobs.items` 新增 `skills`（SKILL_EXTRACT_MAP 按 jobName+jd、用 Nacos 配置提示词抽取的原文技能标签）；校验步新增岗位技能标签表（岗位名称/技能/校验），确认后轮询填充（AI 异步抽取，plan.md#2.7 自动启动）。
 
 ### 3.2 网关路由与服务归属
 
@@ -335,7 +335,7 @@ user-service/ data-service/ ai-service/ course-service/
 | `/api/auth/**`、`/api/admin/users/**`、`/api/audit/**` | 用户服务 | 登录身份、用户角色、审计汇总 |
 | `/api/admin/**` | 用户服务协调 | 系统参数、调度、备份；业务执行可转发到所属服务 |
 | `/api/imports/**`、`/api/dashboard/**`、`/api/analysis/**`、`/api/reports/**`、`/api/skills/**`、`/api/enterprises/**` | 数据服务 | 导入治理、标签、企业、正式分析和报告 |
-| `/api/curricula/**`、`/api/courses/**`、`/api/knowledge-points/**`、`/api/adjustments/**`、`/api/course-updates/**` | 课程服务 | 课程维护与审批闭环 |
+| `/api/curricula/**`、`/api/courses/**`、`/api/knowledge-points/**`、`/api/adjustments/**` | 课程服务 | 课程维护与建议评审（保存即生效，2026-12-11 免审批裁决） |
 | `/api/model-usage` | AI 服务 | 模型用量查询（实时透传大模型平台套餐余量，仅系统管理员） |
 | `/internal/**` | 不暴露公网/前端 | 仅服务间调用，网关不得路由外部请求到这些路径 |
 
@@ -365,7 +365,7 @@ user-service/ data-service/ ai-service/ course-service/
 | `/imports/{id}/confirmation` | POST | 数据分析员确认或修正映射，同步校验判重并转为已处理，随后自动启动分析 | 映射项、版本 | 已处理状态；分析任务由系统后续启动 | 400、403、404、409、422 |
 | `/imports/{id}/analysis` | POST | 仅重试失败任务的失败/未完成AI环节 | 版本 | 202 打标任务集合 | 403、404、409 |
 | `/imports/{id}/tagging-tasks` | GET | 独立查询各打标子任务 | 状态、类型 | 打标任务列表 | 401、403、404 |
-| `/imports/{id}/results` | GET | 获取完整质量面板与岗位分页 | 分页 | ImportResultView | 403、404、409 |
+| `/imports/{id}/results` | GET | 获取完整质量面板与岗位分页（人工确认「已处理」后可查：PROCESSED/ANALYZING/COMPLETED，未人工确认/失败 409，用户裁决 2026-12-10） | 分页 | ImportResultView（jobs.items 含 skills=AI 抽取原文技能标签；publishRange=批次有效记录发布日期范围 min/max（2026-12-11 裁决：生成建议弹窗据此自动推导分析依据周期）；analysisCompanies=批次分析范围内公司清单（软数智云企业清洗名精确去重，2026-12-11 裁决：生成建议弹窗据此提示批次覆盖公司）） | 403、404、409 |
 | `/dashboard/metrics` | GET | 四个指标卡 | AnalysisFilter | DashboardMetrics | 400、401、403 |
 | `/dashboard/software-trend` | GET | 近3/12个月软件岗位趋势 | filter、months | 月度、环比、分类同比 | 400、403、503 |
 | `/dashboard/skill-hotness` | GET | 技能热度排行 | filter、分页 | SkillHotnessItem页 | 400、403 |
@@ -379,31 +379,32 @@ user-service/ data-service/ ai-service/ course-service/
 | `/skills/tags/merges` | POST | 创建跨服务标签合并单 | sourceIds、targetId | mergeId、进度状态 | 400、403、404、409、422 |
 | `/skills/tags/merges/{mergeId}` | GET | 查询合并进度/失败原因 | 无 | 合并状态、诊断 | 403、404 |
 | `/skills/tags/merges/{mergeId}/retry` | POST | 幂等重试未完成合并步骤 | 版本 | 202 合并状态 | 403、404、409 |
+| `/skills/tags/mappings` | GET | 原始标签→标准技能标签映射追溯（含待映射） | 无 | 映射行（rawTagId、rawTagText、status、standardTagName、mappedBy=AI/MANUAL） | 403 |
+| `/skills/tags/audit` | GET | 标签治理操作审计留痕 | 无 | 审计行（auditId、createdAt、operator、action、target、detail、mergeId） | 403 |
 | `/enterprises/targets` | GET/POST | 查询/手工新增目标企业 | 查询或企业项 | 清单页/企业项 | 400、403、409 |
 | `/enterprises/targets/{id}` | DELETE | 删除目标企业并留审计 | 版本 | 204 | 403、404、409 |
 | `/enterprises/targets/imports` | POST | Excel批量维护目标企业 | multipart file | 保存结果、失败明细 | 400、403、413、415、422 |
-| `/curricula` | GET/POST | 查询/新建课程体系 | 专业、学年、版本等 | 体系页/详情 | 400、403、409、422 |
+| `/curricula` | GET/POST/DELETE | 查询/新建/删除课程体系（删除=软删除置已删除状态，仅限无课程体系，AC-52） | 专业、学年、版本等；删除按路径 id | 体系页/详情 | 400、403、404、409、422 |
 | `/curricula/{id}/courses` | GET/POST | 查询/新建课程 | 课程资料 | 课程页/详情 | 400、403、404、409、422 |
-| `/courses/{id}` | GET/PUT | 查看课程/维护未正式生效内容 | 课程资料、版本 | 课程详情 | 400、403、404、409、422 |
-| `/courses/{id}/modules` | POST | 新建课程内模块 | 模块名称、顺序 | 模块详情 | 400、403、404、409、422 |
+| `/courses/{id}` | GET/PUT | 查看课程/维护课程（保存即生效） | 课程资料、版本 | 课程详情 | 400、403、404、409、422 |
+| `/courses/{id}/modules` | GET/POST | 查询/新建课程内模块（查询供课程详情「课程模块」区，采纳后可见性） | 模块名称、顺序（POST） | 模块列表/详情 | 400、403、404、409、422 |
 | `/courses/{id}/knowledge-points` | GET/POST | 查询/新建技能知识点及标签关联 | 编码、模块、单一名称、目标、tagIds | 知识点页/详情 | 400、403、404、409、422 |
-| `/knowledge-points/{id}` | PUT | 修改未正式生效知识点及关联 | 知识点资料、版本 | 知识点详情 | 400、403、404、409、422 |
+| `/knowledge-points/{id}` | PUT | 修改技能知识点及关联（保存即生效） | 知识点资料、版本 | 知识点详情 | 400、403、404、409、422 |
 | `/adjustments/suggestions` | GET | 查询专业调整建议及进度 | 批次、状态、类型 | 建议页、评审进度 | 401、403 |
 | `/adjustments/suggestions/generation` | POST | 课程服务基于数据快照生成建议 | importId、目标课程体系、分析依据周期、建议范围、补充说明 | 202 AI任务 | 403、404、409、422、503 |
 | `/adjustments/suggestions/{id}` | GET | 查看建议、依据快照及影响 | 无 | 建议详情、依据充分性 | 401、403、404 |
 | `/adjustments/suggestions/{id}/review` | POST | 专业负责人采纳（单事务直接应用正式变更）或不采纳 | decision、comment、version | 已生效或不采纳状态 | 400、403、404、409 |
-| `/course-updates` | GET/POST | 查询/教师提交课程更新建议 | 查询或变更项 | 更新建议页/详情 | 400、403、404、409、422 |
-| `/course-updates/{id}` | GET/PUT | 查看/修改可编辑或驳回稿 | 变更项、版本 | 更新建议详情 | 400、403、404、409、422 |
-| `/course-updates/{id}/submission` | POST | 提交或驳回后重新提交 | 版本 | 待审批状态 | 403、404、409 |
-| `/course-updates/{id}/abandonment` | POST | 放弃已驳回建议 | 版本 | 已放弃状态 | 403、404、409 |
-| `/course-updates/{id}/approval` | POST | 专业负责人最终审批 | decision、comment、version | 审批状态；通过则生效 | 400、403、404、409、422 |
 | `/audit/logs` | GET | 汇总查询授权登录/操作日志 | 操作者、动作、对象、时间、分页 | 审计记录页 | 400、401、403、503 |
 | `/audit/logs/export` | GET | 导出与查询一致的xlsx | 与查询相同 | xlsx文件流 | 400、403、500、503 |
 | `/model-usage` | GET | 查询模型用量（套餐余量，实时透传不落库不缓存，仅系统管理员） | 无 | ModelUsage | 401、403、503 |
+| `/admin/models` | GET | 查询模型接入登记台账 | 无 | ModelAccessView[]（id、modelName、provider、accessMode、baseUrl、status、remark、version，**不含 API Key**） | 401、403 |
+| `/admin/models` | POST | 新增模型接入登记（API Key 不入库，仅提示运维写入 ai-service 环境变量） | modelName、provider、accessMode、baseUrl、remark | ModelAccessView | 400、401、403、409 |
+| `/admin/models/{id}` | PUT | 编辑模型接入登记（版本防并发覆盖） | modelName、provider、accessMode、baseUrl、remark、version | ModelAccessView | 400、401、403、404、409 |
+| `/admin/models/{id}/status` | PUT | 启用/停用模型接入登记（软状态，不物理删除） | status、version | ModelAccessView | 400、401、403、404、409 |
 
 - 分片上传完成仅创建“排队中”任务；解析与预映射完成后，前端通过 `/imports/{id}` 获取“待处理”状态及人工确认数据。预映射 AI 失败仍进入待处理并返回诊断，不用 502 抹除已创建任务。
 - 分片 PUT 与完成操作按 uploadId 幂等；前端只重试缺失或失败分片，不得因网络中断重新上传完整文件。
-- 课程/知识点基础维护端点不能修改已正式生效内容；正式课程变更必须经 `/course-updates` 审批。
+- 课程/知识点维护端点保存即生效（2026-12-11 裁决：课程更新审批裁撤，`/course-updates` 系列接口与「课程更新建议与审批」页面删除）。
 - 不提供人工修改 AI 协同/软数智云标记、新兴技能预警、自动采集或紧缺指数端点。
 
 ### 3.4 核心内部 API 骨架
@@ -437,7 +438,7 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
 | field-mappings.status | 已映射 | status = PENDING（待人工确认；AI 映射不自动确认） |
 | field-mappings.status | 待映射 | status = UNMAPPED |
 | tag-mappings.status | 已映射 | 新建 `skill_tag_mapping`（mapped\_by = AI），自动生效 |
-| tag-mappings.status | 待映射 | 不建映射行，留待数据分析员新增标准标签后映射 |
+| tag-mappings.status | 待映射 | 不建映射行，留待数据分析员新增标准标签后映射（2026-12-08 裁决：新增标准标签时，说法一致（忽略大小写与首尾空格）的待映射原始标签自动建立 MANUAL 映射；语义相同但写法不同仍留待映射） |
 | suggestions.level | 高优先级 / 中优先级 / 低优先级 | priority = HIGH / MEDIUM / LOW |
 | suggestions.recommendedType | 专业方向 / 课程内容 / 知识技能点 | recommended\_type（枚举见 db-design.md 数据字典，一卡一范围）；响应必须携带该字段，缺失视为结构校验失败 |
 | job-classifications.jobFamily | 软件研发 / 数据与 AI / 测试运维 / 其他岗位 | `raw_recruitment_record.software_category` = SOFTWARE\_DEV / DATA\_AI / TEST\_OPS / OTHER（db-design.md 数据字典；越界取值视为结构校验失败） |
@@ -518,7 +519,7 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
 - **输出契约**：响应必须为严格 JSON 数组，元素保留原 id、companyName 并追加数字型 aiFlag（0/1）；缺字段、字符串型 aiFlag、额外解释/注释视为结构校验失败，显式报错不落库。
 - **落库翻译**：aiFlag → `enterprise_track` / `is_soft_data_intel_cloud`：1=是、0=否；AI 未完成或失败保持 NULL=未判定（不以 0 冒充），可重试（INV-09/10、§1.5）。
 
-#### 专业调整建议生成提示词契约（用户裁决 2026-11-27）
+#### 专业调整建议生成提示词契约（用户裁决 2026-11-27，2026-12-12 修订：changeItems 变更明细 AI 直出、输出格式强化禁代码围栏）
 
 专业调整建议生成（`POST /internal/ai/adjustment-suggestions`）使用固定提示词。生成规则（用户裁决 2026-11-27）：依据目标课程体系（学年+版本号）、分析依据周期（可多个季度合并分析）、建议范围（专业方向/课程内容/知识技能点，可多选）与补充说明生成 **10~14 条**建议；**不使用十类建议类型**，每条建议标注所属范围（三类之一）与高/中/低优先级。提示词原文如下：
 
@@ -528,7 +529,8 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
 1. recommendedTypes：本次分析需要产出建议的范围，可选值：专业方向、课程内容、知识技能点；
 2. notes：附加补充说明，有值则分析时必须参考；
 3. jobs：外部招聘岗位数据集，jobId岗位编码、jobName岗位名称、jd岗位详情、skills岗位映射的标准技能标签；
-4. courseSystem：本校现有课程体系，courseSystemId体系编码、majorName专业名称、remark专业备注；courses课程列表，每门课包含courseId、courseName、outline课程大纲、positioning课程定位；skillPoints课程技能点，spId、spName技能点名、goal能力目标、skills技能标签。
+4. courseSystem：本校现有课程体系，courseSystemId体系编码、majorName专业名称、remark专业备注；courses课程列表，每门课包含courseId、courseCode课程编码、courseName、outline课程大纲、positioning课程定位、modules课程模块列表（moduleId模块编码、moduleName模块名）；skillPoints课程技能点，spId、moduleId所属模块编码、spCode技能点编码、spName技能点名、goal能力目标、skills技能标签（标准技能标签ID）。
+5. tagVocabulary：期间标准技能需求词表，tagId标准技能标签ID、tagName标签名；changeItems 的 tagIds 与新增技能点的标签必须从中或 skills 中选取，禁止编造。
 
 分析规则严格遵守：
 1. 如果 recommendedTypes 包含【专业方向】：
@@ -547,6 +549,8 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
    调整依据必须包含：建议新增/修改/移除的技能点清单、岗位技能缺口；
 
 输出格式强制为JSON数组，不输出任何多余解释、前言、markdown、注释，只返回JSON：
+禁止使用代码围栏（三个反引号）包裹输出，禁止输出任何非JSON字符；输出的首个字符必须是 [，最后一个字符必须是 ]。
+数组条数强制为 10~14 条（少于 10 条或超过 14 条都不符合要求）。
 数组内每一项结构：
 {
     "recommendedType": "专业方向 / 课程内容 / 知识技能点",
@@ -556,20 +560,46 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
     "accordingTo": [
         "依据1",
         "依据2"
+    ],
+    "changeItems": [
+        {
+            "targetType": "CURRICULUM / COURSE / COURSE_MODULE / SKILL_KNOWLEDGE_POINT",
+            "targetId": "修改现有对象时取输入清单中的ID字符串，新增对象时为空字符串",
+            "changePayload": {
+                "行字段名": "变更后的值"
+            }
+        }
     ]
 }
+
+changeItems 变更明细规则（每条建议的落地变更，采纳后直接写入正式课程数据，必须认真给出）：
+1. 每个元素固定三字段：targetType、targetId、changePayload；
+2. targetType 取值：CURRICULUM（课程体系）/ COURSE（课程）/ COURSE_MODULE（课程模块）/ SKILL_KNOWLEDGE_POINT（技能知识点）；
+3. targetId 为字符串：修改现有对象时必须取输入清单中出现的ID（CURRICULUM=courseSystemId、COURSE=courseId、COURSE_MODULE=moduleId、SKILL_KNOWLEDGE_POINT=spId），禁止编造；新增对象时为空字符串；
+4. changePayload 为要落库的行字段对象：
+   - 新增课程（targetType=COURSE、targetId空）：curriculumId（取courseSystemId）、courseName、courseCode必填（课程编码不得与现有课程编码重复），catalog（专业核心课/专业方向课/实践课/专业选修课）、semester、credit、hours、objective课程目标、syllabus课程大纲尽量给出；
+   - 修改课程（targetId=courseId）：courseName/courseCode/catalog/semester/credit/hours/objective/syllabus 给出需要修改的字段；
+   - 新增课程模块（targetType=COURSE_MODULE、targetId空）：courseId、moduleName必填，sortNo可选；
+   - 修改课程模块（targetId=moduleId）：moduleName/sortNo 给出需要修改的字段；
+   - 新增技能点（targetType=SKILL_KNOWLEDGE_POINT、targetId空）：moduleId（挂输入清单中的现有模块）、skillPointCode（不得与现有技能点编码重复）、name、abilityGoal、tagIds必填；tagIds为非空数组，元素必须取自输入 skills 中出现的标准技能标签ID，禁止编造；
+   - 修改技能点（targetId=spId）：name/abilityGoal/tagIds 给出需要修改的字段（tagIds 给出时整体替换）；
+   - 修改课程体系（targetType=CURRICULUM、targetId=courseSystemId）：majorName/academicYear/versionNo/remark 给出需要修改的字段；
+   - changePayload 的键只允许上述行字段名：输入数据中的 outline（课程大纲）、positioning（课程定位）、spName、goal、skills 是上下文描述字段，禁止作为 changePayload 键输出（大纲写 syllabus、课程定位与能力目标写 objective、技能点名称写 name、能力目标写 abilityGoal、技能标签写 tagIds）；
+5. 每条建议的 changeItems 尽量给出至少一条可直接执行的变更；确实无法结构化落地时给空数组 []，并在 desc 写清人工落地步骤。
 
 优先级判定规则：
 高优先级：岗位缺口大、当前课程完全缺失核心技能，直接影响学生就业匹配；
 中优先级：部分技能匹配不足，课程存在内容滞后，需要迭代优化；
 低优先级：属于加分技能、小众岗位需求，可选增补，不强制改造。
+再次强调输出格式：直接输出JSON数组原文，首个字符是 [，最后一个字符是 ]；禁止代码围栏、解释、前言或任何多余文字。
+{JSON}
 ```
 
-- **`{JSON}` 占位符替换**：将相关数据库表的字段与注释和外部上传文件内容（含表头）序列化为 JSON（结构即提示词输入说明：`recommendedTypes` 建议范围、`notes` 补充说明、`jobs` 外部招聘岗位数据集、`courseSystem` 本校课程体系含课程与技能点）后替换占位符，调用 AI 请求接口获取响应业务数据。
+- **`{JSON}` 占位符替换**：将相关数据库表的字段与注释和外部上传文件内容（含表头）序列化为 JSON（结构即提示词输入说明：`recommendedTypes` 建议范围、`notes` 补充说明、`jobs` 外部招聘岗位数据集、`courseSystem` 本校课程体系含课程与技能点、`tagVocabulary` 期间标准技能需求词表）后替换占位符，调用 AI 请求接口获取响应业务数据。
 - **分析依据必含项**（与提示词分析规则一致）：专业方向建议依据必须含对应岗位数量、岗位增长占比、岗位增速、现有课程体系对目标岗位的技能覆盖率；课程内容建议依据必须含课程内容陈旧度、岗位技能匹配缺口；知识技能点建议依据必须含建议新增/修改/移除的技能点清单、岗位技能缺口。
-- **输出契约**：严格 JSON 数组，无解释/前言/markdown/注释；对象固定五字段 `recommendedType / level / title / desc / accordingTo`；recommendedType 取三类范围之一，level 取"高优先级/中优先级/低优先级"（判定规则见提示词），accordingTo 为依据数组；缺字段或越界取值视为结构校验失败，显式报错不落库。
+- **输出契约**：严格 JSON 数组，无解释/前言/markdown/代码围栏/注释（首个字符 [、末个字符 ]；2026-12-12 方案 B 提示词强化：围栏包裹曾致 parseArray 失败 502）；对象固定六字段 `recommendedType / level / title / desc / accordingTo / changeItems`；recommendedType 取三类范围之一，level 取"高优先级/中优先级/低优先级"（判定规则见提示词），accordingTo 为依据数组，changeItems 为变更明细数组（元素固定三字段 targetType/targetId/changePayload；targetId 非空必须取自输入清单 ID 且与 targetType 匹配、tagIds 必须取自输入可见标准技能标签 ID，禁止编造；允许空数组=无自动落地变更，采纳仅记录决策）；changePayload 键必须落在行字段白名单内（=规则 4 行字段名，2026-12-12 用户裁决 A：上下文字段名 outline/positioning/spName/goal/skills 不得落行字段，生成侧结构校验拦截重试，采纳侧白名单 422 整单回滚兜底）；缺字段或越界取值视为结构校验失败，显式报错不落库。
 - **产出规模**：每次生成 10~14 条建议；条数不足或超范围显式暴露，不静默截断或补齐。
-- **落库衔接**：recommendedType → `major_adjustment_suggestion.recommended_type`（MAJOR_DIRECTION/COURSE_CONTENT/SKILL_POINT），level → `priority`（HIGH/MEDIUM/LOW），title → `title`，desc → `description`，accordingTo → 建议依据（`basis_source` 与快照 `snapshot_json`）；生成参数落 `major_suggestion_batch`（curriculum_id（学年+版本号）/analysis_period（可多季度合并）/scope/remark）。
+- **落库衔接**：recommendedType → `major_adjustment_suggestion.recommended_type`（MAJOR_DIRECTION/COURSE_CONTENT/SKILL_POINT），level → `priority`（HIGH/MEDIUM/LOW），title → `title`，desc → `description`，accordingTo → 建议依据（`basis_source` 与快照 `snapshot_json`）；生成参数落 `major_suggestion_batch`（curriculum_id（学年+版本号）/analysis_period（可多季度合并）/scope/remark）；changeItems → `major_suggestion_item`（target_type/target_id/change_payload，2026-12-12 裁决：生成时随建议落库，采纳即按其回放写入课程四类实体，见 #2.3）。
 
 #### 技能抽取提示词契约（用户裁决 2026-11-27）
 
@@ -584,23 +614,24 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
 - jd：岗位详情
 
 任务规则：
-从每条岗位里把跟技能有关的表达抽出来当原始标签，就三类东西：具体技能、用到的工具或框架、还有工程能力（像"分库分表""性能调优"这种也算）。
-1. 标签保留 jD 里的原始写法。jD 写的 "springboot" 就存 "springboot"，别改写、别翻译、别统一大小写，原文长什么样就存什么样；
+从每条岗位里挑最核心的技能相关的表达抽出来当原始标签（就三类东西：具体技能、用到的工具或框架、还有工程能力，像"分库分表""性能调优"这种也算），每条岗位抽 3 个左右（一般 2~4 个），只留岗位真正要求的核心技能，次要的、沾边的不要；
+1. 标签必须是岗位名称或 jD 里逐字连续出现的原文片段，系统会逐字校验：原文怎么写就怎么存，禁止翻译、禁止改写、禁止统一大小写、禁止同义替换。jD 写的 "springboot" 就存 "springboot"，jD 写的 "Risk Analysis" 就存 "Risk Analysis"（不准翻成"风险分析"），原文长什么样就存什么样；
 2. 只抽技能相关的。学历、年龄、性别、薪资、福利、公司介绍这些一概不要；
-3. 同一条岗位里同一个写法反复出现的只留一条；写法不一样但其实是一个东西的，都按原文留着就行，合并归一是后面标准映射的活，这里不用管；
+3. 同一条岗位里同一个写法反复出现的只留一条；同一个技能有多种写法的也只挑一种写法抽，别重复占位，合并归一是后面标准映射的活，这里不用管；
 4. 岗位名称里带的技能也要抽（比如 "java高级开发工程师" 里的 java），jD 里没写同样算数；
-5. 一条岗位里确实没有任何技能相关的内容，就返回空数组，别硬凑。
+5. 一条岗位里确实没有任何技能相关的内容，就返回空数组，别硬凑；核心技能不足 3 个就少抽，别为了凑数硬加。
 
 输出硬性要求：
 1. 只返回标准JSON，不要额外解释、不要markdown、不要注释；
 2. 返回数组内每个对象必须保留原 id、jobName，追加 tags 字段，tags 是字符串数组；
 3. 每条标签就是原文里的那个词，尽量短，别把整句职责抄进来；
-4. 严格JSON格式，不能有多余逗号。
+4. 每个标签都必须能在该岗位的岗位名称或 jD 原文里完整连续找到，哪怕只有一条是翻译或改写来的，整批结果都会被判为无效；
+5. 严格JSON格式，不能有多余逗号。
 ```
 
 - **`{dynamicJson}` 占位符替换**：将相关数据库表的字段与注释和外部上传文件内容（含表头）序列化为 JSON 数组（元素 `{id: 岗位编码, jobName: 岗位名称, jd: 岗位详情}`）后替换占位符，调用 AI 请求接口获取响应业务数据。
-- **抽取口径**：三类技能表达（具体技能、工具/框架、工程能力）；标签保留 JD 原始写法，不改写、不翻译、不统一大小写（INV-03）；不抽学历、年龄、性别、薪资、福利、公司介绍等非技能内容；同岗位相同写法只留一条，写法不同不合并（合并归一属标准标签映射）；岗位名称中的技能同样抽取；无技能内容返回空数组，不硬凑。
-- **输出契约**：严格 JSON 数组，元素保留原 id、jobName 并追加 `tags`（字符串数组，标签为原文短词）；缺字段、tags 非字符串数组、多余解释/注释视为结构校验失败，显式报错不落库。
+- **抽取口径**：三类技能表达（具体技能、工具/框架、工程能力）中挑核心的抽，每条岗位 3 个左右（一般 2~4 个，宁缺毋滥不硬凑）；标签保留 JD 原始写法，不改写、不翻译、不统一大小写（INV-03）；标签必须为岗位名称或 JD 原文的连续片段（结构校验逐字比对原文）；不抽学历、年龄、性别、薪资、福利、公司介绍等非技能内容；同岗位相同写法只留一条，同一技能多种写法只抽一种（合并归一属标准标签映射）；岗位名称中的技能同样抽取；无技能内容返回空数组，不硬凑。
+- **输出契约**：严格 JSON 数组，元素保留原 id、jobName 并追加 `tags`（字符串数组，标签为原文短词）；缺字段、tags 非字符串数组、多余解释/注释视为结构校验失败，显式报错不落库；标签非原文连续片段（被翻译/改写）视为结构校验失败（INV-03），显式报错不落库。
 - **落库衔接**：tags[] → `raw_skill_tag`（tag_text 保留原文，不丢弃、不改写，INV-03）。
 
 #### 标签映射提示词契约（用户裁决 2026-11-27）
@@ -637,12 +668,13 @@ AI 响应 DTO 使用模型友好的中文词表（已映射/待映射、完全�
     "status": ""
 }
 - level 是字符串类型，带百分号；没匹配上固定写 "-"；
-- standardTagKey、standardTagValue 必须成对来自 standardTags，不能自行构造。
+- standardTagKey、standardTagValue 必须成对来自 standardTags，不能自行构造；没匹配上时这两个字段固定留空字符串，不要写 "无"、"N/A" 之类的占位；
+- rawTagText 必须逐字照抄输入里的 tagText（原文保留，INV-03），禁止翻译、改写、统一大小写或增删字符。
 ```
 
 - **`{dynamicJson}` 占位符替换**：将相关数据库表的字段与注释和外部上传文件内容（含表头）序列化为 JSON（结构即提示词输入说明：`standardTags` 标准技能标签字典（key=标签编码、value=标签名称）、`rawTags` 原始技能标签数组（id=原始标签编码、tagText=原始写法））后替换占位符，调用 AI 请求接口获取响应业务数据。
 - **映射口径**：说法一致（忽略大小写与首尾空格）→ 完全匹配/100%/已映射；语义相同（如 "springboot"→"Spring Boot"）→ AI 语义匹配/0~100% 置信度/已映射，**只能从 standardTags 现有 key 选择、禁止编造**，一个原始标签只映射一个标准标签（禁止一对多，unique(raw\_tag\_id)）；找不到 → 待确认/-/待映射，宁缺毋滥不凑数（待数据分析员新增标准标签后映射）。
-- **输出契约**：严格 JSON 数组；rawTags 每标签一条且保持输入顺序；对象固定七字段 `rawTagId / rawTagText / standardTagKey / standardTagValue / matchType / level / status`；level 字符串带百分号、无匹配固定 `"-"`；standardTagKey/Value 必须成对来自 standardTags，编造或缺字段视为结构校验失败，显式报错不落库。
+- **输出契约**：严格 JSON 数组；rawTags 每标签一条且保持输入顺序；对象固定七字段 `rawTagId / rawTagText / standardTagKey / standardTagValue / matchType / level / status`；level 字符串带百分号、无匹配固定 `"-"`；standardTagKey/Value 必须成对来自 standardTags，无匹配时成对留空字符串（不写占位值），编造或缺字段视为结构校验失败，显式报错不落库。
 - **落库衔接**：status 已映射 → 新建 `skill_tag_mapping`（mapped\_by=AI，自动生效）；待映射 → 不建映射行（上表词表翻译）；matchType/level 为响应结构必需，**当前不落库**（`skill_tag_mapping` 无对应列）。
 
 #### AI 协同岗位判定提示词契约（用户裁决 2026-11-27）
@@ -714,7 +746,9 @@ AI 协同岗位判定（`POST /internal/ai/job-classifications` 的 AI 协同标
 ### 3.5 核心 DTO 契约
 
 ```typescript
-type Role = "SYSTEM_ADMIN" | "AUDITOR" | "TEACHER" | "DATA_ANALYST" | "PROGRAM_DIRECTOR";
+type Role = "SYSTEM_ADMIN" | "SUPER_ADMIN" | "AUDITOR" | "TEACHER" | "DATA_ANALYST" | "PROGRAM_DIRECTOR"; // SUPER_ADMIN=不受角色功能划分限制（spec.md#用户与角色，2026-12-07 裁决）
+// 角色门总则（2026-12-08 实现口径）：各服务端点角色门（本文档各表「仅 X / 403」）一律放行 SUPER_ADMIN；
+//   未登录 401 不豁免；SYSTEM_ADMIN 既有数据范围限制（仅系统配置数据）不受影响。
 
 interface ApiError {
   code: string;
@@ -823,7 +857,14 @@ interface ImportResultView {
   task: ImportTaskView;
   counts: { raw: number; valid: number; duplicate: number; discarded: number; softwareRelated: number };
   rates: { valid: RatioValue; duplicate: RatioValue; discarded: RatioValue; softwareImport: RatioValue; aiTaggingSuccess: RatioValue };
-  jobs: Page<{ rawRecordId: string; enterpriseName: string; jobName: string; status: string; diagnostic?: string }>;
+  // 批次有效记录发布日期范围（2026-12-11 用户裁决）：口径=有效记录（is_duplicate=0 AND is_discarded=0）publish_time min/max，
+  // 格式 yyyy-MM-dd；无有效记录或全无发布日期=null；生成建议弹窗据此自动推导分析依据周期（跨年按覆盖月份更多的一年截断，可手动调整）
+  publishRange: { min: string; max: string } | null;
+  // 批次分析范围内公司清单（REQ-24 分析范围仅限软数智云企业数据；2026-12-11 用户裁决，INV-11 依据可追溯）：
+  // 口径=有效记录（is_duplicate=0 AND is_discarded=0）中软数智云企业（enterprise_track=1）的清洗后企业名称精确去重
+  //（数据覆盖企业口径，不合并别名），按名称升序；无分析范围内公司=空数组；生成建议弹窗据此提示批次覆盖公司
+  analysisCompanies: string[];
+  jobs: Page<{ rawRecordId: string; enterpriseName: string; jobName: string; status: string; diagnostic?: string; skills: string[] }>;
 }
 
 interface DashboardMetrics {
@@ -921,7 +962,7 @@ interface CourseUpdateChange {
 |---|---|
 | 服务发现 | 各服务注册至 Nacos（server-addr `http://127.0.0.1:8848/nacos`，可用环境变量覆盖），网关路由与内部 Feign 客户端按服务名（lb://）调用，连接/读取超时显式配置；Nacos 同时作为 AI 提示词配置中心（dataId `ai-service.yaml`、group `DEFAULT_GROUP`，用户裁决 2026-12-07，仅此范围），其余配置仍用 `application.yml` + 环境变量；Nacos 不可用时启动与调用显式失败，不回退固定地址直连 |
 | 数据库 | 用户/数据/课程服务分别配置独立 schema 和最小权限账号；禁止交叉连接；连接驱动 `com.mysql.cj.jdbc.Driver`；开发环境默认用户名 `root`（用户裁决 2026-11-26），密码只经环境变量 `MYSQL_PASSWORD` 注入，不写入文档与版本库 |
-| AI | 仅 AI 服务持有供应商 URL、API Key、模型名和超时，以及大模型套餐余量接口的 Base URL 与 Token Plan API Key；其他服务不得保存模型密钥；模型用量不落库不缓存，每次查询实时透传 |
+| AI | 仅 AI 服务持有供应商 URL、API Key、模型名和超时，以及大模型套餐余量接口的 Base URL 与 Token Plan API Key；其他服务不得保存模型密钥；模型用量不落库不缓存，每次查询实时透传。模型接入登记元数据（名称/服务商/接入方式/BaseURL/状态/备注）由用户服务入库管理（`sys_model_access`，REQ-32，用户裁决 2026-12-12），**不含密钥**；登记中的 Base URL 仅作台账参考，实际调用地址仍以 ai-service 环境变量为准 |
 | 文件存储 | 数据服务配置受保护目录；启动期校验可写，上传目录不暴露为静态 Web 根目录；分片与合并文件均流式读写 |
 | 导入处理 | 数据服务在配置文件中设置 `max-file-size`（默认3GB）、`large-file-threshold`（默认500MB）和分片大小；按会话声明及合并后实际大小双重校验上限，网关只限制单分片大小且不缓冲完整文件，解析消费者并发固定为1 |
 | 令牌与安全 | 用户服务签发令牌并写入 Redis（仅存摘要，TTL 可配置，注销即删）；网关直读 Redis 校验，免每请求 introspection；网关剥离外部身份头，内部服务地址不公开 |

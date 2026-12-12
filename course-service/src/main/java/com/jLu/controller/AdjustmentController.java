@@ -67,10 +67,13 @@ public class AdjustmentController {
         }
     }
 
-    /** 角色门：未登录 401；SYSTEM_ADMIN/审计员等非生成角色 403（INV-15/16）。 */
+    /** 角色门：未登录 401；SYSTEM_ADMIN/审计员等非生成角色 403（INV-15/16）；SUPER_ADMIN 豁免角色门。 */
     private ResponseEntity<Map<String, Object>> authorize(Long userId, String userRoles) {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
+        }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
         }
         if (hasRole(userRoles, ROLE_SYSTEM_ADMIN)) {
             return error(403, "越权发起专业调整建议生成：系统管理员不提供业务能力（AC-04、INV-15/16）");

@@ -94,8 +94,8 @@ class SuggestionGenerationServiceTest extends MySqlIntegrationTestBase {
                 .replace("${MYSQL_SVC_PASSWORD}", "suggestion-generation-test-password");
         try (Connection c = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
-            s.execute("DROP DATABASE IF EXISTS course_db");
-            s.execute(sql);
+            s.execute("DROP DATABASE IF EXISTS " + TEST_SCHEMA);
+            s.execute(sql.replace("course_db", TEST_SCHEMA));
         }
         Configuration configuration = new Configuration(new Environment(
                 "suggestion-generation-test", new JdbcTransactionFactory(),
@@ -113,13 +113,14 @@ class SuggestionGenerationServiceTest extends MySqlIntegrationTestBase {
         int query = JDBC_URL.indexOf('?');
         String base = query >= 0 ? JDBC_URL.substring(0, query) : JDBC_URL;
         String suffix = query >= 0 ? JDBC_URL.substring(query) : "";
-        return base.substring(0, base.lastIndexOf('/') + 1) + "course_db" + suffix;
+        return base.substring(0, base.lastIndexOf('/') + 1) + TEST_SCHEMA + suffix;
     }
 
     @BeforeEach
     void setup() throws Exception {
         try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
              Statement s = c.createStatement()) {
+            s.execute("DELETE FROM major_suggestion_item");
             s.execute("DELETE FROM major_adjustment_suggestion");
             s.execute("DELETE FROM major_suggestion_batch");
             s.execute("DELETE FROM course_audit_record");
@@ -237,6 +238,78 @@ class SuggestionGenerationServiceTest extends MySqlIntegrationTestBase {
         assertThat(aiRequest.getCourseSystem().getCourses().get(0).getSkillPoints()).hasSize(1);
         assertThat(aiRequest.getCourseSystem().getCourses().get(0).getSkillPoints().get(0).getSkills())
                 .containsExactly("9001");
+    }
+
+    // ================= changeItems 建议项落库（2026-12-12 裁决方案 A：变更载荷 AI 直出，plan.md#2.3/#3.4） =================
+
+    @Test
+    @DisplayName("[plan.md#2.3][plan.md#3.4] 生成落库含 changeItems 建议项：target_type/target_id/change_payload 落 major_suggestion_item（方案 A）")
+    void generate_shouldPersistChangeItems_asSuggestionItems() throws Exception {
+        AdjustmentSuggestionItem withItems = item("课程内容", "COURSE_CONTENT", "MEDIUM", "调整课程大纲");
+        AdjustmentSuggestionItem.ChangeItem update = new AdjustmentSuggestionItem.ChangeItem();
+        update.setTargetType("COURSE");
+        update.setTargetId("42");
+        Map<String, Object> updatePayload = new HashMap<String, Object>();
+        updatePayload.put("syllabus", "新大纲");
+        update.setChangePayload(updatePayload);
+        AdjustmentSuggestionItem.ChangeItem insert = new AdjustmentSuggestionItem.ChangeItem();
+        insert.setTargetType("SKILL_KNOWLEDGE_POINT");
+        insert.setTargetId("");
+        Map<String, Object> insertPayload = new HashMap<String, Object>();
+        insertPayload.put("moduleId", "7");
+        insertPayload.put("skillPointCode", "KP-NEW-1");
+        insertPayload.put("name", "Kubernetes");
+        insertPayload.put("abilityGoal", "具备容器编排能力");
+        insertPayload.put("tagIds", Arrays.asList("9001"));
+        insert.setChangePayload(insertPayload);
+        withItems.setChangeItems(Arrays.asList(update, insert));
+        when(aiClient.generate(any(AdjustmentSuggestionRequest.class)))
+                .thenReturn(withFirstItem(items(10), withItems));
+
+        service.generate(request(), 66L);
+
+        List<Map<String, Object>> itemRows = fetchSuggestionItemRows();
+        assertThat(itemRows).hasSize(2);
+        long firstSuggestionId = ((Number) fetchSuggestionRows().get(0).get("id")).longValue();
+        Map<String, Object> updateRow = itemRows.get(0);
+        assertThat(((Number) updateRow.get("suggestion_id")).longValue()).isEqualTo(firstSuggestionId);
+        assertThat(updateRow.get("target_type")).isEqualTo("COURSE");
+        assertThat(((Number) updateRow.get("target_id")).longValue()).isEqualTo(42L);
+        assertThat(String.valueOf(updateRow.get("change_payload"))).contains("新大纲");
+        Map<String, Object> insertRow = itemRows.get(1);
+        assertThat(insertRow.get("target_type")).isEqualTo("SKILL_KNOWLEDGE_POINT");
+        assertThat(insertRow.get("target_id")).isNull();
+        assertThat(String.valueOf(insertRow.get("change_payload")))
+                .contains("KP-NEW-1").contains("9001");
+    }
+
+    @Test
+    @DisplayName("[plan.md#2.3] 无变更明细（changeItems 空）→ 不落建议项（采纳仅记录决策，不冒充生效）")
+    void generate_withoutChangeItems_shouldPersistNoSuggestionItems() throws Exception {
+        service.generate(request(), 66L);
+
+        assertThat(fetchSuggestionItemRows()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("[plan.md#3.4] AI 请求变更明细清单：courseCode/modules/moduleId/spCode + tagVocabulary（2026-12-12 方案 A）")
+    void generate_shouldAssembleChangeInventoryIntoAiRequest() {
+        service.generate(request(), 66L);
+
+        ArgumentCaptor<AdjustmentSuggestionRequest> aiCaptor =
+                ArgumentCaptor.forClass(AdjustmentSuggestionRequest.class);
+        org.mockito.Mockito.verify(aiClient).generate(aiCaptor.capture());
+        AdjustmentSuggestionRequest aiRequest = aiCaptor.getValue();
+        AdjustmentSuggestionRequest.Course course = aiRequest.getCourseSystem().getCourses().get(0);
+        assertThat(course.getCourseCode()).isEqualTo("SGT001");
+        assertThat(course.getModules()).hasSize(1);
+        assertThat(course.getModules().get(0).getModuleName()).isEqualTo("测试验证");
+        AdjustmentSuggestionRequest.SkillPoint skillPoint = course.getSkillPoints().get(0);
+        assertThat(skillPoint.getSpCode()).isEqualTo("SKP-GEN-01");
+        assertThat(skillPoint.getModuleId()).isEqualTo(course.getModules().get(0).getModuleId());
+        assertThat(aiRequest.getTagVocabulary()).hasSize(1);
+        assertThat(aiRequest.getTagVocabulary().get(0).getTagId()).isEqualTo("9001");
+        assertThat(aiRequest.getTagVocabulary().get(0).getTagName()).isEqualTo("大模型应用开发");
     }
 
     // ================= AC-30 产出规模 10~14 条：不足或超范围显式暴露，不落库伪完整建议 =================
@@ -617,6 +690,26 @@ class SuggestionGenerationServiceTest extends MySqlIntegrationTestBase {
                 row.put("target_type", rs.getString("target_type"));
                 row.put("target_id", rs.getLong("target_id"));
                 row.put("detail", rs.getString("detail"));
+                rows.add(row);
+            }
+        }
+        return rows;
+    }
+
+    private List<Map<String, Object>> fetchSuggestionItemRows() throws Exception {
+        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+        try (Connection c = DriverManager.getConnection(courseDbUrl(), USERNAME, PASSWORD);
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT id, suggestion_id, target_type, target_id, change_payload FROM major_suggestion_item ORDER BY id")) {
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                Map<String, Object> row = new HashMap<String, Object>();
+                row.put("id", rs.getLong("id"));
+                row.put("suggestion_id", rs.getLong("suggestion_id"));
+                row.put("target_type", rs.getString("target_type"));
+                Object targetId = rs.getObject("target_id");
+                row.put("target_id", targetId == null ? null : ((Number) targetId).longValue());
+                row.put("change_payload", rs.getString("change_payload"));
                 rows.add(row);
             }
         }

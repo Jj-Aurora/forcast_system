@@ -2,7 +2,7 @@ package com.jLu.client;
 
 // Implements: [REQ-08][REQ-18][REQ-19][REQ-20][REQ-10] tasks.md T090 — plan.md#2.5 AiCapabilityClient
 // 数据服务调用 AI 服务的 OpenFeign 客户端（plan.md#1.7 ADR-04 内部 REST；requestId 透传见 config/AiFeignConfig，
-// 固定超时见 application.yml feign.client.config.ai-service）。
+// 固定超时见 application.yml feign.client.config.aiCapabilityClient（OpenFeign 按 contextId 查配置））。
 // 失败策略（plan.md#1.6 显式失败）：远程调用失败由调用方保留服务、请求 ID、超时/响应摘要，不使用默认值掩盖。
 import com.jLu.dto.EnterpriseMarkingRequest;
 import com.jLu.dto.JobClassificationRequest;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
 
-@FeignClient(name = "ai-service", contextId = "aiCapabilityClient", path = "/internal/ai")
+@FeignClient(name = "ai-service", contextId = "aiCapabilityClient", path = "/internal/ai", url = "${ai.service.url:http://localhost:8083}")
 public interface AiCapabilityClient {
 
     /** 技能抽取（REQ-18）：{jobs} → [{id, jobName, tags[]}]，tags 为原文子串，允许空数组。 */

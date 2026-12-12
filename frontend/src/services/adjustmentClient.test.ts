@@ -193,6 +193,19 @@ describe('建议依据/影响/评审进度与评审 [REQ-25] [AC-31] [AC-32]（p
     expect(typeof suggestion.aiConfidence).toBe('string');
   });
 
+  it('[plan.md#3.5][2026-12-12 方案 A] changeItems 变更明细透传：targetId String/null 与 changePayload 同形（契约样例）', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 200, jsonBody: majorSuggestionSample }));
+
+    const detail: MajorSuggestionView = await getMajorSuggestion('12');
+
+    expect(detail.changeItems).toHaveLength(2);
+    expect(detail.changeItems[0].targetType).toBe('COURSE');
+    expect(detail.changeItems[0].targetId).toBeNull();
+    expect(detail.changeItems[0].changePayload.courseCode).toBe('AI-402');
+    expect(detail.changeItems[1].targetId).toBe('4');
+    expect(detail.changeItems[1].changePayload.syllabus).toBe('Spring Boot 与微服务基础，含实战项目');
+  });
+
   it('REQ-25 依据不足显式标注：basisSufficient=false + basisInsufficientReason，不得以完整依据状态展示', async () => {
     fetchMock.mockResolvedValue(
       fakeResponse({

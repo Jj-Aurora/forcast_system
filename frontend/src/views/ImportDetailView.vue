@@ -1,5 +1,5 @@
 <!-- Implements: [REQ-05] [REQ-07] [AC-40] 导入任务详情容器（prototype-plan.md §4.1 NAV-03/NAV-05：按任务状态路由到确认或结果视图）
-     视觉/交互：墨刀原型 import.html <main> 内容区复刻——页头、任务头、5 步步骤条（ImportWizardStepper）；
+     布局/交互复刻墨刀原型 · 视觉：暗色玻璃拟态（用户裁决 2026-12-12） import.html <main> 内容区复刻——页头、任务头、5 步步骤条（ImportWizardStepper）；
      原型脚本函数映射：updateStepper→步骤条高亮（随任务状态与确认子步骤联动）、showStep 上一步/下一步→确认向导切换面板。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
@@ -14,7 +14,7 @@ import ImportWizardStepper from './imports/ImportWizardStepper.vue';
 /** 原型 updateStepper 阶段文案（import.html taskStatus captions） */
 const STEP_CAPTIONS: Record<number, string> = {
   1: '当前阶段：上传文件 · 等待选择数据文件',
-  2: '当前阶段：字段映射 · 已自动匹配 16 / 18 个字段',
+  2: '当前阶段：字段映射 · 确认来源字段与系统字段的对应关系',
   3: '当前阶段：数据校验 · 质量检查已完成',
   4: '当前阶段：自动分析 · 分析结果已生成',
   5: '当前阶段：已完成 · 数据已写入产业数据库',
@@ -46,7 +46,8 @@ async function resolveView(): Promise<void> {
   timedOut.value = false;
   try {
     const task = await importStore.loadTask();
-    needsConfirmation.value = task.importStatus === 'PENDING';
+    // PENDING=待确认映射，QUEUED=已上传待分析（也需先完成字段映射）
+    needsConfirmation.value = task.importStatus === 'PENDING' || task.importStatus === 'QUEUED';
     taskBrief.value = { taskCode: task.taskCode, fileName: task.fileName, importStatus: task.importStatus };
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
@@ -85,32 +86,32 @@ onMounted(() => {
     <!-- 页头区（原型 import.html 页头） -->
     <section class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2 text-[10px] text-[#687e92]">
-          <span class="rounded-sm bg-[#eaf3fc] px-2 py-1 font-medium text-[#195d91]">数据运营</span>
+        <div class="flex items-center gap-2 text-[10px] text-[#9daab7]">
+          <span class="rounded-sm bg-[#172a3d] px-2 py-1 font-medium text-[#a1c2db]">数据运营</span>
           <span>文件接入 → 字段映射 → 自动分析 → 进入看板</span>
         </div>
-        <h1 class="mt-2.5 text-[25px] font-semibold tracking-tight text-[#112a45]">数据导入与分析</h1>
-        <p class="mt-1.5 text-[12px] text-[#6a7d90]">
+        <h1 class="mt-2.5 text-[25px] font-semibold tracking-tight text-[#c1d3e7]">数据导入与分析</h1>
+        <p class="mt-1.5 text-[12px] text-[#9eaab5]">
           上传招聘或产业数据文件，系统自动识别字段并完成岗位标准化、技能抽取、热度计算与趋势分析。
         </p>
       </div>
     </section>
 
     <!-- 向导主卡（任务头 + 5 步步骤条 + 步骤面板） -->
-    <article class="mt-4 overflow-hidden rounded-md border border-[#dbe5ef] bg-white shadow-[0_1px_2px_rgba(15,40,70,0.03)]">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2f7] px-4 py-3">
+    <article class="mt-4 overflow-hidden rounded-md border border-[#243749] bg-[#101c30e6] shadow-[0_12px_28px_rgba(2,8,23,0.45)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#243749] px-4 py-3">
         <div class="flex items-center gap-2.5">
-          <div class="grid h-8 w-8 place-items-center rounded bg-[#eaf4fc]">
-            <iconify-icon class="text-[18px] text-[#1d6498]" icon="solar:cloud-upload-bold-duotone"></iconify-icon>
+          <div class="grid h-8 w-8 place-items-center rounded bg-[#172c3d]">
+            <iconify-icon class="text-[18px] text-[#9dc0da]" icon="solar:cloud-upload-bold-duotone"></iconify-icon>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h2 class="text-[13px] font-semibold text-[#17344f]">招聘数据导入任务</h2>
-              <span class="rounded-sm bg-[#eef5fb] px-1.5 py-0.5 text-[8px] text-[#3e6c8c]">
+              <h2 class="text-[13px] font-semibold text-[#bbd1e5]">招聘数据导入任务</h2>
+              <span class="rounded-sm bg-[#172b3d] px-1.5 py-0.5 text-[8px] text-[#9dbbcf]">
                 {{ taskBrief !== null ? taskBrief.taskCode : '加载中' }}
               </span>
             </div>
-            <p class="mt-0.5 text-[9px] text-[#8a99a7]">{{ STEP_CAPTIONS[stepperStep] }}</p>
+            <p class="mt-0.5 text-[9px] text-[#8f9ca8]">{{ STEP_CAPTIONS[stepperStep] }}</p>
           </div>
         </div>
       </div>
@@ -119,15 +120,15 @@ onMounted(() => {
       <ImportWizardStepper :current="stepperStep" />
 
       <div class="p-5">
-        <p v-if="loading" data-test="detail-loading" class="text-[10px] text-[#7d8f9f]">加载中</p>
+        <p v-if="loading" data-test="detail-loading" class="text-[10px] text-[#94a2ae]">加载中</p>
         <!-- 失败显式（禁吞错）：加载失败说明原因与恢复方式，不掩盖、不降级渲染 -->
         <p
           v-else-if="loadError !== ''"
           role="alert"
           data-test="detail-error"
-          class="flex items-start gap-2 rounded-sm border border-[#f3c1c1] bg-[#fdf3f3] px-3 py-2 text-[9px] leading-4 text-[#a44444]"
+          class="flex items-start gap-2 rounded-sm border border-[#c05959] bg-[#361010] px-3 py-2 text-[9px] leading-4 text-[#cc9090]"
         >
-          <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c05656]" icon="solar:danger-triangle-linear"></iconify-icon>
+          <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#c87c7c]" icon="solar:danger-triangle-linear"></iconify-icon>
           <span>{{ loadError }}</span>
         </p>
         <!-- Implements: [REQ-05] [AC-40] 待处理超时删除提示重新发起导入（STATE-08） -->
@@ -135,15 +136,15 @@ onMounted(() => {
           <p
             role="alert"
             data-test="detail-timeout-notice"
-            class="flex items-start gap-2 rounded-sm border border-[#f0ddb8] bg-[#fffaf1] px-3 py-2 text-[9px] leading-4 text-[#846538]"
+            class="flex items-start gap-2 rounded-sm border border-[#493d24] bg-[#362810] px-3 py-2 text-[9px] leading-4 text-[#d3bea1]"
           >
-            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#b88534]" icon="solar:danger-triangle-linear"></iconify-icon>
+            <iconify-icon class="mt-0.5 shrink-0 text-[12px] text-[#d2b688]" icon="solar:danger-triangle-linear"></iconify-icon>
             <span>
               待处理超时：任务进入待处理后 2 小时仍未人工确认，任务、对应临时文件及未发布暂存记录已被删除。请重新发起导入。
             </span>
           </p>
           <button
-            class="mt-3 flex h-8 items-center gap-1.5 rounded bg-[#0f5b96] px-4 text-[10px] font-medium text-white hover:bg-[#0b4a7a]"
+            class="mt-3 flex h-8 items-center gap-1.5 rounded bg-[#427eae] px-4 text-[10px] font-medium text-white hover:bg-[#508ebe]"
             type="button"
             data-test="detail-reimport-button"
             @click="onReimport"
@@ -156,7 +157,7 @@ onMounted(() => {
       </div>
     </article>
 
-    <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#dde6ef] pt-3 text-[9px] text-[#8b99a7]">
+    <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#243749] pt-3 text-[9px] text-[#8f9ba7]">
       <span>产业数据库与人才需求预测系统 · 数据导入与分析</span>
       <span>数据导入后自动触发产业分析引擎 · 最近更新 2026-11-12</span>
     </footer>

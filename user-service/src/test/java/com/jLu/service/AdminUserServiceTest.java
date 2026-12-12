@@ -95,7 +95,7 @@ class AdminUserServiceTest {
         when(userMapper.countByUsername("alice")).thenReturn(0);
         when(hasher.hash(anyString())).thenReturn("$2a$10$placeholder");
         when(roleMapper.findRoleIdByCode("TEACHER")).thenReturn(10L);
-        doAnswer(doAnswerSetId(42L)).when(userMapper).insert(eq("alice"), eq("$2a$10$placeholder"), any());
+        doAnswer(doAnswerSetId(42L)).when(userMapper).insert(any());
         Map<String, Object> row = new HashMap<>();
         row.put("id", 42L);
         row.put("username", "alice");
@@ -120,7 +120,7 @@ class AdminUserServiceTest {
 
         assertThrows(BusinessValidationException.class,
                 () -> service.createUser("alice", Arrays.asList("TALENT_ADMIN"), 7L));
-        verify(userMapper, never()).insert(anyString(), anyString(), any());
+        verify(userMapper, never()).insert(any());
     }
 
     @Test
@@ -132,7 +132,7 @@ class AdminUserServiceTest {
 
         assertThrows(StateConflictException.class,
                 () -> service.createUser("alice", Arrays.asList("TEACHER"), 7L));
-        verify(userMapper, never()).insert(anyString(), anyString(), any());
+        verify(userMapper, never()).insert(any());
     }
 
     // ===== T406-⑦ PUT /admin/users/{id}（版本防覆盖） =====
@@ -196,11 +196,13 @@ class AdminUserServiceTest {
                 () -> service.updateUser(42L, "alice", Arrays.asList("TEACHER"), 1L, 7L));
     }
 
-    /** mock 手筋：insert 的 AtomicLong 占位回填自增 ID（与 AuthServiceTest 同构） */
-    private static org.mockito.stubbing.Answer<Void> doAnswerSetId(long id) {
+    /** mock 手筋：insert 的 Map 参数回填自增 id 键（与 AuthServiceTest 同构） */
+    private static org.mockito.stubbing.Answer<Integer> doAnswerSetId(long id) {
         return inv -> {
-            ((java.util.concurrent.atomic.AtomicLong) inv.getArguments()[2]).set(id);
-            return null;
+            @SuppressWarnings("unchecked")
+            Map<String, Object> params = (Map<String, Object>) inv.getArguments()[0];
+            params.put("id", id);
+            return 1;
         };
     }
 }

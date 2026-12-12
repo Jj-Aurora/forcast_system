@@ -10,15 +10,19 @@ import { ApiError } from '../types/api';
 import * as adminClient from './adminClient';
 import {
   canViewModelUsage,
+  createModel,
   createUser,
   getBackupSummary,
   getModelUsage,
   getSystemConfig,
+  listModels,
   listUsers,
   MODEL_USAGE_LABELS,
   restoreBackup,
   runBackup,
   toRole,
+  updateModel,
+  updateModelStatus,
   updateSystemConfig,
   updateUser,
   type ModelUsage,
@@ -73,7 +77,7 @@ function assertSameShape(expected: unknown, actual: unknown, path = '$'): void {
 
 const fetchMock = vi.fn();
 
-describe('用户/角色维护 [REQ-03]（plan.md#3.3 /admin/users；固定五类角色）', () => {
+describe('用户/角色维护 [REQ-03]（plan.md#3.3 /admin/users；固定六类角色）', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
@@ -84,9 +88,9 @@ describe('用户/角色维护 [REQ-03]（plan.md#3.3 /admin/users；固定五类
     vi.unstubAllGlobals();
   });
 
-  it('REQ-03 固定五类角色词表转换：SYSTEM_ADMIN/TEACHER/DATA_ANALYST/PROGRAM_DIRECTOR/AUDITOR，词表外显式抛错', () => {
-    const fiveRoles = ['SYSTEM_ADMIN', 'TEACHER', 'DATA_ANALYST', 'PROGRAM_DIRECTOR', 'AUDITOR'];
-    for (const role of fiveRoles) {
+  it('REQ-03 固定六类角色词表转换：SYSTEM_ADMIN/SUPER_ADMIN/TEACHER/DATA_ANALYST/PROGRAM_DIRECTOR/AUDITOR，词表外显式抛错', () => {
+    const sixRoles = ['SYSTEM_ADMIN', 'SUPER_ADMIN', 'TEACHER', 'DATA_ANALYST', 'PROGRAM_DIRECTOR', 'AUDITOR'];
+    for (const role of sixRoles) {
       expect(toRole(role)).toBe(role);
     }
     // 固定权限矩阵（plan.md#2.1）：角色词表外取值显式抛错，禁静默归类
@@ -138,7 +142,7 @@ describe('用户/角色维护 [REQ-03]（plan.md#3.3 /admin/users；固定五类
     expect(typeof user.id).toBe('string');
   });
 
-  it('REQ-03 新建用户角色词表外：显式抛错且不发请求（固定五类角色）', () => {
+  it('REQ-03 新建用户角色词表外：显式抛错且不发请求（固定六类角色）', () => {
     expect(() => createUser({ username: '临时账号', roles: ['ADMIN' as never] })).toThrow(/词表外取值/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -441,5 +445,124 @@ describe('plan.md#3.1 系统管理边界（本任务仅 Client 层）', () => {
   it('adminClient 不提供课程维护入口、不提供 AI 标记修改入口', () => {
     const exported = Object.keys(adminClient).join(',');
     expect(exported).not.toMatch(/course|curriculum|knowledge|skillTag|aiFlag|marking/i);
+  });
+});
+
+describe('模型接入登记 [REQ-32] [AC-53]（plan.md#3.3 /admin/models；API Key 不入库不回传）', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const modelRow = {
+    id: 1,
+    model_name: 'mimo-v2.6-pro',
+    provider: '小米 MiMo',
+    access_mode: 'API',
+    base_url: 'https://token-plan-cn.xiaomimimo.com/v1/chat/completions',
+    status: 1,
+    remark: '当前实际接入模型',
+    version: 1,
+  };
+
+  it('REQ-32 模型接入台账查询：GET /api/admin/models，id String 序列化且无 API Key 字段（AC-53）', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 200, jsonBody: { items: [modelRow] } }));
+
+    const models = await listModels();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(init.method).toBe('GET');
+    expect(new URL(url as string, 'http://localhost').pathname).toBe('/api/admin/models');
+    expect(models).toHaveLength(1);
+    expect(models[0].id).toBe('1');
+    expect(typeof models[0].id).toBe('string');
+    expect(models[0].model_name).toBe('mimo-v2.6-pro');
+    // AC-53：API Key 任何接口不得回传
+    expect(models[0]).not.toHaveProperty('api_key');
+    expect(models[0]).not.toHaveProperty('apiKey');
+  });
+
+  it('REQ-32 新增登记：POST /api/admin/models 请求体只含元数据，禁止携带 API Key（AC-53 不入库）', async () => {
+    fetchMock.mockResolvedValue(
+      fakeResponse({ status: 200, jsonBody: { ...modelRow, id: 9, model_name: 'qwen-plus', provider: '阿里云百炼' } }),
+    );
+
+    const view = await createModel({
+      modelName: 'qwen-plus',
+      provider: '阿里云百炼',
+      accessMode: 'API',
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      remark: '计费按 token',
+    });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/admin/models');
+    expect(init.method).toBe('POST');
+    const body = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(body).toEqual({
+      modelName: 'qwen-plus',
+      provider: '阿里云百炼',
+      accessMode: 'API',
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      remark: '计费按 token',
+    });
+    expect(body).not.toHaveProperty('apiKey');
+    expect(body).not.toHaveProperty('api_key');
+    expect(view.id).toBe('9');
+  });
+
+  it('REQ-32 编辑登记：PUT /api/admin/models/{id} 携带 version（版本防并发覆盖）', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 200, jsonBody: { ...modelRow, version: 2 } }));
+
+    await updateModel('1', {
+      modelName: 'mimo-v2.6-pro',
+      provider: '小米 MiMo',
+      accessMode: 'API',
+      baseUrl: null,
+      remark: null,
+      version: 1,
+    });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/admin/models/1');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body as string)).toEqual({
+      modelName: 'mimo-v2.6-pro',
+      provider: '小米 MiMo',
+      accessMode: 'API',
+      baseUrl: null,
+      remark: null,
+      version: 1,
+    });
+  });
+
+  it('REQ-32 启停用：PUT /api/admin/models/{id}/status 携带 status、version（软状态不物理删除）', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 200, jsonBody: { ...modelRow, status: 0, version: 2 } }));
+
+    await updateModelStatus('1', 0, 1);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/admin/models/1/status');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body as string)).toEqual({ status: 0, version: 1 });
+  });
+
+  it('REQ-32 名称重复 409：显式上抛 CONFLICT 不吞错（AC-53 名称重复显式报错）', async () => {
+    fetchMock.mockResolvedValue(
+      fakeResponse({
+        status: 409,
+        jsonBody: { code: 'CONFLICT', message: '模型名称已存在：mimo-v2.6-pro', requestId: 'req-409', service: 'user-service' },
+      }),
+    );
+
+    const error = await captureError(createModel({ modelName: 'mimo-v2.6-pro', provider: '小米 MiMo' }));
+
+    expect(error).toMatchObject({ status: 409, category: 'CONFLICT' });
+    expect(error.message).toContain('模型名称已存在');
   });
 });

@@ -41,8 +41,10 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -313,7 +315,7 @@ class JobClassificationAiControllerTest {
     }
 
     @Test
-    @DisplayName("[REQ-20] 请求缺必填项显式拒绝（Fail-Fast，plan.md#3.6 400 语义）")
+    @DisplayName("[REQ-20] 请求缺必填项显式拒绝（Fail-Fast，plan.md#3.6 400 语义）：jobs 为必填")
     void invalidRequest_shouldBeRejected() {
         assertThatThrownBy(() -> controller.classifyJobs(null))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -321,10 +323,22 @@ class JobClassificationAiControllerTest {
         noJobs.setCompanies(request().getCompanies());
         assertThatThrownBy(() -> controller.classifyJobs(noJobs))
                 .isInstanceOf(IllegalArgumentException.class);
-        JobClassificationRequest noCompanies = new JobClassificationRequest();
-        noCompanies.setJobs(request().getJobs());
-        assertThatThrownBy(() -> controller.classifyJobs(noCompanies))
-                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("[REQ-20][AC-26] 仅岗位无企业（companies 为空）：跳过软数智云模型调用，返回空 companies（plan.md#2.7 打标环节独立领取重试，实现口径 2026-12-08）")
+    void jobsWithoutCompanies_shouldSkipEnterpriseMarking_andReturnEmptyCompanies() {
+        JobClassificationRequest jobsOnly = new JobClassificationRequest();
+        jobsOnly.setJobs(request().getJobs());
+
+        JobClassificationResult result = controller.classifyJobs(jobsOnly);
+
+        assertThat(result.getJobs()).hasSize(4);
+        assertThat(result.getJobs()).extracting(ClassifiedJob::getJobFamily)
+                .containsExactly("软件研发", "数据与 AI", "测试运维", "其他岗位");
+        assertThat(result.getCompanies()).isEmpty();
+        verify(adapter, times(2)).complete(anyString());
+        verify(adapter, never()).complete(contains("你是行业分类识别助手"));
     }
 
     private static String find(List<String> prompts, String head) {

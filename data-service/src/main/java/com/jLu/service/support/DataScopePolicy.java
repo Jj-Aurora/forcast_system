@@ -60,6 +60,11 @@ public final class DataScopePolicy {
             if (role.isEmpty()) {
                 continue;
             }
+            if ("SUPER_ADMIN".equals(role)) {
+                // 超级管理员不受角色功能划分限制，数据范围不限城市（spec.md#用户与角色，2026-12-08 实现）
+                unrestricted = true;
+                continue;
+            }
             if ("SYSTEM_ADMIN".equals(role)) {
                 // 系统配置数据（INV-15/16），不授予业务记录明细；功能门在控制器显式 403
                 continue;

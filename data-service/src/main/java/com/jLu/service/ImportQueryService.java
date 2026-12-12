@@ -106,6 +106,7 @@ public class ImportQueryService {
             item.setSystemField((String) row.get("target_field"));
             item.setMatchMethod(toMatchMethod((String) row.get("match_type")));
             item.setStatus(toStatus((String) row.get("status")));
+            item.setDiagnostic((String) row.get("diagnostic"));   // 行级诊断显式暴露（如重复映射，2026-12-10 用户裁决）
             if (firstRow != null) {
                 item.setSourceSample(firstRow.get(item.getSourceHeader()));
             }

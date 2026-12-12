@@ -14,6 +14,7 @@ CREATE TABLE curriculum (
     academic_year VARCHAR(20)  NOT NULL COMMENT '学年',
     version_no    VARCHAR(20)  NOT NULL COMMENT '版本号',
     remark        VARCHAR(500) NULL COMMENT '备注',
+    status        VARCHAR(20)  NOT NULL DEFAULT 'ACTIVE' COMMENT '状态（ACTIVE=已生效，DELETED=已删除，软删除）',
     created_by    BIGINT UNSIGNED NULL COMMENT '创建人（逻辑引用 user）',
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

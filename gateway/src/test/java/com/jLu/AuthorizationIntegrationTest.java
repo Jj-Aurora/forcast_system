@@ -141,20 +141,16 @@ class AuthorizationIntegrationTest {
     }
 
     /**
-     * spec.md#AC-04：系统管理员尝试人工确认导入或审批课程更新 → 服务端 403，网关原样透传 ApiError 契约体
-     * （plan.md#3.6 403 不得降级为空列表；plan.md#3.3 确认=POST /imports/{id}/confirmation、
-     *  审批=POST /course-updates/{id}/approval）。
+     * spec.md#AC-04：系统管理员尝试人工确认导入 → 服务端 403，网关原样透传 ApiError 契约体
+     * （plan.md#3.6 403 不得降级为空列表；plan.md#3.3 确认=POST /imports/{id}/confirmation）。
+     * 〔2026-12-11 裁决：课程更新免审批，审批端点随维护→建议→审批链路裁撤，AC-04 审批对照部分不再适用〕
      */
     @Test
-    void ac04_systemAdminConfirmImportOrApproveCourseUpdate_shouldBeRejected403() {
+    void ac04_systemAdminConfirmImport_shouldBeRejected403() {
         assertForbiddenPassedThrough(
                 "POST", "/api/imports/88/confirmation", "/api/v1/imports/88/confirmation",
                 "{\"version\":1}", SYSTEM_ADMIN_TOKEN, "ac04-confirm-001", GatewayTestHarness.DATA_SERVICE,
                 "[AC-04] 系统管理员人工确认导入必须服务端 403（系统不提供业务确认能力）");
-        assertForbiddenPassedThrough(
-                "POST", "/api/course-updates/77/approval", "/api/v1/course-updates/77/approval",
-                "{\"version\":3}", SYSTEM_ADMIN_TOKEN, "ac04-approve-001", GatewayTestHarness.COURSE_SERVICE,
-                "[AC-04] 系统管理员审批课程更新必须服务端 403（系统不提供审批生效能力）");
     }
 
     /**
@@ -336,13 +332,10 @@ class AuthorizationIntegrationTest {
                     "/api/curricula", "/api/v1/curricula", GatewayTestHarness.COURSE_SERVICE, null),
             new RoleRoute("TEACHER", "102", "SCHOOL", TEACHER_TOKEN, "PUT",
                     "/api/courses/7", "/api/v1/courses/7", GatewayTestHarness.COURSE_SERVICE, "{\"version\":2}"),
-            // 专业负责人：专业调整、课程更新审批（spec.md#AC-04 对照：专业负责人最终审批）plan.md#3.1
+            // 专业负责人：专业调整建议评审（2026-12-11 裁决：课程更新免审批，审批路由裁撤）plan.md#3.1
             new RoleRoute("PROGRAM_DIRECTOR", "104", "SCHOOL", PROGRAM_DIRECTOR_TOKEN, "GET",
                     "/api/adjustments/suggestions", "/api/v1/adjustments/suggestions",
                     GatewayTestHarness.COURSE_SERVICE, null),
-            new RoleRoute("PROGRAM_DIRECTOR", "104", "SCHOOL", PROGRAM_DIRECTOR_TOKEN, "POST",
-                    "/api/course-updates/77/approval", "/api/v1/course-updates/77/approval",
-                    GatewayTestHarness.COURSE_SERVICE, "{\"version\":3}"),
             // 审计员：审计查询与导出（spec.md#AC-38 授权查询成功）plan.md#3.1 审计行
             new RoleRoute("AUDITOR", "105", "GLOBAL", AUDITOR_TOKEN, "GET",
                     "/api/audit/logs", "/api/v1/audit/logs", GatewayTestHarness.USER_SERVICE, null),

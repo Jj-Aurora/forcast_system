@@ -16,6 +16,7 @@ import com.jLu.dto.SkillExtractionRequest;
 import com.jLu.dto.TagMappingItem;
 import com.jLu.dto.TagMappingRequest;
 import com.jLu.service.ModelProviderAdapter;
+import com.jLu.service.support.ModelCallRetry;
 import com.jLu.service.support.ModelResponseValidator;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -59,8 +60,8 @@ public class SkillTagAiController {
             dynamicJobs.add(element);
         }
         String prompt = prompts.getSkillExtraction().replace("{dynamicJson}", writeJson(dynamicJobs));
-        String rawResponse = adapter.complete(prompt);
-        return validator.validateSkillExtractions(rawResponse, request.getJobs());
+        return ModelCallRetry.callWithRetry(adapter, prompt, "skill-extractions",
+                rawResponse -> validator.validateSkillExtractions(rawResponse, request.getJobs()));
     }
 
     /** 标准标签映射：组装 {dynamicJson}（standardTags 字典 + rawTags 数组）调用模型并做结构化响应校验（plan.md#3.4）。 */
@@ -84,8 +85,8 @@ public class SkillTagAiController {
         dynamicJson.put("standardTags", request.getStandardTags());
         dynamicJson.put("rawTags", dynamicRawTags);
         String prompt = prompts.getTagMapping().replace("{dynamicJson}", writeJson(dynamicJson));
-        String rawResponse = adapter.complete(prompt);
-        return validator.validateTagMappings(rawResponse, request.getStandardTags(), request.getRawTags());
+        return ModelCallRetry.callWithRetry(adapter, prompt, "tag-mappings",
+                rawResponse -> validator.validateTagMappings(rawResponse, request.getStandardTags(), request.getRawTags()));
     }
 
     private static String writeJson(Object value) {

@@ -48,4 +48,13 @@ public interface SkillTagAdminMapper {
 
     /** 批量存在性校验：返回存在且启用（ACTIVE）的标签 ID（plan.md#3.4 /internal/skills/tags/existence）。 */
     List<Long> findExistingActiveIds(@Param("tagIds") List<Long> tagIds);
+
+    /** 映射追溯（plan.md#3.3 GET /skills/tags/mappings）：原始标签全量含待映射行。 */
+    List<Map<String, Object>> findTagMappingTrace();
+
+    /** 待映射且说法一致（忽略大小写与首尾空格）的原始标签 ID（REQ-19「新增后再映射」，2026-12-08 裁决）。 */
+    List<Long> findPendingRawTagIdsByName(@Param("tagName") String tagName);
+
+    /** 新增后再映射落库：建 MANUAL 映射，只新增关联不覆盖原文（INV-03）。 */
+    int insertTagMapping(@Param("rawTagId") Long rawTagId, @Param("standardTagId") Long standardTagId);
 }

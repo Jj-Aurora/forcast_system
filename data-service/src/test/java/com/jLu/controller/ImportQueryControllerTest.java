@@ -221,9 +221,10 @@ class ImportQueryControllerTest extends MySqlIntegrationTestBase {
         long taskId = seedTask("T069DETAIL000000001", sessionId, "QUEUED");
         taskMapper.transitionQueuedToPending(taskId, LocalDateTime.of(2026, 12, 1, 10, 5));
         session.commit();
-        mappingMapper.insertRow(taskId, "公司名称", "company_name", "EXACT", null, "PENDING");
-        mappingMapper.insertRow(taskId, "岗位名称", "position_name", "AI_SEMANTIC", null, "PENDING");
-        mappingMapper.insertRow(taskId, "城市备注", null, null, null, "UNMAPPED");   // AC-07 未匹配字段不静默忽略
+        mappingMapper.insertRow(taskId, "公司名称", "company_name", "EXACT", null, "PENDING", null);
+        mappingMapper.insertRow(taskId, "岗位名称", "position_name", "AI_SEMANTIC", null, "PENDING", null);
+        // AC-07 未匹配字段不静默忽略；行级诊断回读（import_field_mapping.diagnostic，用户裁决 2026-12-10）
+        mappingMapper.insertRow(taskId, "城市备注", null, null, null, "UNMAPPED", "标准字段未覆盖，待人工确认");
         for (int rowNo = 1; rowNo <= 3; rowNo++) {
             stageRow(taskId, rowNo, "企业" + rowNo, "岗位" + rowNo);
         }
@@ -264,6 +265,7 @@ class ImportQueryControllerTest extends MySqlIntegrationTestBase {
         assertThat(mappings.get(2).getMatchMethod()).isNull();
         assertThat(mappings.get(2).getStatus()).isEqualTo(ImportMappingItem.Status.UNMAPPED);
         assertThat(mappings.get(2).getSourceSample()).isEqualTo("北京海淀");
+        assertThat(mappings.get(2).getDiagnostic()).isEqualTo("标准字段未覆盖，待人工确认");   // 行级诊断回读
         assertThat(view.getConfirmation().getDiagnostic()).isNull();
     }
 
@@ -275,8 +277,8 @@ class ImportQueryControllerTest extends MySqlIntegrationTestBase {
         long taskId = seedTask("T069NOSTAGE000000001", sessionId, "QUEUED");
         taskMapper.transitionQueuedToPending(taskId, LocalDateTime.of(2026, 12, 1, 11, 0));
         taskMapper.updateDiagnostic(taskId, "AI 预映射失败：连接超时");
-        mappingMapper.insertRow(taskId, "公司名称", null, null, null, "UNMAPPED");
-        mappingMapper.insertRow(taskId, "岗位名称", null, null, null, "UNMAPPED");
+        mappingMapper.insertRow(taskId, "公司名称", null, null, null, "UNMAPPED", null);
+        mappingMapper.insertRow(taskId, "岗位名称", null, null, null, "UNMAPPED", null);
         session.commit();
 
         ResponseEntity<?> resp = controller.getTaskDetail(taskId, USER_ID, ROLES_OK);

@@ -247,6 +247,7 @@ public class SuggestionGenerationService {
         aiRequest.setNotes(request.getNotes());
         aiRequest.setJobs(buildJobs(snapshot));
         aiRequest.setCourseSystem(buildCourseSystem(request.getCurriculumId(), curriculum));
+        aiRequest.setTagVocabulary(buildTagVocabulary(snapshot));
         return aiRequest;
     }
 
@@ -304,9 +305,11 @@ public class SuggestionGenerationService {
             long courseId = ((Number) courseRow.get("id")).longValue();
             AdjustmentSuggestionRequest.Course course = new AdjustmentSuggestionRequest.Course();
             course.setCourseId(String.valueOf(courseId));
+            course.setCourseCode((String) courseRow.get("course_code"));
             course.setCourseName((String) courseRow.get("course_name"));
             course.setOutline((String) courseRow.get("syllabus"));
             course.setPositioning((String) courseRow.get("objective"));
+            course.setModules(buildModules(courseId));
 
             List<AdjustmentSuggestionRequest.SkillPoint> skillPoints =
                     new ArrayList<AdjustmentSuggestionRequest.SkillPoint>();
@@ -315,6 +318,8 @@ public class SuggestionGenerationService {
                 AdjustmentSuggestionRequest.SkillPoint skillPoint =
                         new AdjustmentSuggestionRequest.SkillPoint();
                 skillPoint.setSpId(String.valueOf(knowledgePointId));
+                skillPoint.setSpCode((String) kpRow.get("skill_point_code"));
+                skillPoint.setModuleId(String.valueOf(kpRow.get("module_id")));
                 skillPoint.setSpName((String) kpRow.get("name"));
                 skillPoint.setGoal((String) kpRow.get("ability_goal"));
                 skillPoint.setSkills(tagIdsOf(knowledgePointId));
@@ -325,6 +330,31 @@ public class SuggestionGenerationService {
         }
         courseSystem.setCourses(courses);
         return courseSystem;
+    }
+
+    /** 课程模块清单（changeItems 修改/新增技能点的父引用，plan.md#3.4）。 */
+    private List<AdjustmentSuggestionRequest.Module> buildModules(long courseId) {
+        List<AdjustmentSuggestionRequest.Module> modules = new ArrayList<AdjustmentSuggestionRequest.Module>();
+        for (Map<String, Object> moduleRow : curriculumMapper.listModulesByCourseId(courseId)) {
+            AdjustmentSuggestionRequest.Module module = new AdjustmentSuggestionRequest.Module();
+            module.setModuleId(String.valueOf(moduleRow.get("id")));
+            module.setModuleName((String) moduleRow.get("module_name"));
+            modules.add(module);
+        }
+        return modules;
+    }
+
+    /** 期间标准技能需求词表（changeItems 的 tagIds 取值域，plan.md#3.4；取自快照 skillDemands）。 */
+    private static List<AdjustmentSuggestionRequest.TagVocabulary> buildTagVocabulary(AdjustmentSnapshot snapshot) {
+        List<AdjustmentSuggestionRequest.TagVocabulary> vocabulary =
+                new ArrayList<AdjustmentSuggestionRequest.TagVocabulary>();
+        for (AdjustmentSnapshot.SkillDemand demand : snapshot.getSkillDemands().getItems()) {
+            AdjustmentSuggestionRequest.TagVocabulary entry = new AdjustmentSuggestionRequest.TagVocabulary();
+            entry.setTagId(demand.getStandardTagId());
+            entry.setTagName(demand.getTagName());
+            vocabulary.add(entry);
+        }
+        return vocabulary;
     }
 
     /** 技能标签（标准标签 ID 字符串，与快照 standardTagId 同源可匹配；标签名称属数据服务，跨服务无名称接口）。 */

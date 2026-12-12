@@ -26,20 +26,26 @@ public interface SysUserMapper {
     @Select("SELECT COUNT(*) FROM sys_user WHERE username = #{username}")
     int countByUsername(@Param("username") String username);
 
-    /** 注册插入 + 返回自增 id */
+    /**
+     * 注册插入 + 回填自增 id。
+     * <p>单 Map 参数规避 MyBatis 多参 keyProperty 歧义（2026-12-12 POST /admin/users 500 根因：
+     * 多 @Param 时 keyProperty 无法定位回填目标，AtomicLong.value 又被 JDK17 模块系统禁反射）。
+     * keyProperty="id" 把自增主键写回 Map 的 id 键；范式对齐 data-service UploadMapper.insertSession。</p>
+     *
+     * @param params 含 username、passwordHash 的参数 Map，执行后 id 键回填自增主键
+     * @return 影响行数
+     */
     @Insert("INSERT INTO sys_user (username, password_hash, status) VALUES (#{username}, #{passwordHash}, 1)")
-    @Options(useGeneratedKeys = true, keyProperty = "userId")
-    void insert(@Param("username") String username,
-                @Param("passwordHash") String passwordHash,
-                @Param("userId") java.util.concurrent.atomic.AtomicLong holder);
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insert(Map<String, Object> params);
 
     // ===== 管理员扩展 =====
 
     /** 分页查询（status 可选过滤） */
-    @Select("SELECT id, username, real_name, department, city, status, version, created_at " +
+    @Select("<script>SELECT id, username, real_name, department, city, status, version, created_at " +
             "FROM sys_user WHERE 1=1 " +
             "<if test='status != null'>AND status = #{status}</if> " +
-            "ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
+            "ORDER BY created_at DESC LIMIT #{offset}, #{limit}</script>")
     List<Map<String, Object>> findPage(@Param("status") Integer status,
                                        @Param("offset") int offset,
                                        @Param("limit") int limit);

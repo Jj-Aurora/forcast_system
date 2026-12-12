@@ -11,10 +11,12 @@
             AND r.cleaned_company_name = te.enterprise_name)
     </select>
 
-    <!-- 清单查询（T123/T124，plan.md#3.3 GET /enterprises/targets）：keyword=企业名模糊，可空 -->
+    <!-- 清单查询（T123/T124，plan.md#3.3 GET /enterprises/targets）：keyword=企业名模糊，可空
+         列别名使用驼峰命名，规避 map-underscore-to-camel-case 对 resultType=map 的 key 转换 -->
     <select id="findTargets" resultType="map">
-        SELECT id, enterprise_name, source, status, created_by, is_soft_data_intel_cloud, version,
-               created_at, updated_at
+        SELECT id, enterprise_name AS enterpriseName, source, status, created_by AS createdBy,
+               is_soft_data_intel_cloud AS isSoftDataIntelCloud, version,
+               created_at AS createdAt, updated_at AS updatedAt
         FROM target_enterprise
         <where>
             <if test="keyword != null and keyword != ''">

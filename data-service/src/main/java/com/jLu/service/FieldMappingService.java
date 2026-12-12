@@ -6,9 +6,11 @@ package com.jLu.service;
 // plan.md#3.4：AI 响应词表按翻译表落库，两套词表不得混用
 import com.jLu.client.AiFieldMappingClient;
 import com.jLu.dto.AiFieldMappingItem;
+import com.jLu.dto.FieldMappingRequest;
 import com.jLu.dto.ImportMappingItem;
 import com.jLu.mapper.ImportFieldMappingMapper;
 import com.jLu.mapper.ImportTaskMapper;
+import com.jLu.service.support.ImportRecordProjector;
 import com.jLu.service.support.MappingCacheStore;
 
 import org.springframework.stereotype.Service;
@@ -55,12 +57,13 @@ public class FieldMappingService {
     /**
      * 预映射（同步）：缓存优先；未命中/失效回退 AI 预映射。
      * AI 失败或响应结构校验失败 → 保存诊断、全部未映射（允许人工全量映射，AC-44），任务保持待处理。
+     * 多列映射到同一系统字段（重复映射）→ 仅冲突行转人工（UNMAPPED+行级诊断），其余行匹配保留，任务不判死（2026-12-10 用户裁决）。
      */
     public PreMapResult preMap(Long taskId, List<String> sourceHeaders) {
         String fingerprint = fingerprint(sourceHeaders);
         MappingCacheStore.MappingEntry entry = cacheStore.get(fingerprint);
         if (entry != null && !entry.fields().isEmpty()) {
-            List<MappingRow> rows = fromCache(sourceHeaders, entry);
+            List<MappingRow> rows = demoteDuplicateTargets(fromCache(sourceHeaders, entry));
             persistMappingRows(taskId, rows);
             return new PreMapResult(toItems(rows), null, true);
         }
@@ -68,7 +71,10 @@ public class FieldMappingService {
         List<MappingRow> rows;
         String diagnostic = null;
         try {
-            rows = translate(sourceHeaders, aiClient.preMapFieldMappings(sourceHeaders));
+            // plan.md#3.4 请求契约：{databaseFields（标准系统字段词表）, headers}
+            FieldMappingRequest request = new FieldMappingRequest(
+                    ImportRecordProjector.SYSTEM_FIELD_DICTIONARY, sourceHeaders);
+            rows = demoteDuplicateTargets(translate(sourceHeaders, aiClient.preMapFieldMappings(request)));
         } catch (Exception e) {
             diagnostic = "AI 预映射失败：" + e.getMessage();
             rows = allUnmapped(sourceHeaders);
@@ -88,7 +94,7 @@ public class FieldMappingService {
         List<MappingRow> rows = new ArrayList<>();
         for (ImportMappingItem item : confirmedItems) {
             rows.add(new MappingRow(item.getSourceHeader(), item.getSystemField(),
-                    item.getMatchMethod(), null, item.getStatus()));
+                    item.getMatchMethod(), null, item.getStatus(), null));
         }
         // plan.md#2.7 保存映射：最终映射整体替换该任务预映射行（UNIQUE(task_id, source_field)）
         mappingMapper.deleteByTask(taskId);
@@ -169,7 +175,7 @@ public class FieldMappingService {
             ImportMappingItem.MatchMethod method = toMatchMethod(ai.getMatchType());
             boolean unmapped = method == null || AI_STATUS_UNMAPPED.equals(ai.getStatus());
             if (unmapped) {
-                rows.add(new MappingRow(header, null, null, null, ImportMappingItem.Status.UNMAPPED));
+                rows.add(new MappingRow(header, null, null, null, ImportMappingItem.Status.UNMAPPED, null));
                 continue;
             }
             if (!AI_STATUS_MAPPED.equals(ai.getStatus())) {
@@ -179,7 +185,7 @@ public class FieldMappingService {
             BigDecimal confidence = ImportMappingItem.MatchMethod.AI_SEMANTIC == method
                     ? parseLevel(ai.getLevel()) : null;
             rows.add(new MappingRow(header, ai.getDatabseFieldKey(), method, confidence,
-                    ImportMappingItem.Status.PENDING_CONFIRMATION));
+                    ImportMappingItem.Status.PENDING_CONFIRMATION, null));
         }
         return rows;
     }
@@ -189,12 +195,12 @@ public class FieldMappingService {
         for (String header : sourceHeaders) {
             MappingCacheStore.MappingField field = entry.fields().get(header);
             if (field == null || field.systemFieldKey() == null) {
-                rows.add(new MappingRow(header, null, null, null, ImportMappingItem.Status.UNMAPPED));
+                rows.add(new MappingRow(header, null, null, null, ImportMappingItem.Status.UNMAPPED, null));
             } else {
                 // 命中即缓存匹配（AC-07 五种之一），系统字段映射与 AI 预映射一致
                 rows.add(new MappingRow(header, field.systemFieldKey(),
                         ImportMappingItem.MatchMethod.CACHE, null,
-                        ImportMappingItem.Status.PENDING_CONFIRMATION));
+                        ImportMappingItem.Status.PENDING_CONFIRMATION, null));
             }
         }
         return rows;
@@ -203,16 +209,58 @@ public class FieldMappingService {
     private List<MappingRow> allUnmapped(List<String> sourceHeaders) {
         List<MappingRow> rows = new ArrayList<>();
         for (String header : sourceHeaders) {
-            rows.add(new MappingRow(header, null, null, null, ImportMappingItem.Status.UNMAPPED));
+            rows.add(new MappingRow(header, null, null, null, ImportMappingItem.Status.UNMAPPED, null));
         }
         return rows;
     }
 
-    private void persistMappingRows(Long taskId, List<MappingRow> rows) {
+    /**
+     * 重复映射降级（2026-12-10 用户裁决「仅冲突行转人工」）：
+     * 多行映射到同一系统字段时，撞车各行全部置 UNMAPPED 并带行级诊断（非仅保留一行），
+     * 其余行匹配保留；建列侧（ColumnPlan.from）不再触发重复映射拒绝，任务不判死。
+     *
+     * @param rows 预映射行（就地替换冲突行）
+     * @return 降级后的映射行（同一列表）
+     */
+    private static List<MappingRow> demoteDuplicateTargets(List<MappingRow> rows) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
         for (MappingRow row : rows) {
-            mappingMapper.insertRow(taskId, row.sourceHeader, row.systemField,
-                    toDbMatchType(row.method), row.confidence, toDbStatus(row.status));
+            if (row.systemField != null) {
+                counts.merge(row.systemField, 1, Integer::sum);
+            }
         }
+        for (int i = 0; i < rows.size(); i++) {
+            MappingRow row = rows.get(i);
+            if (row.systemField != null && counts.get(row.systemField) > 1) {
+                rows.set(i, new MappingRow(row.sourceHeader, null, null, null,
+                        ImportMappingItem.Status.UNMAPPED,
+                        "系统字段重复映射：" + row.systemField + "，请人工指定唯一来源字段"));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * 映射行原子落库（2026-12-12 竞态修复）：单条批量 INSERT 一次写入全部行，
+     * 并发读者只能看到 0 行或全量行；禁止逐条自动提交——部分行中间态曾被前端轮询当作
+     * “映射行落库=结果就绪”提前停轮，导致映射步少显示表头。
+     */
+    private void persistMappingRows(Long taskId, List<MappingRow> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Map<String, Object>> params = new ArrayList<>(rows.size());
+        for (MappingRow row : rows) {
+            Map<String, Object> param = new LinkedHashMap<>();
+            param.put("sourceField", row.sourceHeader);
+            param.put("targetField", row.systemField);
+            param.put("matchType", toDbMatchType(row.method));
+            param.put("confidence", row.confidence);
+            param.put("status", toDbStatus(row.status));
+            param.put("diagnostic", row.diagnostic);
+            params.add(param);
+        }
+        mappingMapper.insertRows(taskId, params);
     }
 
     private static List<ImportMappingItem> toItems(List<MappingRow> rows) {
@@ -223,6 +271,7 @@ public class FieldMappingService {
             item.setSystemField(row.systemField);
             item.setMatchMethod(row.method);
             item.setStatus(row.status);
+            item.setDiagnostic(row.diagnostic);
             items.add(item);
         }
         return items;
@@ -291,14 +340,16 @@ public class FieldMappingService {
         final ImportMappingItem.MatchMethod method;
         final BigDecimal confidence;
         final ImportMappingItem.Status status;
+        final String diagnostic;
 
         MappingRow(String sourceHeader, String systemField, ImportMappingItem.MatchMethod method,
-                   BigDecimal confidence, ImportMappingItem.Status status) {
+                   BigDecimal confidence, ImportMappingItem.Status status, String diagnostic) {
             this.sourceHeader = sourceHeader;
             this.systemField = systemField;
             this.method = method;
             this.confidence = confidence;
             this.status = status;
+            this.diagnostic = diagnostic;
         }
     }
 

@@ -9,7 +9,8 @@ package com.jLu.client;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 
-@FeignClient(name = "data-service", contextId = "cacheInvalidateClient", path = "/internal/cache")
+@FeignClient(name = "data-service", contextId = "cacheInvalidateClient", path = "/internal/cache",
+        configuration = DataServiceTimeoutConfig.class)
 public interface CacheInvalidateClient {
 
     /** 全量失效看板/查询结果缓存键族 dash:*（plan.md#3.4）。 */

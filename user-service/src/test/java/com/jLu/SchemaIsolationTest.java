@@ -45,7 +45,8 @@ class SchemaIsolationTest extends MySqlIntegrationTestBase {
     static {
         TABLES_BY_SCHEMA.put("user_db", Arrays.asList(
                 "sys_user", "sys_role", "sys_user_role", "sys_permission", "sys_role_permission",
-                "sys_system_config", "sys_region_city", "sys_audit_record", "sys_scheduled_task"));
+                "sys_system_config", "sys_region_city", "sys_audit_record", "sys_scheduled_task",
+                "sys_model_access"));
         TABLES_BY_SCHEMA.put("data_db", Arrays.asList(
                 "upload_session", "upload_chunk", "import_task", "raw_recruitment_record",
                 "import_field_mapping", "ai_tagging_task", "raw_skill_tag", "skill_tag_category",
@@ -60,6 +61,7 @@ class SchemaIsolationTest extends MySqlIntegrationTestBase {
     /** db-design.md#索引设计：索引（schema、表、索引名、列、是否唯一）逐项一致。 */
     private static final List<IndexExpectation> EXPECTED_INDEXES = Arrays.asList(
             new IndexExpectation("user_db", "sys_user", "uk_username", "username", true),
+            new IndexExpectation("user_db", "sys_model_access", "uk_model_name", "model_name", true),
             new IndexExpectation("user_db", "sys_audit_record", "idx_audit_user_time", "user_id,created_at", false),
             new IndexExpectation("user_db", "sys_audit_record", "idx_audit_time", "created_at", false),
             new IndexExpectation("data_db", "data_audit_record", "idx_audit_user_time", "user_id,created_at", false),

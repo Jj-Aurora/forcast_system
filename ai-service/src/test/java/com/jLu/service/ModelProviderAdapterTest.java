@@ -40,19 +40,21 @@ class ModelProviderAdapterTest {
     }
 
     @Test
-    @DisplayName("[REQ-05] 成功调用：提示词与供应商凭据随请求发送，返回模型文本（plan.md#4.2 仅 AI 服务持有 URL/Key/模型名/超时）")
+    @DisplayName("[REQ-05] 成功调用：messages 提示词与供应商凭据随请求发送，从 choices[0].message.content 取模型文本（plan.md#4.2 仅 AI 服务持有 URL/Key/模型名/超时）")
     void success_shouldReturnModelContent_andCarryPromptAndKey() {
         server.stubFor(post(urlEqualTo("/model"))
                 .willReturn(aResponse().withStatus(200)
                         .withHeader("Content-Type", "application/json")
-                        .withBody("{\"content\":\"[{\\\"mappingField\\\":\\\"x\\\"}]\"}")));
+                        .withBody("{\"id\":\"cmpl-1\",\"choices\":[{\"message\":{\"role\":\"assistant\","
+                                + "\"content\":\"[{\\\"mappingField\\\":\\\"x\\\"}]\"}}]}")));
 
         String content = adapter(3000).complete("你是字段映射专家。输入：{}");
 
         assertThat(content).isEqualTo("[{\"mappingField\":\"x\"}]");
         server.verify(postRequestedFor(urlEqualTo("/model"))
                 .withHeader("Authorization", equalTo("Bearer test-api-key"))
-                .withRequestBody(equalTo("{\"model\":\"test-model\",\"prompt\":\"你是字段映射专家。输入：{}\"}")));
+                .withRequestBody(equalTo("{\"model\":\"test-model\",\"temperature\":0,"
+                        + "\"messages\":[{\"role\":\"user\",\"content\":\"你是字段映射专家。输入：{}\"}]}")));
     }
 
     @Test
@@ -77,12 +79,12 @@ class ModelProviderAdapterTest {
     }
 
     @Test
-    @DisplayName("[REQ-08] 供应商响应封套非法（缺 content）→ 显式失败并保留诊断（plan.md#4.1 非法 AI 内容）")
+    @DisplayName("[REQ-08] 供应商响应封套非法（缺 choices[0].message.content）→ 显式失败并保留诊断（plan.md#4.1 非法 AI 内容）")
     void illegalEnvelope_shouldFailExplicitly_withDiagnosis() {
         server.stubFor(post(urlEqualTo("/model"))
                 .willReturn(aResponse().withStatus(200)
                         .withHeader("Content-Type", "application/json")
-                        .withBody("{\"choices\":[]}")));
+                        .withBody("{\"choices\":[{\"message\":{\"role\":\"assistant\"}}]}")));
 
         assertThatThrownBy(() -> adapter(3000).complete("p"))
                 .isInstanceOf(DownstreamServiceException.class)

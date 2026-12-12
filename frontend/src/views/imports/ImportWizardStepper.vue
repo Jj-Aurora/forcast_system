@@ -25,43 +25,43 @@ function stepStatus(step: number): string {
 </script>
 
 <template>
-  <div class="border-b border-[#edf2f7] bg-[#fbfcfd] px-5 py-4" data-test="wizard-stepper">
+  <div class="border-b border-[#243749] bg-[#16222d] px-5 py-4" data-test="wizard-stepper">
     <div class="grid grid-cols-5">
       <div v-for="(step, index) in STEPS" :key="step.id" class="relative">
         <div
           v-if="index < STEPS.length - 1"
           class="absolute left-5 right-0 top-3 h-px"
-          :class="step.id < current ? 'bg-[#2b8d6e]' : 'bg-[#d7e3ed]'"
+          :class="step.id < current ? 'bg-[#183f33]' : 'bg-[#182836]'"
         ></div>
         <div class="relative flex items-center gap-2" :data-test="`wizard-step-node-${step.id}`">
           <span
             v-if="step.id < current"
-            class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#218467] text-[10px] font-semibold text-white"
+            class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#42ae8e] text-[10px] font-semibold text-white"
           >✓</span>
           <span
             v-else-if="step.id === current"
-            class="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[#1d6295] bg-white text-[10px] font-semibold text-[#1d6295]"
+            class="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[#243a49] bg-[#101c30e6] text-[10px] font-semibold text-[#9ec1da]"
           >{{ step.id }}</span>
           <span
             v-else
-            class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[#c9d7e3] bg-[#f6f9fb] text-[10px] font-medium text-[#8091a1]"
+            class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[#243849] bg-[#152530] text-[10px] font-medium text-[#93a0ac]"
           >{{ step.id }}</span>
           <div>
             <div
               class="text-[9.5px]"
               :class="step.id < current
-                ? 'font-medium text-[#2e5d4c]'
+                ? 'font-medium text-[#b5d8cb]'
                 : step.id === current
-                  ? 'font-semibold text-[#1c5a87]'
-                  : 'text-[#687c8e]'"
+                  ? 'font-semibold text-[#a4c5dc]'
+                  : 'text-[#9fabb6]'"
             >{{ step.label }}</div>
             <div
               class="mt-0.5 text-[8px]"
               :class="step.id < current
-                ? 'text-[#91a0ad]'
+                ? 'text-[#8a99a5]'
                 : step.id === current
-                  ? 'text-[#b07b2a]'
-                  : 'text-[#9aa7b4]'"
+                  ? 'text-[#d5b98f]'
+                  : 'text-[#8694a2]'"
             >{{ stepStatus(step.id) }}</div>
           </div>
         </div>

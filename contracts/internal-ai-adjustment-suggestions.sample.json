@@ -8,6 +8,28 @@
     "accordingTo": [
       "对应岗位数量 12",
       "现有课程体系对目标岗位的技能覆盖率 40.00%"
+    ],
+    "changeItems": [
+      {
+        "targetType": "CURRICULUM",
+        "targetId": "27",
+        "changePayload": {
+          "remark": "设人工智能应用开发方向：以大模型应用开发实战为核心构建方向主线"
+        }
+      },
+      {
+        "targetType": "COURSE",
+        "targetId": "",
+        "changePayload": {
+          "curriculumId": "27",
+          "courseName": "Agent 应用开发",
+          "courseCode": "AI-402",
+          "catalog": "专业方向课",
+          "credit": "2.0",
+          "hours": 32,
+          "objective": "具备 Agent 应用设计与开发能力"
+        }
+      }
     ]
   },
   {
@@ -19,6 +41,16 @@
     "accordingTo": [
       "课程内容陈旧度高（大纲 3 年未更新）",
       "岗位技能匹配缺口：Spring Boot"
+    ],
+    "changeItems": [
+      {
+        "targetType": "COURSE",
+        "targetId": "4",
+        "changePayload": {
+          "syllabus": "Spring Boot 与微服务基础，含实战项目",
+          "objective": "掌握 Spring Boot 与微服务基础开发能力"
+        }
+      }
     ]
   },
   {
@@ -30,6 +62,19 @@
     "accordingTo": [
       "建议新增技能点清单：Kubernetes",
       "岗位技能缺口：Kubernetes"
+    ],
+    "changeItems": [
+      {
+        "targetType": "SKILL_KNOWLEDGE_POINT",
+        "targetId": "",
+        "changePayload": {
+          "moduleId": "6",
+          "skillPointCode": "KP-K8S-001",
+          "name": "Kubernetes",
+          "abilityGoal": "具备容器编排与集群部署基础能力",
+          "tagIds": ["1001"]
+        }
+      }
     ]
   }
 ]

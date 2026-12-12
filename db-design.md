@@ -121,6 +121,7 @@ erDiagram
 | ENTITY-29 | 建议生成批次       | major\_suggestion\_batch     | course\_db | REQ-24/25、用户裁决 2026-11-26 |
 | ENTITY-30 | 长三角城市清单      | sys\_region\_city              | user\_db   | REQ-02、REQ-13、用户裁决 2026-11-27 |
 | ENTITY-31 | 标签合并单        | tag\_merge\_order              | data\_db   | REQ-19、INV-18、plan.md#2.7（文档补全待评审 2026-12-03，用户授权） |
+| ENTITY-32 | 模型接入登记       | sys\_model\_access             | user\_db   | REQ-32、用户裁决 2026-12-12（API Key 不入库）  |
 
 ### 实体关系清单（REL）
 
@@ -180,8 +181,8 @@ erDiagram
 | 字段                | 类型              | 约束               | 说明                                                                           | 来源     |
 | ----------------- | --------------- | ---------------- | ---------------------------------------------------------------------------- | ------ |
 | id                | BIGINT UNSIGNED | PK               |                                                                              | 归纳     |
-| role\_code        | VARCHAR(30)     | NOT NULL, UNIQUE | SYSTEM\_ADMIN/AUDITOR/TEACHER/DATA\_ANALYST/PROGRAM\_DIRECTOR                     | REQ-01 |
-| role\_name        | VARCHAR(30)     | NOT NULL         | 五类固定角色名                                                                      | REQ-01 |
+| role\_code        | VARCHAR(30)     | NOT NULL, UNIQUE | SYSTEM\_ADMIN/SUPER\_ADMIN/AUDITOR/TEACHER/DATA\_ANALYST/PROGRAM\_DIRECTOR          | REQ-01 |
+| role\_name        | VARCHAR(30)     | NOT NULL         | 六类固定角色名                                                                      | REQ-01 |
 | data\_scope\_code | VARCHAR(30)     | NOT NULL         | 角色数据范围（SYSTEM\_ONLY/LOCAL\_PUBLIC/LOCAL\_REGION\_READONLY/AUTHORIZED/GLOBAL） | REQ-02 |
 
 **sys\_user\_role 用户角色关联**（REL-01）
@@ -211,7 +212,7 @@ erDiagram
 | role\_id      | BIGINT UNSIGNED | FK→sys\_role       |    | REQ-01 |
 | permission\_id | BIGINT UNSIGNED | FK→sys\_permission |    | REQ-01 |
 
-> 约束：UNIQUE(role\_id, permission\_id)。来源 REQ-01（plan.md 2.2 归纳；五类角色权限为固定矩阵）。
+> 约束：UNIQUE(role\_id, permission\_id)。来源 REQ-01（plan.md 2.2 归纳；六类角色权限为固定矩阵）。
 
 **sys\_system\_config 系统参数**（ENTITY-04）
 
@@ -263,6 +264,21 @@ erDiagram
 | version       | INT             | NOT NULL DEFAULT 1 | 乐观锁（版本防并发覆盖） | REQ-03（用户裁决 2026-12-01） |
 
 > 登记超时清理、废弃清理、备份协调等调度（归纳）。来源 REQ-03 任务调度。
+
+**sys\_model\_access 模型接入登记**（ENTITY-32）
+
+| 字段            | 类型              | 约束             | 说明                                       | 来源              |
+| ------------- | --------------- | -------------- | ---------------------------------------- | --------------- |
+| id            | BIGINT UNSIGNED | PK             |                                          | 归纳              |
+| model\_name   | VARCHAR(100)    | NOT NULL, UNIQUE | 模型名称                                     | REQ-32（用户裁决 2026-12-12） |
+| provider      | VARCHAR(50)     | NOT NULL       | 服务商                                      | REQ-32          |
+| access\_mode  | VARCHAR(30)     | NOT NULL DEFAULT 'API' | 接入方式（API 接口）                          | REQ-32          |
+| base\_url     | VARCHAR(255)    | NULL           | API Base URL（登记参考，实际调用地址仍由 ai-service 环境变量持有） | REQ-32          |
+| status        | TINYINT         | NOT NULL DEFAULT 1 | 1 启用 / 0 停用                              | REQ-32          |
+| remark        | VARCHAR(255)    | NULL           | 备注（用途/计费/联系人）                            | REQ-32          |
+| version       | INT             | NOT NULL DEFAULT 1 | 乐观锁（版本防并发覆盖）                           | 归纳              |
+
+> 模型接入登记元数据（用户裁决 2026-12-12）：**API Key 不入库**（plan.md#4.2 密钥仅 ai-service 环境变量持有，登记界面密钥框仅提示运维写入 .env.local）。本月调用列展示大模型套餐周期已用积分（ModelUsage.used\_credits，credits-get 接口实时透传，不落库）。停用=软状态（status=0），不物理删除。
 
 ### `data_db`（数据服务）
 
@@ -353,6 +369,7 @@ erDiagram
 | match\_type   | ENUM(CACHE/EXACT/DICT/AI\_SEMANTIC/MANUAL) | NULL | 缓存/完全/字典/AI 语义/人工匹配；NULL=无匹配（AI 响应"待确认"档落 NULL）     | REQ-05、用户裁决 2026-11-26 |
 | confidence    | DECIMAL(5,2)    | NULL | AI 语义匹配置信度（0~100%，取 AI 响应 level）；其他匹配方式为空      | 用户裁决 2026-11-26 |
 | status        | ENUM(PENDING/CONFIRMED/UNMAPPED) | NOT NULL | 待确认/已确认/未映射                    | REQ-05        |
+| diagnostic    | TEXT            | NULL     | 行级诊断（如系统字段重复映射），显式暴露；映射成功/确认后为空              | 用户裁决 2026-12-10 |
 
 > 约束：UNIQUE(task\_id, source\_field)。"来源字段映射规范"词表同时作为字典匹配（DICT）词表（用户补充，2026-11-25）。来源 REQ-05。
 
@@ -389,7 +406,7 @@ erDiagram
 | category\_name | VARCHAR(50)     | NOT NULL, UNIQUE | 分类名  | REQ-19 |
 | sort\_no       | INT             |                  | 排序号  | 归纳     |
 
-> 五类固定：AI 工程、基础架构与云服务、数据工程、测试与质量、安全合规与其他（AC-25）。来源 REQ-19。
+> 六类固定：AI 工程、软件研发、基础架构与云服务、数据工程、测试与质量、安全合规与其他（AC-25，2026-12-11 用户裁决增设「软件研发」）。来源 REQ-19。
 
 **standard\_skill\_tag 标准技能标签**（ENTITY-14）
 
@@ -469,9 +486,10 @@ erDiagram
 | academic\_year | VARCHAR(20)     | NOT NULL | 学年                | REQ-21、用户补充（必填） |
 | version\_no    | VARCHAR(20)     | NOT NULL | 版本号               | REQ-21、用户补充（必填） |
 | remark         | VARCHAR(500)    |          | 备注                | REQ-21、用户补充    |
+| status         | VARCHAR(20)     | NOT NULL DEFAULT 'ACTIVE' | 状态（ACTIVE=已生效，DELETED=已删除）；删除=软删除置 DELETED，禁止物理删除 | REQ-21、AC-52、用户裁决 2026-12-11 |
 | created\_by    | BIGINT UNSIGNED | 无 FK     | 创建人（逻辑引用 user）     | REQ-21         |
 
-> 约束：UNIQUE(major\_name, academic\_year, version\_no)（唯一组合=归纳）。筛选查询：按学年+版本号切换查看（低容量维表，不建额外索引，归纳）。创建路径（R-I 裁决，用户 2026-11-25）：新建体系=CURRICULUM/INSERT 课程更新建议，专业负责人审批后成为正式体系；筛选仅显示已生效体系。
+> 约束：UNIQUE(major\_name, academic\_year, version\_no)（唯一组合=归纳）。筛选查询：按学年+版本号切换查看（低容量维表，不建额外索引，归纳）。创建路径（R-I 裁决，用户 2026-11-25）：新建体系=CURRICULUM/INSERT 课程更新建议，专业负责人审批后成为正式体系；筛选仅显示已生效体系。删除（AC-52，用户裁决 2026-12-11）：软删除置 status=DELETED，仅限体系下无课程；数据保留可追溯；已删除行占用 uk 组合，同组合重建显式 409 不静默复活。
 
 **course 课程**（ENTITY-20）
 
@@ -641,6 +659,7 @@ erDiagram
 | idx\_tag\_mapping\_std                       | skill\_tag\_mapping                                          | standard\_tag\_id                                                | 普通   | 合并迁移与反查                                    | INV-18             |
 | uk\_tag\_merge\_code                         | tag\_merge\_order                                            | merge\_code                                                     | 唯一   | 合并单 mergeId 幂等                              | plan.md#2.7、AC-46  |
 | uk\_target\_enterprise                       | target\_enterprise                                           | enterprise\_name                                                 | 唯一   | 清单去重                                       | REQ-10             |
+| uk\_model\_name                              | sys\_model\_access                                           | model\_name                                                      | 唯一   | 模型登记去重                                     | REQ-32             |
 | uk\_curriculum                               | curriculum                                                   | (major\_name, academic\_year, version\_no)                       | 唯一   | 课程体系版本定位                                   | REQ-21（归纳）         |
 | uk\_course\_code                             | course                                                       | course\_code                                                     | 唯一   | 课程编码                                       | REQ-21             |
 | idx\_module\_course / idx\_skp\_module       | course\_module / skill\_knowledge\_point                     | course\_id / module\_id                                          | 普通   | 层级遍历                                       | REQ-21/22          |
@@ -680,7 +699,7 @@ erDiagram
 | import\_field\_mapping.status               | PENDING / CONFIRMED / UNMAPPED                                                   | 待确认 / 已确认 / 未映射                           | REQ-05             |
 | raw\_recruitment\_record.software\_category | SOFTWARE\_DEV / DATA\_AI / TEST\_OPS / OTHER                                     | 软件研发 / 数据与 AI / 测试运维 / 其他岗位               | REQ-20             |
 | standard\_skill\_tag.status                 | ACTIVE / DISABLED                                                                | 启用 / 停用（合并后停用）                            | INV-18             |
-| skill\_tag\_category.category\_name         | AI 工程 / 基础架构与云服务 / 数据工程 / 测试与质量 / 安全合规与其他                                        | 五类固定标签分类                                  | REQ-19             |
+| skill\_tag\_category.category\_name         | AI 工程 / 软件研发 / 基础架构与云服务 / 数据工程 / 测试与质量 / 安全合规与其他                    | 六类固定标签分类                                  | REQ-19             |
 | major\_adjustment\_suggestion.status        | PENDING\_UPDATE / EFFECTIVE / NOT\_ADOPTED                                       | 待更新（AI 出建议后未被采纳前显示）/ 已生效（采纳即生效）/ 不采纳      | 2026-11-25 状态机裁决   |
 | major\_adjustment\_suggestion.recommended\_type | MAJOR\_DIRECTION / COURSE\_CONTENT / SKILL\_POINT | 专业方向 / 课程内容 / 知识技能点（一卡一范围；十类建议类型已废止，用户裁决 2026-11-27） | REQ-24、用户裁决 2026-11-27 |
 | major\_adjustment\_suggestion.priority      | HIGH / MEDIUM / LOW                                              | 高 / 中 / 低优先级                                                    | 用户补充 2026-11-26   |

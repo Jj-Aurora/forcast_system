@@ -12,7 +12,8 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(name = "data-service", contextId = "adjustmentSnapshotClient", path = "/internal/analytics")
+@FeignClient(name = "data-service", contextId = "adjustmentSnapshotClient", path = "/internal/analytics",
+        configuration = DataServiceTimeoutConfig.class)
 public interface AdjustmentSnapshotClient {
 
     /** 按分析依据周期取软数智云企业正式分析快照（含 jobGroups/skillDemands/sourceImportBatches/dataSufficient）。 */

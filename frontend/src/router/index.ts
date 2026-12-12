@@ -15,11 +15,8 @@ import TagAdminView from '../views/skills/TagAdminView.vue';
 import TargetEnterpriseView from '../views/enterprises/TargetEnterpriseView.vue';
 import CurriculumView from '../views/curricula/CurriculumView.vue';
 import AdjustmentView from '../views/adjustments/AdjustmentView.vue';
-import CourseUpdateView from '../views/course-updates/CourseUpdateView.vue';
 import AuditView from '../views/audit/AuditView.vue';
 import AdminView from '../views/admin/AdminView.vue';
-// 报告与成果 [差异裁决⑥ REQ-09]：整页复刻墨刀原型 reports.html 内容区
-import ReportsView from '../views/reports/ReportsView.vue';
 
 /** 授权角色集合（spec.md#用户与角色；缩写便于路由表引用） */
 const BUSINESS_ROLES: Role[] = ['TEACHER', 'PROGRAM_DIRECTOR', 'DATA_ANALYST'];
@@ -56,15 +53,6 @@ const routes: RouteRecordRaw[] = [
   { path: '/courses/:id', name: 'courseDetail', component: CurriculumView, meta: { roles: ['TEACHER'] } },
   // 专业调整 [plan.md#3.1]
   { path: '/adjustments', name: 'adjustments', component: AdjustmentView, meta: { roles: ['PROGRAM_DIRECTOR'] } },
-  // 课程更新审批 [plan.md#3.1]
-  {
-    path: '/course-updates',
-    name: 'courseUpdates',
-    component: CourseUpdateView,
-    meta: { roles: ['TEACHER', 'PROGRAM_DIRECTOR'] },
-  },
-  // 报告与成果 [差异裁决⑥ REQ-09]（墨刀原型 reports.html 整页复刻；与 App.vue reports 导航项对齐）
-  { path: '/reports', name: 'reports', component: ReportsView, meta: { roles: BUSINESS_ROLES } },
   // 审计 [plan.md#3.1]
   { path: '/audit/logs', name: 'auditLogs', component: AuditView, meta: { roles: ['AUDITOR'] } },
   // 系统管理 [plan.md#3.1]

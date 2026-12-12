@@ -63,6 +63,16 @@ export interface MajorSuggestionSnapshot {
   dataSufficient: boolean;
 }
 
+/** 变更明细元素（2026-12-12 方案 A：AI 直出变更载荷，plan.md#2.3/#3.5；契约样例同形） */
+export interface MajorSuggestionChangeItem {
+  /** 变更对象类型（plan.md#2.3 四类词表） */
+  targetType: 'CURRICULUM' | 'COURSE' | 'COURSE_MODULE' | 'SKILL_KNOWLEDGE_POINT';
+  /** 修改现有对象=对象 ID；新增对象=null（采纳回放置 is_new=1） */
+  targetId: string | null;
+  /** 行字段变更载荷（INSERT 必填字段/UPDATE 合并字段） */
+  changePayload: Record<string, unknown>;
+}
+
 /** 专业调整建议视图（列表条目与详情同形；ID/时间戳 String 序列化） */
 export interface MajorSuggestionView {
   id: string;
@@ -89,6 +99,8 @@ export interface MajorSuggestionView {
   /** 依据充分性（REQ-25 依据不足不得以完整依据状态展示） */
   basisSufficient: boolean;
   basisInsufficientReason: string | null;
+  /** 变更明细（2026-12-12 方案 A：采纳回放载荷；空数组=无变更明细，plan.md#3.5） */
+  changeItems: MajorSuggestionChangeItem[];
   version: number;
   reviewComment: string | null;
   reviewedBy: string | null;

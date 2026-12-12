@@ -52,6 +52,9 @@ public final class DataScopePolicy {
         boolean local = isLocalRecord(recordCity, schoolCity);
         boolean region = isRegionRecord(recordCity, regionCities);
         switch (role) {
+            case SUPER_ADMIN:
+                // 超级管理员不受角色功能划分限制，数据范围不限城市（spec.md#用户与角色，2026-12-08 实现）
+                return true;
             case PROGRAM_DIRECTOR:
             case DATA_ANALYST:
                 // 全校业务数据 / 授权范围内全部原始与治理数据（不限城市，B-04）

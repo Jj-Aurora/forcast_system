@@ -75,6 +75,9 @@ public class ImportQueryController {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
         }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
+        }
         if (!hasRole(userRoles, ROLE_DATA_ANALYST)) {
             return error(403, "越权访问导入链路：仅数据分析员（INV-15/16，2026-12-01 用户裁决）");
         }

@@ -14,7 +14,6 @@ import {
   type AuditLogQuery,
   type AuditLogView,
 } from '../../services/auditClient';
-import DemoFailureToggle from '../../components/DemoFailureToggle.vue';
 
 const PAGE_SIZE = 20;
 
@@ -128,8 +127,6 @@ onMounted(() => {
         <button type="button" class="btn btn--primary" data-test="query-button" @click="onQuery">查询</button>
         <button type="button" class="btn btn--secondary" data-test="reset-button" @click="onReset">重置</button>
       </div>
-      <!-- 日志不可用失败态演示开关（STATE-23 / REQ-29：显式提示，不展示伪造空审计结果） -->
-      <DemoFailureToggle feature="audit-logs" label="模拟日志不可用" />
     </section>
 
     <div class="content-grid">
@@ -189,8 +186,6 @@ onMounted(() => {
           <button type="button" class="btn btn--primary" data-test="export-button" @click="onExport">导出审计报表（xlsx）</button>
           <p v-if="exportResult !== ''" class="state-success" data-test="export-result" aria-live="polite">{{ exportResult }}</p>
           <p v-if="exportError !== ''" class="state-error" role="alert" data-test="export-error">{{ exportError }}</p>
-          <!-- 导出失败态演示开关（STATE-23 / AC-39：失败显式不报告成功） -->
-          <DemoFailureToggle feature="audit-export" label="模拟导出失败" />
         </section>
       </aside>
     </div>

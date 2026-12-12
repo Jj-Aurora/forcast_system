@@ -25,6 +25,7 @@ import com.jLu.config.LoggingConfig;
 import com.jLu.dto.AiJobInput;
 import com.jLu.dto.CompanyInput;
 import com.jLu.dto.CourseCoverageRequest;
+import com.jLu.dto.FieldMappingRequest;
 import com.jLu.dto.JobClassificationRequest;
 import com.jLu.dto.RawTagInput;
 import com.jLu.dto.SkillExtractionRequest;
@@ -263,14 +264,22 @@ class FeignContractTest {
                     }
                 }));
         // plan.md#3.4：AI 服务 /internal/ai/field-mappings（字段预映射，失败转人工 AC-44）
+        // 请求契约：{databaseFields（key=标准编码、value=中文名称，取值域=来源字段映射规范）, headers}
         list.add(new ClientCase("AiFieldMappingClient#preMapFieldMappings", "ai-service", AiFieldMappingClient.class,
-                "POST", "/internal/ai/field-mappings", "[\"公司名称\", \"发布日期\", \"备注\"]",
+                "POST", "/internal/ai/field-mappings",
+                "{\"databaseFields\":{\"company_name\":\"公司名称\",\"publish_time\":\"发布日期\"},"
+                        + "\"headers\":[\"公司名称\", \"发布日期\", \"备注\"]}",
                 loadContract("internal-ai-field-mappings.sample.json"), "{\"bad\":\"shape\"}",
                 new ClientCall() {
                     @Override
                     public Object call(Object client) {
-                        return ((AiFieldMappingClient) client).preMapFieldMappings(
-                                Arrays.asList("公司名称", "发布日期", "备注"));
+                        Map<String, String> databaseFields = new LinkedHashMap<String, String>();
+                        databaseFields.put("company_name", "公司名称");
+                        databaseFields.put("publish_time", "发布日期");
+                        FieldMappingRequest request = new FieldMappingRequest();
+                        request.setDatabaseFields(databaseFields);
+                        request.setHeaders(Arrays.asList("公司名称", "发布日期", "备注"));
+                        return ((AiFieldMappingClient) client).preMapFieldMappings(request);
                     }
                 }));
         // plan.md#3.4：AI 服务 /internal/ai/skill-extractions（原始标签抽取）

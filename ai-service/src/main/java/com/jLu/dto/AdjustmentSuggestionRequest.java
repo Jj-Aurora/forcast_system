@@ -31,15 +31,23 @@ public class AdjustmentSuggestionRequest {
         public void setSkills(List<String> skills) { this.skills = skills; }
     }
 
-    /** 技能知识点元素（spId/spName 技能点名、goal 能力目标、skills 技能标签）。 */
+    /** 技能知识点元素（spId/spCode 技能点编码、moduleId 所属模块、spName 技能点名、goal 能力目标、skills 技能标签）。 */
     public static class SkillPoint {
         private String spId;
+        private String spCode;
+        private String moduleId;
         private String spName;
         private String goal;
         private List<String> skills;
 
         public String getSpId() { return spId; }
         public void setSpId(String spId) { this.spId = spId; }
+
+        public String getSpCode() { return spCode; }
+        public void setSpCode(String spCode) { this.spCode = spCode; }
+
+        public String getModuleId() { return moduleId; }
+        public void setModuleId(String moduleId) { this.moduleId = moduleId; }
 
         public String getSpName() { return spName; }
         public void setSpName(String spName) { this.spName = spName; }
@@ -51,16 +59,33 @@ public class AdjustmentSuggestionRequest {
         public void setSkills(List<String> skills) { this.skills = skills; }
     }
 
-    /** 课程元素（courseId/courseName/outline 课程大纲、positioning 课程定位、skillPoints）。 */
+    /** 课程模块元素（moduleId 模块编码、moduleName 模块名；changeItems 修改/新增技能点的父引用清单）。 */
+    public static class Module {
+        private String moduleId;
+        private String moduleName;
+
+        public String getModuleId() { return moduleId; }
+        public void setModuleId(String moduleId) { this.moduleId = moduleId; }
+
+        public String getModuleName() { return moduleName; }
+        public void setModuleName(String moduleName) { this.moduleName = moduleName; }
+    }
+
+    /** 课程元素（courseId/courseCode 课程编码、courseName/outline 课程大纲、positioning 课程定位、modules/skillPoints）。 */
     public static class Course {
         private String courseId;
+        private String courseCode;
         private String courseName;
         private String outline;
         private String positioning;
+        private List<Module> modules;
         private List<SkillPoint> skillPoints;
 
         public String getCourseId() { return courseId; }
         public void setCourseId(String courseId) { this.courseId = courseId; }
+
+        public String getCourseCode() { return courseCode; }
+        public void setCourseCode(String courseCode) { this.courseCode = courseCode; }
 
         public String getCourseName() { return courseName; }
         public void setCourseName(String courseName) { this.courseName = courseName; }
@@ -70,6 +95,9 @@ public class AdjustmentSuggestionRequest {
 
         public String getPositioning() { return positioning; }
         public void setPositioning(String positioning) { this.positioning = positioning; }
+
+        public List<Module> getModules() { return modules; }
+        public void setModules(List<Module> modules) { this.modules = modules; }
 
         public List<SkillPoint> getSkillPoints() { return skillPoints; }
         public void setSkillPoints(List<SkillPoint> skillPoints) { this.skillPoints = skillPoints; }
@@ -95,6 +123,18 @@ public class AdjustmentSuggestionRequest {
         public void setCourses(List<Course> courses) { this.courses = courses; }
     }
 
+    /** 期间标准技能需求词表元素（tagId 标准技能标签 ID、tagName 标签名；changeItems 的 tagIds 取值域，禁止编造）。 */
+    public static class TagVocabulary {
+        private String tagId;
+        private String tagName;
+
+        public String getTagId() { return tagId; }
+        public void setTagId(String tagId) { this.tagId = tagId; }
+
+        public String getTagName() { return tagName; }
+        public void setTagName(String tagName) { this.tagName = tagName; }
+    }
+
     /** 分析依据周期（必填，如 "2026 Q1-Q2"，可多个季度合并分析；落 major_suggestion_batch.analysis_period）。 */
     private String analysisPeriod;
     /** 目标课程体系：学年。 */
@@ -107,8 +147,10 @@ public class AdjustmentSuggestionRequest {
     private String notes;
     /** 调用方快照：外部招聘岗位数据集。 */
     private List<Job> jobs;
-    /** 调用方快照：本校现有课程体系（含课程与技能知识点）。 */
+    /** 调用方快照：本校现有课程体系（含课程模块与技能知识点）。 */
     private CourseSystem courseSystem;
+    /** 调用方快照：期间标准技能需求词表（changeItems 的 tagIds 取值域）。 */
+    private List<TagVocabulary> tagVocabulary;
 
     public String getAnalysisPeriod() { return analysisPeriod; }
     public void setAnalysisPeriod(String analysisPeriod) { this.analysisPeriod = analysisPeriod; }
@@ -130,4 +172,7 @@ public class AdjustmentSuggestionRequest {
 
     public CourseSystem getCourseSystem() { return courseSystem; }
     public void setCourseSystem(CourseSystem courseSystem) { this.courseSystem = courseSystem; }
+
+    public List<TagVocabulary> getTagVocabulary() { return tagVocabulary; }
+    public void setTagVocabulary(List<TagVocabulary> tagVocabulary) { this.tagVocabulary = tagVocabulary; }
 }

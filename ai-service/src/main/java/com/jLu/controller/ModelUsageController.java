@@ -2,7 +2,7 @@ package com.jLu.controller;
 
 // Implements: [REQ-31][AC-51] tasks.md T149 — 模型用量查询（ModelUsage）
 // 端点：GET /api/model-usage（plan.md#3.3 路由原文，勿加 /v1；实时透传大模型套餐余量，仅系统管理员）。
-// 角色门（spec.md#REQ-31、AC-51，与其他端点相反）：仅 SYSTEM_ADMIN 放行，其他任何角色 403、未登录 401。
+// 角色门（spec.md#REQ-31、AC-51，与其他端点相反）：仅 SYSTEM_ADMIN 放行，其他任何角色 403、未登录 401（SUPER_ADMIN 豁免角色门）。
 // 不落库、不缓存（db-design.md#数据生命周期管理）：每次查询实时透传，代码无表、无缓存组件。
 // 失败显式（plan.md#4.1、AC-51）：超时/上游失败/响应结构非法 → 503 显式，不展示空值或伪造数值。
 //   错误体为 ApiError 契约体（plan.md#3.5/§3.6，T406-⑧）。
@@ -49,10 +49,13 @@ public class ModelUsageController {
         }
     }
 
-    /** 角色门：仅系统管理员可查看模型用量（REQ-31）；其他任何角色 403、未登录 401。 */
+    /** 角色门：仅系统管理员可查看模型用量（REQ-31）；其他任何角色 403、未登录 401（SUPER_ADMIN 豁免角色门）。 */
     private ResponseEntity<Map<String, Object>> authorize(Long userId, String userRoles) {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
+        }
+        if (hasRole(userRoles, "SUPER_ADMIN")) {
+            return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
         }
         if (!hasRole(userRoles, ROLE_SYSTEM_ADMIN)) {
             return error(403, "越权查看模型用量：仅系统管理员可查看（REQ-31、AC-51）");

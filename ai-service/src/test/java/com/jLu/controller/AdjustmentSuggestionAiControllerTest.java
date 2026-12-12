@@ -89,14 +89,21 @@ class AdjustmentSuggestionAiControllerTest {
 
         AdjustmentSuggestionRequest.SkillPoint skillPoint = new AdjustmentSuggestionRequest.SkillPoint();
         skillPoint.setSpId("SP001");
+        skillPoint.setSpCode("KP-001");
+        skillPoint.setModuleId("M001");
         skillPoint.setSpName("Java 基础");
         skillPoint.setGoal("掌握面向对象编程");
-        skillPoint.setSkills(Arrays.asList("java"));
+        skillPoint.setSkills(Arrays.asList("1001"));
+        AdjustmentSuggestionRequest.Module module = new AdjustmentSuggestionRequest.Module();
+        module.setModuleId("M001");
+        module.setModuleName("Spring 生态模块");
         AdjustmentSuggestionRequest.Course course = new AdjustmentSuggestionRequest.Course();
         course.setCourseId("C001");
+        course.setCourseCode("JW-001");
         course.setCourseName("Java 程序设计");
         course.setOutline("面向对象、集合、IO");
         course.setPositioning("专业核心课");
+        course.setModules(Arrays.asList(module));
         course.setSkillPoints(Arrays.asList(skillPoint));
         AdjustmentSuggestionRequest.CourseSystem courseSystem = new AdjustmentSuggestionRequest.CourseSystem();
         courseSystem.setCourseSystemId("CS001");
@@ -104,12 +111,28 @@ class AdjustmentSuggestionAiControllerTest {
         courseSystem.setRemark("现行课程体系");
         courseSystem.setCourses(Arrays.asList(course));
         request.setCourseSystem(courseSystem);
+        AdjustmentSuggestionRequest.TagVocabulary tagJava = new AdjustmentSuggestionRequest.TagVocabulary();
+        tagJava.setTagId("1001");
+        tagJava.setTagName("java");
+        AdjustmentSuggestionRequest.TagVocabulary tagLlm = new AdjustmentSuggestionRequest.TagVocabulary();
+        tagLlm.setTagId("1002");
+        tagLlm.setTagName("大模型应用开发");
+        request.setTagVocabulary(Arrays.asList(tagJava, tagLlm));
         return request;
     }
 
+    /** 默认变更明细：修改既有课程 C001（request() 夹具清单内 ID，plan.md#3.4 changeItems 规则）。 */
+    private static final String DEFAULT_CHANGE_ITEMS =
+            "[{\"targetType\":\"COURSE\",\"targetId\":\"C001\",\"changePayload\":{\"syllabus\":\"更新大纲\"}}]";
+
     private static String suggestionItem(String recommendedType, String level, String title) {
+        return suggestionItem(recommendedType, level, title, DEFAULT_CHANGE_ITEMS);
+    }
+
+    private static String suggestionItem(String recommendedType, String level, String title, String changeItemsJson) {
         return "{\"recommendedType\":\"" + recommendedType + "\",\"level\":\"" + level + "\",\"title\":\"" + title
-                + "\",\"desc\":\"详细建议描述，写清楚做什么、落地方式\",\"accordingTo\":[\"依据1\",\"依据2\"]}";
+                + "\",\"desc\":\"详细建议描述，写清楚做什么、落地方式\",\"accordingTo\":[\"依据1\",\"依据2\"],\"changeItems\":"
+                + changeItemsJson + "}";
     }
 
     private static String suggestions(int count, String recommendedType, String level) {
@@ -212,6 +235,12 @@ class AdjustmentSuggestionAiControllerTest {
         assertThat(prompt).contains("\"courseSystemId\"");
         assertThat(prompt).contains("\"spId\"");
         assertThat(prompt).contains("掌握面向对象编程");
+        // 变更明细定位清单（2026-12-12 裁决方案 A）：courseCode/modules/moduleId/spCode/tagVocabulary 随 {JSON} 装配
+        assertThat(prompt).contains("\"courseCode\"");
+        assertThat(prompt).contains("\"modules\"");
+        assertThat(prompt).contains("\"moduleId\"");
+        assertThat(prompt).contains("\"spCode\"");
+        assertThat(prompt).contains("\"tagVocabulary\"");
     }
 
     @Test
@@ -286,9 +315,9 @@ class AdjustmentSuggestionAiControllerTest {
                 Arguments.of("accordingTo 为空数组（分析依据必含项，plan.md#3.4）",
                         "{\"recommendedType\":\"专业方向\",\"level\":\"高优先级\",\"title\":\"建议1\",\"desc\":\"详细建议描述\",\"accordingTo\":[]}",
                         "accordingTo"),
-                Arguments.of("多余字段（违反五字段固定结构）",
+                Arguments.of("多余字段（违反六字段固定结构）",
                         "{\"recommendedType\":\"专业方向\",\"level\":\"高优先级\",\"title\":\"建议1\",\"desc\":\"详细建议描述\",\"accordingTo\":[\"依据1\"],\"note\":\"x\"}",
-                        "五字段"));
+                        "六字段"));
     }
 
     @Test
@@ -341,6 +370,123 @@ class AdjustmentSuggestionAiControllerTest {
                 .thenReturn(suggestions(10, "课程内容", "中优先级"));
 
         assertThat(controller.generate(request)).hasSize(10);
+    }
+
+    // ================= changeItems 变更明细（2026-12-12 裁决方案 A：变更载荷 AI 直出，plan.md#3.4） =================
+
+    @Test
+    @DisplayName("[plan.md#3.4] changeItems 变更明细透传：targetType/targetId/changePayload 保留（采纳回放载荷，方案 A）")
+    void changeItems_shouldPassThroughWithPayload() {
+        when(adapter.complete(contains("你是职业教育课程体系分析师")))
+                .thenReturn(suggestionsWithFirst(suggestionItem("课程内容", "中优先级", "调整课程大纲",
+                        "[{\"targetType\":\"COURSE\",\"targetId\":\"C001\",\"changePayload\":{\"syllabus\":\"新大纲\",\"hours\":48}}]")));
+
+        AdjustmentSuggestionItem.ChangeItem item = controller.generate(request()).get(0).getChangeItems().get(0);
+
+        assertThat(item.getTargetType()).isEqualTo("COURSE");
+        assertThat(item.getTargetId()).isEqualTo("C001");
+        assertThat(item.getChangePayload()).containsEntry("syllabus", "新大纲").containsEntry("hours", 48);
+    }
+
+    @Test
+    @DisplayName("[plan.md#3.4] changeItems 允许空数组=无自动落地变更（采纳仅记录决策，前端显式标注，不冒充）")
+    void emptyChangeItems_shouldBeAllowed() {
+        when(adapter.complete(contains("你是职业教育课程体系分析师")))
+                .thenReturn(suggestionsWithFirst(suggestionItem("课程内容", "中优先级", "仅记录决策", "[]")));
+
+        assertThat(controller.generate(request()).get(0).getChangeItems()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("[plan.md#3.4] 新增对象 targetId 空字符串 + INSERT 必填载荷合法（回放置 is_new=1）")
+    void insertChangeItem_emptyTargetId_shouldPass() {
+        when(adapter.complete(contains("你是职业教育课程体系分析师")))
+                .thenReturn(suggestionsWithFirst(suggestionItem("知识技能点", "低优先级", "新增技能点",
+                        "[{\"targetType\":\"SKILL_KNOWLEDGE_POINT\",\"targetId\":\"\",\"changePayload\":{\"moduleId\":\"M001\","
+                                + "\"skillPointCode\":\"KP-100\",\"name\":\"Kubernetes\",\"abilityGoal\":\"具备容器编排能力\",\"tagIds\":[\"1001\"]}}]")));
+
+        AdjustmentSuggestionItem.ChangeItem item = controller.generate(request()).get(0).getChangeItems().get(0);
+
+        assertThat(item.getTargetId()).isEmpty();
+        assertThat(item.getChangePayload()).containsEntry("moduleId", "M001").containsEntry("skillPointCode", "KP-100");
+    }
+
+    @Test
+    @DisplayName("[plan.md#3.4] 修改技能点 tagIds 整体替换载荷合法（tagIds 取自输入标准技能标签 ID）")
+    void updateChangeItem_withValidTagIds_shouldPass() {
+        when(adapter.complete(contains("你是职业教育课程体系分析师")))
+                .thenReturn(suggestionsWithFirst(suggestionItem("知识技能点", "低优先级", "修改技能点",
+                        "[{\"targetType\":\"SKILL_KNOWLEDGE_POINT\",\"targetId\":\"SP001\",\"changePayload\":{\"abilityGoal\":\"新目标\",\"tagIds\":[\"1001\",\"1002\"]}}]")));
+
+        assertThat(controller.generate(request()).get(0).getChangeItems()).hasSize(1);
+    }
+
+    static Stream<Arguments> illegalChangeItems() {
+        return Stream.of(
+                Arguments.of("changeItems 缺失（六字段固定结构）",
+                        "{\"recommendedType\":\"课程内容\",\"level\":\"中优先级\",\"title\":\"建议1\",\"desc\":\"详细建议描述\",\"accordingTo\":[\"依据1\"]}",
+                        "六字段"),
+                Arguments.of("changeItems 非数组",
+                        suggestionItem("课程内容", "中优先级", "建议1", "{\"targetType\":\"COURSE\"}"),
+                        "changeItems"),
+                Arguments.of("changeItem 缺 targetId（固定三字段）",
+                        suggestionItem("课程内容", "中优先级", "建议1",
+                                "[{\"targetType\":\"COURSE\",\"changePayload\":{}}]"),
+                        "固定三字段"),
+                Arguments.of("changeItem 多余字段（固定三字段）",
+                        suggestionItem("课程内容", "中优先级", "建议1",
+                                "[{\"targetType\":\"COURSE\",\"targetId\":\"C001\",\"changePayload\":{},\"note\":\"x\"}]"),
+                        "固定三字段"),
+                Arguments.of("targetType 越界词表",
+                        suggestionItem("课程内容", "中优先级", "建议1",
+                                "[{\"targetType\":\"HOMEWORK\",\"targetId\":\"\",\"changePayload\":{}}]"),
+                        "越界"),
+                Arguments.of("targetId 编造（不在输入清单，禁止编造）",
+                        suggestionItem("课程内容", "中优先级", "建议1",
+                                "[{\"targetType\":\"COURSE\",\"targetId\":\"999\",\"changePayload\":{\"syllabus\":\"x\"}}]"),
+                        "清单"),
+                Arguments.of("targetId 与 targetType 不匹配（技能点不能取课程 ID）",
+                        suggestionItem("知识技能点", "低优先级", "建议1",
+                                "[{\"targetType\":\"SKILL_KNOWLEDGE_POINT\",\"targetId\":\"C001\",\"changePayload\":{\"name\":\"x\"}}]"),
+                        "不匹配"),
+                Arguments.of("新增课程缺 courseCode（INSERT 载荷必填）",
+                        suggestionItem("课程内容", "中优先级", "建议1",
+                                "[{\"targetType\":\"COURSE\",\"targetId\":\"\",\"changePayload\":{\"curriculumId\":\"CS001\",\"courseName\":\"新课\"}}]"),
+                        "courseCode"),
+                Arguments.of("新增技能点 tagIds 为空（AC-27/REL-18）",
+                        suggestionItem("知识技能点", "低优先级", "建议1",
+                                "[{\"targetType\":\"SKILL_KNOWLEDGE_POINT\",\"targetId\":\"\",\"changePayload\":{\"moduleId\":\"M001\","
+                                        + "\"skillPointCode\":\"KP-100\",\"name\":\"K8s\",\"abilityGoal\":\"y\",\"tagIds\":[]}}]"),
+                        "tagIds"),
+                Arguments.of("新增技能点 tagIds 编造标准标签 ID",
+                        suggestionItem("知识技能点", "低优先级", "建议1",
+                                "[{\"targetType\":\"SKILL_KNOWLEDGE_POINT\",\"targetId\":\"\",\"changePayload\":{\"moduleId\":\"M001\","
+                                        + "\"skillPointCode\":\"KP-100\",\"name\":\"K8s\",\"abilityGoal\":\"y\",\"tagIds\":[\"9999\"]}}]"),
+                        "编造"),
+                Arguments.of("修改技能点 tagIds 编造标准标签 ID",
+                        suggestionItem("知识技能点", "低优先级", "建议1",
+                                "[{\"targetType\":\"SKILL_KNOWLEDGE_POINT\",\"targetId\":\"SP001\",\"changePayload\":{\"tagIds\":[\"9999\"]}}]"),
+                        "编造"),
+                Arguments.of("changePayload 含契约外字段（上下文词汇 outline/positioning 不得落行字段，2026-12-12 用户裁决 A）",
+                        suggestionItem("课程内容", "中优先级", "建议1",
+                                "[{\"targetType\":\"COURSE\",\"targetId\":\"C001\",\"changePayload\":{\"outline\":\"新大纲\",\"positioning\":\"新定位\"}}]"),
+                        "契约外字段：outline"),
+                Arguments.of("changePayload 含契约外字段（技能点上下文词汇 goal 不得落行字段）",
+                        suggestionItem("知识技能点", "低优先级", "建议1",
+                                "[{\"targetType\":\"SKILL_KNOWLEDGE_POINT\",\"targetId\":\"SP001\",\"changePayload\":{\"goal\":\"新目标\"}}]"),
+                        "契约外字段：goal"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("illegalChangeItems")
+    @DisplayName("[plan.md#3.4] changeItems 非法（结构/词表/编造 ID/INSERT 缺必填）→ 结构校验失败显式报错（2026-12-12 裁决方案 A）")
+    void illegalChangeItems_shouldFailExplicitly(String caseName, String raw, String expectedFragment) {
+        when(adapter.complete(contains("你是职业教育课程体系分析师"))).thenReturn(suggestionsWithFirst(raw));
+
+        assertThatThrownBy(() -> controller.generate(request()))
+                .isInstanceOf(DownstreamServiceException.class)
+                .hasMessageContaining("AI 响应结构校验失败")
+                .hasMessageContaining(expectedFragment);
     }
 
     // ================= 请求结构校验：analysis_period 必填等（plan.md#3.4） =================

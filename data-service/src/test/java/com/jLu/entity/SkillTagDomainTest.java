@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * 标准标签域模型测试。
  *
  * 覆盖：
- *   1. 五类固定标签分类枚举完整性
+ *   1. 六类固定标签分类枚举完整性
  *   2. 标签状态枚举完整性
  *   3. 原始标签 N:1 标准标签映射规则（映射只新增不覆盖原文）
  */
@@ -21,13 +21,14 @@ class SkillTagDomainTest {
     // ---------- 标签分类枚举 ----------
 
     @Test
-    @DisplayName("REQ-19 / AC-25：五类标签分类枚举完整性")
-    void shouldHaveFiveFixedCategories() {
-        // plan.md#5.4 AC-25：五类固定：AI工程、基础架构与云服务、数据工程、测试与质量、安全合规与其他
+    @DisplayName("REQ-19 / AC-25：六类标签分类枚举完整性")
+    void shouldHaveSixFixedCategories() {
+        // spec.md#REQ-19/AC-25（2026-12-11 用户裁决增设「软件研发」）：六类固定：AI工程、软件研发、基础架构与云服务、数据工程、测试与质量、安全合规与其他
         SkillTagCategory[] values = SkillTagCategory.values();
-        assertThat(values).hasSize(5);
+        assertThat(values).hasSize(6);
         assertThat(values).containsExactlyInAnyOrder(
             SkillTagCategory.AI_ENGINEERING,
+            SkillTagCategory.SOFTWARE_DEVELOPMENT,
             SkillTagCategory.INFRASTRUCTURE_CLOUD,
             SkillTagCategory.DATA_ENGINEERING,
             SkillTagCategory.TESTING_QUALITY,

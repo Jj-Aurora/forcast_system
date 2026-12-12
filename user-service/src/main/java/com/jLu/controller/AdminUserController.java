@@ -23,7 +23,7 @@ import java.util.Map;
  * 端点：
  * - GET    /api/v1/admin/users           → 分页查询
  * - PATCH  /api/v1/admin/users/{id}/status → 启用/停用
- * 角色门（T406-⑦）：仅系统管理员可新建/修改用户（INV-16 管理边界），未登录 401、越权 403。
+ * 角色门（T406-⑦）：仅系统管理员可新建/修改用户（INV-16 管理边界），未登录 401、越权 403（SUPER_ADMIN 豁免角色门）。
  */
 @RestController
 @RequestMapping("/api/v1/admin/users")
@@ -134,15 +134,16 @@ public class AdminUserController {
         }
     }
 
-    /** 角色门（T406-⑦，INV-16）：仅系统管理员可新建/修改用户；未登录 401、越权 403 */
+    /** 角色门（T406-⑦，INV-16）：仅系统管理员可新建/修改用户；未登录 401、越权 403（SUPER_ADMIN 豁免角色门） */
     private static ResponseEntity<Map<String, Object>> authorize(Long operatorId, String userRoles) {
         if (operatorId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
         }
         if (userRoles != null) {
             for (String role : userRoles.split(",")) {
-                if (RoleCode.SYSTEM_ADMIN.getCode().equals(role.trim())) {
-                    return null;
+                if (RoleCode.SYSTEM_ADMIN.getCode().equals(role.trim())
+                        || RoleCode.SUPER_ADMIN.getCode().equals(role.trim())) {
+                    return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
                 }
             }
         }

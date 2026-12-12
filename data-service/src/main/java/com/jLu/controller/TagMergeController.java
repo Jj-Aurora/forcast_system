@@ -110,6 +110,13 @@ public class TagMergeController {
         if (userId == null) {
             return error(401, "未登录或身份校验未通过（plan.md#3.6）");
         }
+        if (userRoles != null) {
+            for (String candidate : userRoles.split(",")) {
+                if ("SUPER_ADMIN".equals(candidate.trim())) {
+                    return null; // 超级管理员不受角色功能划分限制（spec.md#用户与角色，2026-12-08 实现）
+                }
+            }
+        }
         if (userRoles == null) {
             return error(403, "越权维护标准技能标签：仅数据分析员（AC-03/INV-15/16）");
         }

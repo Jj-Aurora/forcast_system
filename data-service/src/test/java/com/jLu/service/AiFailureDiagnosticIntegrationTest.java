@@ -19,6 +19,7 @@ import com.jLu.config.FileStorage;
 import com.jLu.config.ImportProperties;
 import com.jLu.dto.AiJobInput;
 import com.jLu.dto.ClassifiedJob;
+import com.jLu.dto.FieldMappingRequest;
 import com.jLu.dto.ImportMappingItem;
 import com.jLu.dto.JobClassificationRequest;
 import com.jLu.dto.JobClassificationResult;
@@ -212,7 +213,7 @@ class AiFailureDiagnosticIntegrationTest extends MySqlIntegrationTestBase {
     void preMapFailure_shouldExposeDiagnostic_andAllowFullManualMapping() throws Exception {
         long taskId = seedTask("PENDING");
         long stagedId = insertRecord(taskId, 1, "甲公司", "Java开发", "负责后端开发");   // 原始记录已保存（AC-10 Given）
-        when(fieldMappingClient.preMapFieldMappings(any(List.class)))
+        when(fieldMappingClient.preMapFieldMappings(any(FieldMappingRequest.class)))
                 .thenThrow(new DownstreamServiceException("ai-service",
                         "字段预映射调用失败：service=ai-service，requestId=req-77，摘要=Read timed out"));
 

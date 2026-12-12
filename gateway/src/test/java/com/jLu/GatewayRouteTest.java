@@ -36,7 +36,6 @@ class GatewayRouteTest {
         ROUTE_MATRIX.put("/api/courses/**", "course-service");
         ROUTE_MATRIX.put("/api/knowledge-points/**", "course-service");
         ROUTE_MATRIX.put("/api/adjustments/**", "course-service");
-        ROUTE_MATRIX.put("/api/course-updates/**", "course-service");
         ROUTE_MATRIX.put("/api/model-usage", "ai-service");
     }
 
@@ -79,7 +78,6 @@ class GatewayRouteTest {
         FORWARD_SAMPLES.put("/api/courses/1", "/api/v1/courses/1");
         FORWARD_SAMPLES.put("/api/knowledge-points/1", "/api/v1/knowledge-points/1");
         FORWARD_SAMPLES.put("/api/adjustments/suggestions", "/api/v1/adjustments/suggestions");
-        FORWARD_SAMPLES.put("/api/course-updates", "/api/v1/course-updates");
         FORWARD_SAMPLES.put("/api/model-usage", "/api/model-usage");
     }
 

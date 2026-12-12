@@ -17,18 +17,23 @@ import type {
   BackupServiceResult,
   BackupSummary,
   BackupTask,
+  ModelAccessView,
   ModelUsage,
   SystemConfigView,
   UserView,
 } from '../../services/adminClient';
 import {
+  createModel,
   createUser,
   getBackupSummary,
   getModelUsage,
   getSystemConfig,
+  listModels,
   listUsers,
   restoreBackup,
   runBackup,
+  updateModel,
+  updateModelStatus,
   updateUser,
   updateSystemConfig,
 } from '../../services/adminClient';
@@ -49,6 +54,10 @@ vi.mock('../../services/adminClient', async (importOriginal) => {
     runBackup: vi.fn(),
     restoreBackup: vi.fn(),
     getModelUsage: vi.fn(),
+    listModels: vi.fn(),
+    createModel: vi.fn(),
+    updateModel: vi.fn(),
+    updateModelStatus: vi.fn(),
   };
 });
 
@@ -56,20 +65,6 @@ vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-router')>()),
   useRoute: vi.fn(),
 }));
-
-// DemoFailureToggle 依赖 Mock 数据层装配（../mocks 含其他域 handler），组件测试以替身断言失败态开关放置
-vi.mock('../../components/DemoFailureToggle.vue', async () => {
-  const { defineComponent, h } = await import('vue');
-  return {
-    default: defineComponent({
-      props: { feature: { type: String, required: true }, label: { type: String, default: '' } },
-      setup(props: { feature: string; label: string }) {
-        return () =>
-          h('p', { 'data-test': 'demo-failure-toggle', 'data-feature': props.feature, 'data-label': props.label });
-      },
-    }),
-  };
-});
 
 const listUsersMock = vi.mocked(listUsers);
 const createUserMock = vi.mocked(createUser);
@@ -80,6 +75,10 @@ const getBackupSummaryMock = vi.mocked(getBackupSummary);
 const runBackupMock = vi.mocked(runBackup);
 const restoreBackupMock = vi.mocked(restoreBackup);
 const getModelUsageMock = vi.mocked(getModelUsage);
+const listModelsMock = vi.mocked(listModels);
+const createModelMock = vi.mocked(createModel);
+const updateModelMock = vi.mocked(updateModel);
+const updateModelStatusMock = vi.mocked(updateModelStatus);
 const useRouteMock = vi.mocked(useRoute);
 
 // 类型契约唯一事实来源：contracts/model-usage.sample.json（ModelUsage）
@@ -128,8 +127,13 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     runBackupMock.mockReset();
     restoreBackupMock.mockReset();
     getModelUsageMock.mockReset();
+    listModelsMock.mockReset();
+    createModelMock.mockReset();
+    updateModelMock.mockReset();
+    updateModelStatusMock.mockReset();
     listUsersMock.mockResolvedValue({ items: users, page: 1, size: 20, total: 2 });
     getBackupSummaryMock.mockResolvedValue(backupSummary);
+    listModelsMock.mockResolvedValue([]);
   });
 
   it('REQ-03 用户/角色维护：用户列表展示与新建用户（固定五类角色分配）（spec.md#REQ-03）', async () => {
@@ -143,10 +147,12 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     expect(rows[0].text()).toContain('数据分析员');
     expect(rows[1].text()).toContain('系统管理员');
 
-    await wrapper.get('[data-test="new-username"]').setValue('专业负责人王五');
-    const roleChecks = wrapper.findAll('[data-test="new-role-check"]');
-    await roleChecks.find((check) => (check.element as HTMLInputElement).value === 'PROGRAM_DIRECTOR')?.setValue(true);
-    await wrapper.get('[data-test="create-user-button"]').trigger('click');
+    // 新增账号：页头按钮打开模态弹窗创建（姓名/工号必填 + 角色单选）
+    await wrapper.get('[data-test="open-create-user-button"]').trigger('click');
+    await wrapper.get('[data-test="form-name"]').setValue('王五');
+    await wrapper.get('[data-test="form-employee-id"]').setValue('专业负责人王五');
+    await wrapper.get('[data-test="form-role"]').setValue('PROGRAM_DIRECTOR');
+    await wrapper.get('[data-test="confirm-create-user"]').trigger('click');
     await flushPromises();
 
     expect(createUserMock).toHaveBeenCalledWith({ username: '专业负责人王五', roles: ['PROGRAM_DIRECTOR'] });
@@ -320,8 +326,33 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     expect(error).toContain('大模型套餐余量接口不可用');
     // 失败不展示空值或伪造数值
     expect(wrapper.find('[data-test="model-usage-fields"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="model-usage-chart"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('10000000');
     expect(wrapper.text()).not.toContain('pro');
+  });
+
+  it('AC-51 用量环形图：已用/剩余积分两段与接口返回一致，未查询不渲染（spec.md#AC-51 不伪造数值；用户裁决 2026-12-12 环形图）', async () => {
+    getModelUsageMock.mockResolvedValue(modelUsageSample);
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+
+    // 未查询不渲染环形图（不伪造数值）
+    expect(wrapper.find('[data-test="model-usage-chart"]').exists()).toBe(false);
+
+    await wrapper.get('[data-test="model-usage-refresh-button"]').trigger('click');
+    await flushPromises();
+
+    const chart = wrapper.get('[data-test="model-usage-chart"]');
+    // 两段口径与 contracts/model-usage.sample.json 一致：已用 150 万 / 剩余 850 万
+    expect(chart.text()).toContain('已用');
+    expect(chart.text()).toContain('剩余');
+    expect(chart.text()).toContain('150.0 万积分');
+    expect(chart.text()).toContain('850.0 万积分');
+    // 已用占比 = 1500000 / (1500000 + 8500000) = 15.0%
+    expect(chart.text()).toContain('15.0%');
+    // 已用弧长与占比一致（r=46 → 周长 2πr，15% 弧长 ≈ 43.35）
+    const dash = wrapper.get('[data-test="usage-donut-used-arc"]').attributes('stroke-dasharray') ?? '';
+    expect(Number.parseFloat(dash.split(' ')[0] ?? 'NaN')).toBeCloseTo(0.15 * 2 * Math.PI * 46, 1);
   });
 
   it('AC-51 模型用量入口仅 SYSTEM_ADMIN：非系统管理员不展示入口且不发起查询（spec.md#AC-51）', async () => {
@@ -410,19 +441,6 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     wrapper.unmount();
   });
 
-  it('STATE-23 失败态演示开关放置：备份恢复区 backup/restore、模型用量区 model-usage（AC-04、AC-51）', async () => {
-    const wrapper = mountView(['SYSTEM_ADMIN']);
-    await flushPromises();
-
-    const toggles = wrapper.findAll('[data-test="demo-failure-toggle"]');
-    expect(toggles.map((item) => item.attributes('data-feature'))).toEqual(['backup', 'restore', 'model-usage']);
-    expect(toggles.map((item) => item.attributes('data-label'))).toEqual([
-      '模拟备份失败',
-      '模拟恢复失败',
-      '模拟用量获取失败',
-    ]);
-  });
-
   it('超级管理员不受角色功能划分限制：可访问系统管理写操作与模型用量（spec.md#用户与角色）', async () => {
     getModelUsageMock.mockResolvedValue(modelUsageSample);
     const wrapper = mountView(['SUPER_ADMIN']);
@@ -464,5 +482,124 @@ describe('系统管理页 [REQ-03] [REQ-31] [AC-38] [AC-51]（tasks.md T319/T320
     await flushPromises();
     expect(hiddenStyle(wrapper.get('[data-test="panel-models"]'))).not.toContain('display: none');
     expect(hiddenStyle(wrapper.get('[data-test="model-usage-section"]'))).not.toContain('display: none');
+  });
+
+  // ===== REQ-32 模型接入登记 [AC-53]（tasks.md T514，用户裁决 2026-12-12：元数据 CRUD+密钥托管环境变量、砍掉出租策略） =====
+
+  const modelRows: ModelAccessView[] = [
+    {
+      id: '1',
+      model_name: 'mimo-v2.6-pro',
+      provider: '小米 MiMo',
+      access_mode: 'API',
+      base_url: 'https://token-plan-cn.xiaomimimo.com/v1/chat/completions',
+      status: 1,
+      remark: '当前实际接入模型',
+      version: 1,
+    },
+    {
+      id: '2',
+      model_name: 'qwen-plus',
+      provider: '阿里云百炼',
+      access_mode: 'API',
+      base_url: null,
+      status: 0,
+      remark: null,
+      version: 3,
+    },
+  ];
+
+  it('AC-53 模型接入台账展示：模型名称、服务商、本月调用（套餐周期已用积分）、状态；无出租策略按钮（spec.md#AC-53）', async () => {
+    listModelsMock.mockResolvedValue(modelRows);
+    getModelUsageMock.mockResolvedValue(modelUsageSample);
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+
+    const rows = wrapper.findAll('[data-test="model-row"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].text()).toContain('mimo-v2.6-pro');
+    expect(rows[0].text()).toContain('小米 MiMo');
+    expect(rows[1].text()).toContain('qwen-plus');
+    expect(rows[1].text()).toContain('阿里云百炼');
+    const statusCells = wrapper.findAll('[data-test="model-status"]');
+    expect(statusCells[0].text()).toBe('启用');
+    expect(statusCells[1].text()).toBe('停用');
+
+    // 「本月调用」=套餐周期已用积分（AC-53，取自模型用量接口），未查询前显式占位不伪造数值
+    const usageCells = wrapper.findAll('[data-test="model-monthly-usage"]');
+    expect(usageCells[0].text()).toBe('—');
+    await wrapper.get('[data-test="model-usage-refresh-button"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-test="model-monthly-usage"]')[0].text()).toContain('150.0 万积分');
+
+    // 新增模型入口存在；出租策略按钮砍掉（用户裁决 2026-12-12）
+    expect(wrapper.find('[data-test="open-create-model-button"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('出租策略');
+  });
+
+  it('AC-53 新增模型弹窗：API Key 仅提示环境变量托管且不随请求提交（spec.md#AC-53 不入库不回传）', async () => {
+    listModelsMock.mockResolvedValue(modelRows);
+    createModelMock.mockResolvedValue(modelRows[0]);
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+
+    await wrapper.get('[data-test="open-create-model-button"]').trigger('click');
+    const modal = wrapper.get('[data-test="model-modal"]');
+    // 弹窗字段：模型名称/服务商/接入方式/API Base URL/API Key/初始状态/备注
+    expect(modal.find('[data-test="model-form-name"]').exists()).toBe(true);
+    expect(modal.find('[data-test="model-form-provider"]').exists()).toBe(true);
+    expect(modal.find('[data-test="model-form-access-mode"]').exists()).toBe(true);
+    expect(modal.find('[data-test="model-form-base-url"]').exists()).toBe(true);
+    expect(modal.find('[data-test="model-form-status"]').exists()).toBe(true);
+    expect(modal.find('[data-test="model-form-remark"]').exists()).toBe(true);
+    // 密钥框：仅提示由 AI 服务环境变量持有，不可输入、不随请求提交
+    const apiKeyInput = modal.find('[data-test="model-form-api-key"]');
+    expect(apiKeyInput.exists()).toBe(true);
+    expect((apiKeyInput.element as HTMLInputElement).disabled).toBe(true);
+    expect(modal.text()).toContain('环境变量');
+
+    await wrapper.get('[data-test="model-form-name"]').setValue('qwen-plus');
+    await wrapper.get('[data-test="model-form-provider"]').setValue('阿里云百炼');
+    await wrapper.get('[data-test="confirm-model-button"]').trigger('click');
+    await flushPromises();
+
+    expect(createModelMock).toHaveBeenCalledTimes(1);
+    const input = createModelMock.mock.calls[0][0];
+    expect(input.modelName).toBe('qwen-plus');
+    expect(input.provider).toBe('阿里云百炼');
+    expect(input).not.toHaveProperty('apiKey');
+    expect(input).not.toHaveProperty('api_key');
+    expect(wrapper.find('[data-test="model-modal"]').exists()).toBe(false);
+  });
+
+  it('AC-53 编辑登记携带版本防并发覆盖（spec.md#AC-53、plan.md#3.3 修改携带版本）', async () => {
+    listModelsMock.mockResolvedValue(modelRows);
+    updateModelMock.mockResolvedValue({ ...modelRows[0], version: 2 });
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+
+    const rows = wrapper.findAll('[data-test="model-row"]');
+    await rows[0].get('[data-test="edit-model-button"]').trigger('click');
+    expect((wrapper.get('[data-test="model-form-name"]').element as HTMLInputElement).value).toBe('mimo-v2.6-pro');
+    expect((wrapper.get('[data-test="model-form-provider"]').element as HTMLInputElement).value).toBe('小米 MiMo');
+
+    await wrapper.get('[data-test="confirm-model-button"]').trigger('click');
+    await flushPromises();
+
+    expect(updateModelMock).toHaveBeenCalledWith('1', expect.objectContaining({ modelName: 'mimo-v2.6-pro', version: 1 }));
+    expect(wrapper.find('[data-test="model-modal"]').exists()).toBe(false);
+  });
+
+  it('AC-53 启停用软状态切换：停用请求携带 status 与版本（spec.md#AC-53 停用为软状态）', async () => {
+    listModelsMock.mockResolvedValue(modelRows);
+    updateModelStatusMock.mockResolvedValue({ ...modelRows[0], status: 0, version: 2 });
+    const wrapper = mountView(['SYSTEM_ADMIN']);
+    await flushPromises();
+
+    const rows = wrapper.findAll('[data-test="model-row"]');
+    await rows[0].get('[data-test="toggle-model-button"]').trigger('click');
+    await flushPromises();
+
+    expect(updateModelStatusMock).toHaveBeenCalledWith('1', 0, 1);
   });
 });
