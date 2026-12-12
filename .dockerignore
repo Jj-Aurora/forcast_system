@@ -1,0 +1,27 @@
+# 版本控制与 IDE
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+.trae
+
+# 构建产物与依赖缓存（由镜像内 Maven 重新解析，不进上下文）
+**/target
+**/build
+**/node_modules
+
+# 运行期数据与日志
+import-storage
+logs
+**/*.log
+tmp
+.tmp
+
+# 非 Java 构建输入（前端、建库脚本、契约样例不参与镜像构建）
+frontend
+db
+contracts
+
+# 文档
+*.md
