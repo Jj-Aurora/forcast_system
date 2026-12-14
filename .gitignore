@@ -6,3 +6,7 @@ node_modules/
 # 测试/运行日志（可再生，不入库）
 *.log
 nohup.out
+
+# 本地环境变量密钥文件（密钥只经环境变量注入，不入版本库，见 plan.md §4.2）
+.env.local
+.env.*.local
